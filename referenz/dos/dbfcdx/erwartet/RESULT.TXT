@@ -1,0 +1,13 @@
+driver=_DBFCDX
+orders=BYNAME/BYQTY/
+name order=BYNAME
+name sorted=ALFA/30,BETA/20,GAMMA/10,
+found name=BETA        
+name after change=ALFA/30,DELTA/5,GAMMA/10,
+quantity order=BYQTY
+quantity sorted=DELTA/5,GAMMA/10,ALFA/30,
+found quantity=DELTA       
+memo after change=memo changed
+tags after reopen=BYNAME/BYQTY/
+old name found=no
+new name found=yes

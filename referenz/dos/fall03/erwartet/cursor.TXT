@@ -1,0 +1,10 @@
+start:title=[Artikelmaske]
+start:name=[Name:       ]
+start:code=[Code: 12    ]
+valid:name=[LEO   ],ok=T,key=13
+valid:code=42,ok=T,key=13
+end:key=13,updated=T
+value:name=[LEO   ],code=42
+end:title=[Artikelmaske]
+end:name=[Name: LEO   ]
+end:code=[Code: 42    ]

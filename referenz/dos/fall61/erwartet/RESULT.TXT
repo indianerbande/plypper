@@ -1,0 +1,13 @@
+initial class total=N:10
+first sees both=N:12
+second sees both=N:12
+class bumped=N:15
+first after class method=N:15
+child initial total=N:100
+child after instance=N:101
+parent after child=N:15
+inherited class method=N:107
+parent local stays=N:15
+instance sees class write=N:40
+child local stays=N:107
+class factory stable=N:40

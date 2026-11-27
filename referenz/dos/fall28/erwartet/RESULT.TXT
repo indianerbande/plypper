@@ -1,0 +1,5 @@
+initial=10/4
+read and increment=11/11
+array=8/8
+closure=12
+shadow=91/12

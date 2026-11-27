@@ -1,0 +1,9 @@
+343K available
+Compiling CHECK.PRG
+CHECK.PRG(18)  Warning C1003  Ambiguous reference: 'ITEM'
+CHECK.PRG(19)  Warning C1003  Ambiguous reference: 'DUE'
+CHECK.PRG(20)  Warning C1003  Ambiguous reference: 'DONE'
+CHECK.PRG(21)  Warning C1003  Ambiguous reference: 'VALUE'
+CHECK.PRG(22)  Warning C1003  Ambiguous reference: 'VALUE'
+5 warnings                
+Code size 1197, Symbols 480, Constants 515

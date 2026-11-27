@@ -1,0 +1,37 @@
+new defaults=|||0|0|0|---|U
+add=+|Argument error|BASE|1|1081|2|S--|A2:N6:C
+equals mixed==|Argument error|BASE|1|1071|2|S--|A2:N6:C
+exact mixed===|Argument error|BASE|1|1070|2|S--|A2:N6:C
+not equal mixed=<>|Argument error|BASE|1|1072|2|S--|A2:N6:C
+compared to NIL=L
+less equal=<=|Argument error|BASE|1|1074|2|S--|A2:N6:C
+greater=>|Argument error|BASE|1|1075|2|S--|A2:N6:C
+greater equal=>=|Argument error|BASE|1|1076|2|S--|A2:N6:C
+and invalid left=conditional|Argument error|BASE|1|1066|2|---|A1:C
+and invalid right=C
+or invalid=conditional|Argument error|BASE|1|1066|2|---|A1:C
+subtract=-|Argument error|BASE|1|1082|2|S--|A2:N6:C
+multiply=*|Argument error|BASE|1|1083|2|S--|A2:N6:C
+divide type=/|Argument error|BASE|1|1084|2|S--|A2:N6:C
+divide zero=/|Zero divisor|BASE|5|1340|2|S--|A2:N6:N0
+modulo zero=%|Zero divisor|BASE|5|1341|2|S--|A2:N6:N0
+modulo type=%|Argument error|BASE|1|1085|2|S--|A2:N6:C
+power type=^|Argument error|BASE|1|1088|2|S--|A2:N6:C
+negate type=-|Argument error|BASE|1|1080|2|S--|A1:C
+not type=.NOT.|Argument error|BASE|1|1077|2|S--|A1:C
+less type=<|Argument error|BASE|1|1073|2|S--|A2:N6:C
+find type=$|Argument error|BASE|1|1109|2|S--|A2:N6:C
+array range=array access|Bound error|BASE|2|1132|2|---|U
+array zero=array access|Bound error|BASE|2|1132|2|---|U
+array fraction=10
+array write range=array assign|Bound error|BASE|2|1133|2|---|U
+array write bad index=array assign|Argument error|BASE|1|1069|2|---|A3:N12:A:C
+array write scalar=array assign|Argument error|BASE|1|1069|2|---|A2:N12:N6
+array subscript type=array access|Argument error|BASE|1|1068|2|S--|A2:A:C
+indexing scalar=array access|Argument error|BASE|1|1068|2|S--|A1:N6
+eval nonblock=EVAL|No exported method|BASE|13|1004|2|S--|A1:C
+abs nonnumber=ABS|Argument error|BASE|1|1089|2|S--|A1:C
+length nonstring=LEN|Argument error|BASE|1|1111|2|S--|A1:N6
+unknown member=DOESNOTEXI|No exported method|BASE|13|1004|2|S--|A1:O
+substituted add=77
+substituted divide=77

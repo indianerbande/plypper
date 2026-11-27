@@ -1,0 +1,10 @@
+old=W/N,N/W,N/N,N/N,N/W
+set=W+/B,R/G,N/N,N/N,R/G
+clear=31
+standard=31
+command=GR+/R,R/G,N/N,N/N,R/G
+yellow-red=78
+say color=112/78
+unchanged=GR+/R,R/G,N/N,N/N,R/G
+blink code=148/R*/B,R/G,G/N,N/N,R/G
+reset=7/W/N,N/W,N/N,N/N,N/W

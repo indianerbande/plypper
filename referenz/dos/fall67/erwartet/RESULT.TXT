@@ -1,0 +1,13 @@
+prior driver=DBFNTX
+tags=FOLDED/BYDATE/BYFLAG/ONEVAL/REVNUM
+folded=Alfa,beta,delta,gamma,
+folded seek=Alfa
+dates=gamma,Alfa,beta,delta,
+date seek=beta
+logical=Alfa,gamma,beta,delta,
+logical seek=beta
+unique decimals=beta,gamma,delta,
+ties descending=delta,gamma,Alfa,beta,
+seek negative=Alfa
+active on reopen=
+folded updated=Alfa,delta,gamma,OMEGA,

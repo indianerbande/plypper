@@ -1,0 +1,5 @@
+mixed-case expression=OMEGA
+date key=Alfa
+false key=Alfa
+unique key=OMEGA
+descending decimal=Alfa

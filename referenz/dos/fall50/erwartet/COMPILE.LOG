@@ -1,0 +1,11 @@
+343K available
+Compiling CHECK.PRG
+CHECK.PRG(25)  Warning C1003  Ambiguous reference: 'ID'
+CHECK.PRG(28)  Warning C1003  Ambiguous reference: 'ID'
+CHECK.PRG(31)  Warning C1003  Ambiguous reference: 'ID'
+CHECK.PRG(44)  Warning C1003  Ambiguous reference: 'ID'
+CHECK.PRG(73)  Warning C1003  Ambiguous reference: 'ID'
+CHECK.PRG(78)  Warning C1003  Ambiguous reference: 'ID'
+CHECK.PRG(83)  Warning C1003  Ambiguous reference: 'ID'
+7 warnings                
+Code size 1662, Symbols 384, Constants 1186

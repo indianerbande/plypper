@@ -1,0 +1,8 @@
+first evaluation=14
+second evaluation=21
+captured total=21
+nested blocks=12
+semicolon and comment=23
+escaped block first=9
+escaped block second=23
+escaped block third=27

@@ -1,0 +1,4 @@
+filter survives=C
+updated row included=B
+updated row excluded=yes
+after reopening=C

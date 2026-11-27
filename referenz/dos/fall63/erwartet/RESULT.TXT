@@ -1,0 +1,11 @@
+initial parent shared=U
+parent after assignment=nil
+child shared at creation=nil
+child local at creation=U
+parent after child write=nil
+child after child write=nil
+parent instance shared=nil
+parent after instance write=nil
+child after instance write=nil
+parent local=10
+child local=20

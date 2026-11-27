@@ -1,0 +1,67 @@
+REQUEST DBFCDX
+PROCEDURE Main
+LOCAL h:=FCreate("RESULT.TXT"), old
+SET DATE AMERICAN
+SET CENTURY ON
+old:=RddSetDefault("DBFCDX")
+Emit(h,"prior driver",old)
+DbCreate("ITEMS",{{"ITEM","C",8,0},{"VALUE","N",7,2},{"DUE","D",8,0},{"DONE","L",1,0}})
+USE ITEMS
+APPEND BLANK
+REPLACE ITEM WITH "beta", VALUE WITH -2.50, DUE WITH CToD("11/01/2026"), DONE WITH .T.
+APPEND BLANK
+REPLACE ITEM WITH "Alfa", VALUE WITH -2.50, DUE WITH CToD("10/01/2026"), DONE WITH .F.
+APPEND BLANK
+REPLACE ITEM WITH "delta", VALUE WITH 12.75, DUE WITH CToD("12/01/2026"), DONE WITH .T.
+APPEND BLANK
+REPLACE ITEM WITH "gamma", VALUE WITH 0.50, DONE WITH .F.
+INDEX ON Upper(ITEM) TAG FOLDED
+INDEX ON DUE TAG BYDATE
+INDEX ON DONE TAG BYFLAG
+INDEX ON VALUE TAG ONEVAL UNIQUE
+INDEX ON VALUE TAG REVNUM DESCENDING
+Emit(h,"tags",OrdName(1)+"/"+OrdName(2)+"/"+OrdName(3)+"/"+OrdName(4)+"/"+OrdName(5))
+SET ORDER TO TAG FOLDED
+Dump(h,"folded")
+SEEK "AL"
+Emit(h,"folded seek",AllTrim(ITEMS->ITEM))
+SET ORDER TO TAG BYDATE
+Dump(h,"dates")
+SEEK CToD("11/01/2026")
+Emit(h,"date seek",AllTrim(ITEMS->ITEM))
+SET ORDER TO TAG BYFLAG
+Dump(h,"logical")
+SEEK .T.
+Emit(h,"logical seek",AllTrim(ITEMS->ITEM))
+SET ORDER TO TAG ONEVAL
+Dump(h,"unique decimals")
+SET ORDER TO TAG REVNUM
+Dump(h,"ties descending")
+SEEK -2.5
+Emit(h,"seek negative",AllTrim(ITEMS->ITEM))
+CLOSE DATABASES
+USE ITEMS
+Emit(h,"active on reopen",OrdName())
+SET ORDER TO TAG FOLDED
+SEEK "BETA"
+REPLACE ITEM WITH "OMEGA"
+COMMIT
+Dump(h,"folded updated")
+CLOSE DATABASES
+FClose(h)
+ErrorLevel(7)
+RETURN
+
+STATIC PROCEDURE Dump(h,c)
+LOCAL s:=""
+GO TOP
+DO WHILE !Eof()
+   s+=AllTrim(ITEMS->ITEM)+","
+   SKIP
+ENDDO
+Emit(h,c,s)
+RETURN
+
+STATIC PROCEDURE Emit(h,c,x)
+FWrite(h,c+"="+x+Chr(13)+Chr(10))
+RETURN

@@ -1,0 +1,17 @@
+missing=-1/2
+create=0
+write=5
+rewind=0
+readstr=AB/4
+read=4/B/0/CD__
+eof=0/0
+truncate=0/3
+closed=0/6
+rename=0
+present=Y/N
+erase=0/N
+bin16=-2/65534
+bin32=-65537
+filestr offset=B/5
+ctrlz=AB/5
+size missing=-1

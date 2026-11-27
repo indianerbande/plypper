@@ -1,0 +1,25 @@
+{
+  "name": "@plypper/theia-extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": ["lib", "style"],
+  "scripts": { "build": "tsc -p tsconfig.json" },
+  "theiaExtensions": [
+    {
+      "frontend": "lib/browser/plypper-frontend-module",
+      "backend": "lib/node/plypper-backend-module"
+    }
+  ],
+  "dependencies": {
+    "@theia/core": "1.76.0",
+    "@theia/debug": "1.76.0",
+    "@theia/editor": "1.76.0",
+    "@theia/filesystem": "1.76.0",
+    "@theia/markers": "1.76.0",
+    "@theia/monaco": "1.76.0",
+    "@theia/monaco-editor-core": "1.108.201",
+    "@theia/terminal": "1.76.0",
+    "@theia/workspace": "1.76.0"
+  }
+}

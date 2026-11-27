@@ -1,0 +1,5 @@
+343K available
+Compiling MAIN.PRG
+MAIN.PRG(6)    Warning C1004  Ambiguous reference, assuming memvar: 'NBASE'
+1 warning                 
+Code size 248, Symbols 176, Constants 72

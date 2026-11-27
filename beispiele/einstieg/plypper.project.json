@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "sourceEncoding": "cp437",
+  "build": {
+    "sources": ["main.prg", "bestellung.prg"],
+    "output": "einstieg.ply",
+    "warnings": true
+  },
+  "run": {
+    "textMode": "80x25"
+  }
+}

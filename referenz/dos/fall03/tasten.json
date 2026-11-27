@@ -1,0 +1,8 @@
+{
+  "eingabe": ["l", "e", "x", "backspace", "o", "enter", "4", "2", "enter"],
+  "cursor": ["l", "e", "x", "left", "o", "enter", "4", "2", "enter"],
+  "validierung": ["enter", "a", "d", "a", "tab", "0", "5", "enter", "2", "7", "enter"],
+  "abbruch-erstes": ["z", "o", "esc"],
+  "abbruch-zweites": ["a", "d", "a", "enter", "4", "esc"],
+  "abbruch-nach-validierung": ["a", "d", "a", "enter", "0", "5", "enter", "esc"]
+}

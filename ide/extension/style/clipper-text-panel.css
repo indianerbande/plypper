@@ -1,0 +1,53 @@
+.plypper-text-window {
+    margin: 0;
+    color: #fff;
+    background: #000050;
+    font: 14px Consolas, "DejaVu Sans Mono", monospace;
+}
+
+.plypper-text-panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.plypper-text-controls {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 10px;
+    flex-wrap: wrap;
+}
+
+.plypper-text-controls [role="status"] {
+    margin-right: auto;
+}
+
+.plypper-text-controls button,
+.plypper-text-controls select {
+    padding: 3px 6px;
+    border: 1px solid #556ac2;
+    color: inherit;
+    background: #000080;
+    font: inherit;
+}
+
+.plypper-text-controls :disabled {
+    color: #bec9f5;
+    opacity: .65;
+}
+
+.plypper-text-viewport {
+    display: grid;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    place-items: safe center;
+    background: #000;
+}
+
+.plypper-text-viewport canvas:focus-visible {
+    outline: 1px solid #556ac2;
+    outline-offset: -1px;
+}

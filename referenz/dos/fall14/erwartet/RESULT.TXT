@@ -1,0 +1,14 @@
+set filter=1/ONE/--
+top=2/TWO/--
+locate=3/THREE/F-
+continue one=4/FOUR/F-
+continue two=5/FIVE/F-
+continue eof=6//-E
+direct hidden=1/ONE/--
+skip hidden=2/TWO/--
+captured limit=4/FOUR/--
+seek eligible=5/FIVE/F-
+seek filtered=6//-E
+cleared=3/THREE/F-
+index locate=1/ONE/F-
+index continue=6//-E

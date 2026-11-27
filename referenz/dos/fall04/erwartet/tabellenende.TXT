@@ -1,0 +1,31 @@
+key=0,item=2,ALFA,101
+rowpos=1,colpos=1,top=F,bottom=F
+row=5,col=4,attr=112
+screen=[  Code                                       Wert   ]
+screen=[----------------------------------------------------]
+screen=[  ALFA                                     |   101  ]
+screen=[  ALFA                                     |   103  ]
+screen=[  ALFAZ                                    |   104  ]
+screen=[  DELTA                                    |   105  ]
+screen=[  ITEM01                                   |     1  ]
+key=6,item=8,ŽRGER,107
+rowpos=5,colpos=1,top=F,bottom=F
+row=9,col=4,attr=112
+screen=[  Code                                       Wert   ]
+screen=[----------------------------------------------------]
+screen=[  ITEM36                                   |    36  ]
+screen=[  MIKE                                     |   102  ]
+screen=[  MIKE                                     |   106  ]
+screen=[  ZEBRA                                    |   100  ]
+screen=[  ŽRGER                                    |   107  ]
+key=5,item=1,ZEBRA,100
+rowpos=4,colpos=1,top=F,bottom=F
+row=8,col=4,attr=112
+screen=[  Code                                       Wert   ]
+screen=[----------------------------------------------------]
+screen=[  ITEM36                                   |    36  ]
+screen=[  MIKE                                     |   102  ]
+screen=[  MIKE                                     |   106  ]
+screen=[  ZEBRA                                    |   100  ]
+screen=[  ŽRGER                                    |   107  ]
+select=1,ZEBRA,100

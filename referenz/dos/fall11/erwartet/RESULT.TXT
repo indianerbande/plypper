@@ -1,0 +1,9 @@
+blank=ONE/C/0//
+multiline=ONE/C/13/First/Second/13/10
+long=TWO/C/700/01234/456789
+next block=THREE/C/4/Keep/Keep
+overwrite=ONE/C/7/Chang/hanged
+clear=THREE/C/0//
+reopen one=ONE/C/7/Chang/hanged
+reopen two=TWO/C/700/01234/456789
+reopen three=THREE/C/0//

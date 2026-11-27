@@ -1,0 +1,148 @@
+# DOS-Referenz für Plypper
+
+Mit `python referenz/plattform.py` lassen sich die portablen Referenzfälle gegen die gespeicherten DOS-Ergebnisse prüfen. Für einzelne programmatische Fälle wie 66 und 95 genügt `python referenz/programm.py fall66 fall95`. Die Testquellen und Sollwerte liegen in den Fallordnern. Ein frischer Vergleich mit CA-Clipper verwendet die unten beschriebene lokale Installation.
+
+## Referenzlauf
+
+Vom Projektstamm aus starten.
+
+```sh
+python3 referenz/dos/lauf.py
+```
+
+Der Runner legt für jeden Aufruf ein neues Verzeichnis in `.lokal/laeufe/` an und bindet es schreibbar als `D:` ein. Die Werkzeuginstallation liegt schreibgeschützt auf `C:`. Der Runner überträgt die Quellen mit DOS-Zeilenenden, prüft die DOS-Statusmeldungen und vergleicht die Ergebnisdatei und die Compilerdiagnosen bytegenau. Compilerprotokolle, Linkerprotokoll, Map, OBJ-Dateien und DOS-EXE bleiben im jeweiligen Laufordner. Für ein anderes vorhandenes DOSBox-X lässt sich der Programmpfad mit `--emulator` angeben.
+
+## Fall 01
+
+`CLIPPER MAIN.PRG /N /W` und `CLIPPER SUPPORT.PRG /N /W` erzeugen zwei OMF-Objekte. `BLINKER @MAIN.LNK` bindet sie mit `CT.LIB` und der Clipper-Runtime zu `MAIN.EXE` im DOS-MZ-Format. Die Symbol-Map enthält `CHARONLY`. Das Programm liefert DOS-Status 7.
+
+| Prüfung | Verhalten des Originals |
+| --- | --- |
+| Header und Präprozessor | `REFER.CH` definiert den Befehl `RECORD`. Die Expansion ruft die im zweiten Modul definierte Prozedur `WriteResult` auf. |
+| Dynamischer Variablenbereich | `AddToBase(2)` aus dem zweiten Modul liest das `PRIVATE nBase` des Aufrufers und liefert `42`. |
+| Codeblock | Der Block wird mit `nOffset = 4` erzeugt. Nach der Zuweisung `nOffset := 7` liefert `Eval(bAdd, 5)` den Wert `12`. |
+| Clipper Tools 3 | `CharOnly("AB", "CABAC")` liefert `ABA`. |
+| Compilerwarnung | `MAIN.PRG(6)` erzeugt mit `/W` die Warnung `C1004` für `NBASE`. Der Compiler nimmt eine Memvar an und erzeugt die OBJ-Datei. |
+| Fehlerfall | Die Zuweisung ohne rechte Seite in `INVALID.PRG(3)` ergibt `C2002` und DOS-Status 2. Es entsteht keine OBJ-Datei. |
+
+Die unveränderten DOS-Dateien liegen unter [fall01/erwartet](fall01/erwartet). `RESULT.TXT` wird vom Testprogramm über die Clipper-Dateifunktionen geschrieben. Die Datenbanktreiber und der Terminaltreiber werden mitgelinkt. Datenbankzugriffe, Dateisperren und Bildschirmverhalten sind eigene Testfälle.
+
+## Referenzfälle ab Fall 05
+
+```sh
+python3 referenz/programm.py --dos
+```
+
+Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden denselben [Blinker-Linkplan](programm.lnk). Jeder Lauf legt Compiler- und Linkerprotokoll, Map und das Testresultat im eigenen Arbeitsverzeichnis ab. Die gespeicherten Originalprotokolle können auch ohne DOS-Installation mit `python3 referenz/programm.py` ausgewertet werden.
+
+- Fall 05 prüft Makroexpansion, Schleifen, Verzweigungen, Referenzübergabe, `STATIC`, Zahlenausdrücke, Bildschirmzellen und eine indexierte DBF mit xBase-Befehlen. `CHECK.PRG(91)` meldet im Original `C1003` für `CODE`. [PRG und Header](fall05) · [Originalaufzeichnung](fall05/erwartet)
+- Fall 06 prüft Zeichen- und Wortoperationen, Teilstrings, Füllung, Zeichenbereiche, Suche, Tokens, Zahlenkonvertierung und Bitoperationen. Dazu gehören Randfälle wie `CHARREPL` mit Kaskadierung, überlappende Suchen, leere Tokens und `POSCHAR` mit `CSETREF()`. [PRG](fall06/CHECK.PRG) · [Originalaufzeichnung](fall06/erwartet)
+- Fall 07 öffnet zwei DBF-Tabellen gleichzeitig, prüft die aktuelle und die per Alias qualifizierte Arbeitsfläche und öffnet eine Tabelle anschließend unter einem anderen Alias schreibgeschützt. Die Abnahme vergleicht Feldnamen, Typen, Breiten und Nachkommastellen sowie die Bytes der Datensätze. Die reservierten DBF-Header- und Deskriptorbytes sind implementationsabhängig. [PRG](fall07/CHECK.PRG) · [Originalaufzeichnung und DBF-Dateien](fall07/erwartet)
+- Fall 08 prüft Löschmarkierung, Wiederherstellung und Sichtbarkeit bei physischer und indexierter Navigation, einschließlich doppelter Schlüssel und komplett ausgeblendeter Tabellen. [Fall 08](fall08)
+- Fall 09 ändert Schlüssel und Daten bei offenem NTX, fügt Datensätze hinzu und prüft `COMMIT` und die Indexreihenfolge nach dem Wiederöffnen. [Fall 09](fall09)
+- Fall 10 prüft unter anderem leere Daten, die Epochengrenze, Schaltjahre, Datumsspeicherung, Formatierung und die Kalenderfunktionen der Tools. [Fall 10](fall10)
+- Fall 11 schreibt und liest leere, mehrzeilige und blockübergreifende Memos im DBT-Format. Beim Original liegen Memo-Daten in 512-Byte-Blöcken. Ein einzelnes Byte `1A` beendet den Text. [Fall 11](fall11)
+- Fall 12 prüft Suchmodus, Platzhalter, Ersetzen, Editierdistanz und die Referenzübergabe beim Sortieren. Der Original-Linker exportiert `BEFORATNUM`. [Fall 12](fall12)
+- Fall 13 hält zwei NTX-Dateien gleichzeitig offen und prüft den Dateiaustausch nach Änderungen am primären und sekundären Schlüssel. [Fall 13](fall13)
+- Fall 14 prüft einen Filter mit einer später geänderten lokalen Variable, Trefferfolgen mit `LOCATE` und `CONTINUE` und gefiltertes `SEEK`. [Fall 14](fall14)
+- Fall 15 prüft den Laufzeit-Makrooperator `&` für Ausdrücke, Funktionsaufrufe, qualifizierte Felder und Zuweisungen. [Fall 15](fall15)
+- Fall 16 prüft mehrdimensionale Arrays, Kopieren mit überlappenden Bereichen, `SET EXACT` bei `ASCAN()` und Arrayfunktionen mit Codeblöcken. [Fall 16](fall16)
+- Fall 17 prüft Gültigkeitsbereiche, dynamische Parameter sowie Wert- und Referenzübergabe. [Fall 17](fall17)
+- Fall 18 prüft Binärdateioperationen sowie die Tools-Funktionen `FILESTR()` und `FILESIZE()`. Die später geprüfte Variante von `STRFILE()` steht in [Fall 54](fall54). [Fall 18](fall18)
+- Fall 19 bis 22 prüfen bedingte GETs und wiederholtes READ, logische und Datumsfelder, die Auswertungsreihenfolge zusammengesetzter Zuweisungen sowie GET-Bindung an DBF, Array und Memvar. [Fall 19](fall19) · [Fall 20](fall20) · [Fall 21](fall21) · [Fall 22](fall22)
+- Fall 23 prüft NTX-Dateien mit Zahlen und Datum. Bei negativen Werten verwendet das Original eine invertierte Dezimalziffernkodierung. Die Abnahme liest die erzeugten Dateien in beiden Richtungen. [Fall 23](fall23)
+- Fall 24 bis 26 prüfen Tools-Mathematik, VGA-Farbbytes und den Wechsel zwischen verbundenen Arbeitsbereichen. [Fall 24](fall24) · [Fall 25](fall25) · [Fall 26](fall26)
+- Fall 27 und 28 prüfen die Token-Umgebung und dateiweite statische Variablen. [Fall 27](fall27) · [Fall 28](fall28)
+- Fall 29 prüft das physische Entfernen markierter Datensätze, die Neuerstellung eines Index und das Zurücksetzen der Tabelle. `PACK` erhält die vorhandene DBT, während `ZAP` sie leert. [Fall 29](fall29)
+- Fall 33 prüft drei zusammengesetzte NTX-Schlüssel und Änderungen an ihren Feldern. Clipper liest sowohl die von plypper erzeugten Dateien als auch die Originaldateien nach einem Update durch plypper. [Fall 33](fall33)
+- Fall 34 prüft exklusive und geteilte DBF-Arbeitsbereiche, Sperren und die Sichtbarkeit indexierter Änderungen nach Wiederöffnen. Sperrkonflikte zwischen plypper-Prozessen und Wiederanlauf nach Prozessabbruch sind separate Tests. [Fall 34](fall34) · [Mehrprozesstest](../../tests/test_shared_database.py) · [Wiederanlauf](../../tests/test_database_commit.py)
+- Fall 35 prüft Zeichenrelationen, Wortersetzung, Längenausgleich, Bitmasken, Prüfsummen und die Übergabe per Referenz. [Fall 35](fall35)
+- Fall 36 prüft verschachtelte `SEQUENCE`-Blöcke, die Clipper-Daten des Fehlers bei Division durch null und die Rückkehr mit Ersatzwert. [Fall 36](fall36)
+- Fall 37 prüft eindeutige NTX-Schlüssel, Navigation relativ zu ausgelassenen Datensätzen und den beidseitigen Dateiaustausch. [Fall 37](fall37)
+- Fall 38 prüft Zellpaare aus Zeichen und VGA-Attribut sowie Farbkonvertierung, Ausgabe und Löschen bei unverändertem Cursor. Die Modusfunktionen des erweiterten DOS-Treibers `CTUS.OBJ` brauchen einen separaten Abnahmelauf. [Fall 38](fall38) · [Originalhandbuch zum erweiterten Treiber](https://harbour.github.io/doc/clct3.html)
+- Fall 39 prüft absteigende NTX-Indizes und den Austausch aktualisierter Dateien in beide Richtungen. [Fall 39](fall39)
+- Fall 40 prüft mit der ursprünglichen US/Kanada-Ausgabe von Clipper Tools 3.0 die Zeichenklassifizierung für alle 256 Bytewerte sowie Suchumkehr, Startversatz und Bytebereiche. [Fall 40](fall40)
+- Fall 41 prüft mit derselben Bibliothek das Packen und Auflösen von Tabulatoren einschließlich Füllbytes, Anführungszeichen und DOS-Zeilenumbrüchen. [Fall 41](fall41)
+- Fall 42 prüft die englischen Tages- und Monatsnamen nach ihrer Nummer mit `NTOCDOW()` und `NTOCMONTH()`. [Fall 42](fall42)
+- Fall 43 prüft die Bytefolgen von `FTOC()`, `CTOF()` und `XTOC()`, einschließlich vorzeichenbehafteter Null und leerem Datum. [Fall 43](fall43)
+- Fall 44 prüft Namenspräfixe und ausgeschriebenen Datumstext mit der für Clipper 5.3 vorgesehenen Bibliothek aus Tools 3.0b. [Fall 44](fall44)
+- Fall 45 prüft die beiden Packformate sowie die kurzen Grenzfälle von `CHARPACK()` und `CHARUNPACK()` mit Tools 3.0b. [Fall 45](fall45)
+- Fall 46 prüft mehrzeilige Codeblöcke und die Auswertung verschachtelter und zurückgegebener Blöcke. [Fall 46](fall46)
+- Fall 47 prüft gemeinsam Dateisuche, Metadaten, Kopieren, Anhängen und Verschieben. [Fall 47](fall47)
+- Fall 48 prüft Verzeichnisse, DOS-Dateinamen, Dateimetadaten und einen offenen NTX-Index beim Verzeichniswechsel auf einem FAT12-Abbild. [Fall 48](fall48)
+- Fall 49 prüft Fehlerobjekte für Operatoren und Arrayzugriffe sowie Ersatzwerte aus dem Fehlerblock. [Fall 49](fall49)
+- Fall 50 vergleicht Vorgabeverzeichnis und Suchpfade bei DBF, NTX und Dateiabfragen. [Fall 50](fall50)
+- Fall 51 prüft die gemeinsam genutzten Datums-, Anzeige- und Datenbankoptionen von `SET()` und ihren Befehlen. [Fall 51](fall51)
+- Fall 52 prüft DBFNTX-Fehlerobjekte, Standardreaktionen und einen erfolgreichen erneuten Öffnungsversuch. [Fall 52](fall52)
+- Fall 53 prüft Datei- und Zeichenkettenprüfsummen, Zeitstempel beim Kopieren und die Kopierstatusfunktionen auf einem FAT12-Abbild. [Fall 53](fall53)
+- Fall 54 prüft Schreibposition, Dateierstellung, Überschreibschutz und Löschen auf FAT12 mit Tools 3.0b. [Fall 54](fall54)
+- Fall 55 vergleicht Trigonometrie, Achsenwerte und den Präzisionsschalter der Clipper Tools. [Fall 55](fall55)
+- Fall 56 prüft Trenner, gesicherte Token- und Dateisuchen sowie Referenzübergabe bei `STRSWAP()`. [Fall 56](fall56)
+- Fall 30 prüft Datenbankauswertungen und Sammeländerungen mit Filtern und begrenztem Datensatzbereich. [Fall 30](fall30)
+- Fall 31 und 32 prüfen das Zahlenformat und die dazugehörige numerische Eingabemaske mit Dezimalstellen und Vorzeichen. [Fall 31](fall31) · [Fall 32](fall32)
+
+## Originalbeispiele der Tools
+
+```sh
+python3 referenz/originalbeispiel.py
+```
+
+Der Runner verwendet die lokal installierten Originalquellen und kontrolliert ihre SHA-256-Werte. `BIORTHM.PRG` erhält den 1. Januar 1980 als Eingabe. Der Runner erfasst das DOS-Systemdatum und verwendet denselben Wert in plypper. `FILECNT.PRG` zählt vier vorbereitete Dateien und die Verzeichniseinträge einer separaten Testmappe. Der DOS-Lauf schreibt den VGA-Textspeicher nach Programmende als `VIDEO.BIN`. Die Abnahme vergleicht die ersten sieben Zeilen mit plypper, einschließlich Farbe und Leerzellen. Die Originalquellen verbleiben in der lokalen Tools-Installation.
+
+`FTOKEN.PRG` wird als separates Modul an ein [Testprogramm](beispiele/ftoken/CHECK.PRG) gebunden. Dieses prüft 2.002 Tokens, insbesondere einen Token über die 10.000-Byte-Puffergrenze hinweg, und den Rückgabewert für eine fehlende Datei. plypper liefert für `MEMORY(1)` einen Kompatibilitätswert von 64 KiB. Die Beispielroutine begrenzt ihren Leseumfang selbst auf 10.000 Bytes.
+
+## Lokale DOS-Werkzeuge einrichten
+
+Für frische Referenzläufe die Originalmedien und Werkzeuge separat bereitstellen. Die Runner erwarten die installierten Dateien unter `referenz/dos/.lokal/`. Git ignoriert den Ordner samt den erzeugten Protokollen und DOS-Dateien.
+
+### DOSBox-X und CA-Clipper 5.3
+
+1. DOSBox-X installieren und bei den Runnern mit `--emulator <Pfad>` angeben oder die Umgebungsvariable `DOSBOX_X` setzen. Bei einer portablen Installation verwendet der Runner standardmäßig unter Windows `referenz/dos/.lokal/emulator/bin/x64/Release/dosbox-x.exe` und auf macOS `referenz/dos/.lokal/emulator/dosbox-x-sdl2/dosbox-x.app/Contents/MacOS/dosbox-x`. [DOSBox-X-Releases](https://github.com/joncampbell123/dosbox-x/releases)
+2. CA-Clipper 5.3 Intl. mit Blinker nach `referenz/dos/.lokal/c/CLIP53` installieren. Die Runner erwarten Compiler und Linker in `BIN`, Bibliotheken in `LIB` und Header in `INCLUDE`. Alternativ kann Deark die benötigten Dateien aus den Verzeichnissen `DISK5` und `DISK6` lokal entpacken. [Deark](https://entropymine.com/deark/)
+
+```sh
+python referenz/dos/entpacken.py --clipper-only --clipper-media "/pfad/zu/Clipper-Medien" --deark "/pfad/zu/deark"
+python referenz/programm.py --dos fall39
+```
+
+Fall 39 verwendet nur den Compiler, den Linker und die mit CA-Clipper gelieferten Bibliotheken. Für Fall 01 und die Tools-Referenzen kommt Clipper Tools 3 hinzu.
+
+### Clipper Tools 3
+
+Die Tools nach `referenz/dos/.lokal/c/CATOOLS` installieren. Wenn ein lokales Diskettenabbild vorliegt, kann es zusammen mit den Clipper-Medien für den DOS-Lauf vorbereitet werden.
+
+```sh
+python referenz/dos/entpacken.py --clipper-media "/pfad/zu/Clipper-Medien" --tools-image "/pfad/zu/TOOLS3.IMG" --deark "/pfad/zu/deark"
+```
+
+Die Arbeitskopie `referenz/dos/.lokal/install/TOOLS3.IMG` in DOSBox-X als Laufwerk `A:` einhängen und `INSTALL` starten. Dabei `referenz/dos/.lokal/c` schreibbar als `C:` einhängen, `C:\CATOOLS` als Ziel auswählen und die vier Installationsgruppen aktiv lassen. Die Runner setzen ihre Umgebung über die Batchdateien und binden die Installation bei Referenzläufen schreibgeschützt ein. [Prüfsummen des Referenzprofils](SHA256SUMS)
+
+### Tools 3.0b für Clipper 5.3
+
+Für die Fälle mit `CT53.LIB` den lokal bereitgestellten Tools-3.0b-Patch anwenden.
+
+```sh
+python referenz/dos/patch_tools.py "/pfad/zu/patch30b.zip"
+python referenz/programm.py --dos fall44
+```
+
+Fall 78 verwendet außerdem den Real-Mode-Treiber `CTUS.OBJ` aus `53OBJ.LIF`. Den Treiber nach `referenz/dos/.lokal/c/CATOOLS/LIB/CTUS.OBJ` kopieren oder dessen Pfad über `CT53_WINDOW_DRIVER` setzen.
+
+### Class(y) und Blinker 6
+
+Für die Class(y)-Fälle erwartet der Runner Class(y) 2.4b unter `referenz/dos/.lokal/classy-2.4b` mit `INCLUDE/CLASS(Y).CH`, `OBJ/_CYCLASS.OBJ` und `LIB/CLASSY.LIB`. Blinker 6 liegt standardmäßig in `referenz/dos/.lokal/blinker6` mit `Bin/BLINKER.EXE`, `Bin/BLINKER.DLL` und `Lib/BLXCLP53.LIB`. Mit den Umgebungsvariablen `CLASSY_ROOT` und `BLINKER6_ROOT` lassen sich diese Installationspfade ändern.
+
+```sh
+python referenz/programm.py --dos fall60
+python referenz/classy_beispiel.py --archive "/pfad/zu/class24b.zip"
+```
+
+Der zweite Befehl verwendet das unveränderte Beispiel aus dem lokalen Class(y)-Archiv. Ohne `--archive` sucht der Runner unter `referenz/dos/.lokal/class24b.zip`. [HERITEST-Referenz](fall82)
+
+Der optionale Referenzlauf für Build und Fehlersprung in Multi-Edit benötigt zusätzlich die lokalen Archive `MEPROG.ZIP` und `MEMISC.ZIP` aus Multi-Edit 7.00j im selben Verzeichnis.
+
+```sh
+python referenz/multiedit.py --multiedit "/pfad/zu/multiedit" --classy-archive "/pfad/zu/class24b.zip"
+```
+
+Der Test prüft den erfolgreichen Build, den Sprung zu den beiden absichtlich fehlerhaften Zeilen und den Erhalt der letzten erfolgreich erzeugten Programme. Die [Testprojektdatei](multiedit/plypper.project.json) bezieht sich auf den temporären Ordner des Referenzlaufs.

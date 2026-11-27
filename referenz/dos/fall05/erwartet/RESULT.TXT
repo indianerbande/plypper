@@ -1,0 +1,20 @@
+DEFINE=9
+match=32
+FOR=5
+set-prefix-exact-short/0
+NUM=22.00
+REF=5
+STATIC=11/12
+TEXT=ABC/abc/xyxy
+SUB=AB/CD
+EMPTY=Y
+IIF=5/0
+SCREEN1=[console:Ž  ]
+SCREEN2=[.T.          7 NIL     ]
+CURSOR=3/0
+ALFA
+MIKE
+ZEBRA
+ALFA
+ZEBRA
+reopen=ALFA

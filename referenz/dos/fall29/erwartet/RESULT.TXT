@@ -1,0 +1,8 @@
+marked=4/3/A/remove A/---/3591
+packed=2/2/B/keep B/---/3591
+packed next=2/1/D/keep D/---/3591
+removed=2/3///-E-/3591
+reindexed=2/2/B/keep B/---/3591
+zapped=0/1///BE-/512
+new record=1/1/Z/restart/--F/1032
+reopened=1/1/Z/restart/---/1032

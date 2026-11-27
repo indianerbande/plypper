@@ -1,0 +1,21 @@
+Upper( CITY ) + Upper( NAME )
+Anton/Graz/-8/20020302
+Bert/Linz/4/        
+Karl/Linz/2/20020302
+Ruth/Linz/3/20020301
+Anna/Wien/1/19990101
+Ute/Wien/-3/20010101
+SEQ * 2 + 1
+Anton/Graz/-8/20020302
+Ute/Wien/-3/20010101
+Anna/Wien/1/19990101
+Karl/Linz/2/20020302
+Ruth/Linz/3/20020301
+Bert/Linz/4/        
+BORN + 1
+Bert/Linz/4/        
+Anna/Wien/1/19990101
+Ute/Wien/-3/20010101
+Ruth/Linz/3/20020301
+Anton/Graz/-8/20020302
+Karl/Linz/2/20020302

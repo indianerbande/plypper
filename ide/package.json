@@ -1,0 +1,69 @@
+{
+  "name": "plypper-ide",
+  "version": "0.1.0",
+  "private": true,
+  "main": "lib/backend/electron-main.js",
+  "workspaces": [
+    "extension"
+  ],
+  "theia": {
+    "target": "electron",
+    "frontend": {
+      "config": {
+        "applicationName": "Plypper IDE",
+        "defaultTheme": "plypper-dos-blue",
+        "defaultIconTheme": "none",
+        "preferences": {
+          "breadcrumbs.enabled": false,
+          "editor.fontFamily": "Consolas, 'DejaVu Sans Mono', monospace",
+          "editor.fontLigatures": false,
+          "editor.minimap.enabled": false,
+          "editor.stickyScroll.enabled": false
+        },
+        "electron": {
+          "appUserModelId": "Plypper.IDE",
+          "windowOptions": {
+            "backgroundColor": "#000080",
+            "webPreferences": {
+              "contextIsolation": true,
+              "sandbox": false,
+              "nodeIntegration": false,
+              "nodeIntegrationInWorker": false,
+              "backgroundThrottling": false,
+              "enableDeprecatedPaste": true,
+              "devTools": false
+            }
+          }
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "npm run build --workspace @plypper/theia-extension && theia rebuild:electron && theia build --mode development",
+    "package:windows": "npm run build --workspace @plypper/theia-extension && theia rebuild:electron && theia build --mode production && node scripts/package-windows.mjs",
+    "start": "theia start"
+  },
+  "dependencies": {
+    "@plypper/theia-extension": "0.1.0",
+    "@theia/core": "1.76.0",
+    "@theia/debug": "1.76.0",
+    "@theia/editor": "1.76.0",
+    "@theia/electron": "1.76.0",
+    "@theia/filesystem": "1.76.0",
+    "@theia/markers": "1.76.0",
+    "@theia/monaco": "1.76.0",
+    "@theia/navigator": "1.76.0",
+    "@theia/preferences": "1.76.0",
+    "@theia/workspace": "1.76.0"
+  },
+  "devDependencies": {
+    "@theia/cli": "1.76.0",
+    "@types/node": "22.19.15",
+    "electron": "42.8.1",
+    "electron-builder": "26.18.0",
+    "typescript": "5.9.3"
+  },
+  "allowScripts": {
+    "@theia/ffmpeg@1.76.0": true
+  }
+}

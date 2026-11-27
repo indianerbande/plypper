@@ -1,0 +1,3 @@
+initial=[  1.25]
+edited=[  1.25]
+value=1.25/N/27

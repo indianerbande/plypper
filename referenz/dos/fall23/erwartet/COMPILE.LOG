@@ -1,0 +1,6 @@
+343K available
+Compiling CHECK.PRG
+CHECK.PRG(17)  Warning C1003  Ambiguous reference: 'AMOUNT'
+CHECK.PRG(18)  Warning C1003  Ambiguous reference: 'DUE'
+2 warnings                
+Code size 1011, Symbols 416, Constants 557

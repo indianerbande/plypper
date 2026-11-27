@@ -1,0 +1,121 @@
+key=0,item=2,ALFA,101
+rowpos=1,colpos=1,top=F,bottom=F
+row=5,col=4,attr=112
+screen=[  Code                                       Wert   ]
+screen=[----------------------------------------------------]
+screen=[  ALFA                                     |   101  ]
+screen=[  ALFA                                     |   103  ]
+screen=[  ALFAZ                                    |   104  ]
+screen=[  DELTA                                    |   105  ]
+screen=[  ITEM01                                   |     1  ]
+key=3,item=43,ITEM02,2
+rowpos=1,colpos=1,top=F,bottom=F
+row=5,col=4,attr=112
+screen=[  Code                                       Wert   ]
+screen=[----------------------------------------------------]
+screen=[  ITEM02                                   |     2  ]
+screen=[  ITEM03                                   |     3  ]
+screen=[  ITEM04                                   |     4  ]
+screen=[  ITEM05                                   |     5  ]
+screen=[  ITEM06                                   |     6  ]
+key=3,item=38,ITEM07,7
+rowpos=1,colpos=1,top=F,bottom=F
+row=5,col=4,attr=112
+screen=[  Code                                       Wert   ]
+screen=[----------------------------------------------------]
+screen=[  ITEM07                                   |     7  ]
+screen=[  ITEM08                                   |     8  ]
+screen=[  ITEM09                                   |     9  ]
+screen=[  ITEM10                                   |    10  ]
+screen=[  ITEM11                                   |    11  ]
+key=3,item=33,ITEM12,12
+rowpos=1,colpos=1,top=F,bottom=F
+row=5,col=4,attr=112
+screen=[  Code                                       Wert   ]
+screen=[----------------------------------------------------]
+screen=[  ITEM12                                   |    12  ]
+screen=[  ITEM13                                   |    13  ]
+screen=[  ITEM14                                   |    14  ]
+screen=[  ITEM15                                   |    15  ]
+screen=[  ITEM16                                   |    16  ]
+key=3,item=28,ITEM17,17
+rowpos=1,colpos=1,top=F,bottom=F
+row=5,col=4,attr=112
+screen=[  Code                                       Wert   ]
+screen=[----------------------------------------------------]
+screen=[  ITEM17                                   |    17  ]
+screen=[  ITEM18                                   |    18  ]
+screen=[  ITEM19                                   |    19  ]
+screen=[  ITEM20                                   |    20  ]
+screen=[  ITEM21                                   |    21  ]
+key=3,item=23,ITEM22,22
+rowpos=1,colpos=1,top=F,bottom=F
+row=5,col=4,attr=112
+screen=[  Code                                       Wert   ]
+screen=[----------------------------------------------------]
+screen=[  ITEM22                                   |    22  ]
+screen=[  ITEM23                                   |    23  ]
+screen=[  ITEM24                                   |    24  ]
+screen=[  ITEM25                                   |    25  ]
+screen=[  ITEM26                                   |    26  ]
+key=3,item=18,ITEM27,27
+rowpos=1,colpos=1,top=F,bottom=F
+row=5,col=4,attr=112
+screen=[  Code                                       Wert   ]
+screen=[----------------------------------------------------]
+screen=[  ITEM27                                   |    27  ]
+screen=[  ITEM28                                   |    28  ]
+screen=[  ITEM29                                   |    29  ]
+screen=[  ITEM30                                   |    30  ]
+screen=[  ITEM31                                   |    31  ]
+key=3,item=13,ITEM32,32
+rowpos=1,colpos=1,top=F,bottom=F
+row=5,col=4,attr=112
+screen=[  Code                                       Wert   ]
+screen=[----------------------------------------------------]
+screen=[  ITEM32                                   |    32  ]
+screen=[  ITEM33                                   |    33  ]
+screen=[  ITEM34                                   |    34  ]
+screen=[  ITEM35                                   |    35  ]
+screen=[  ITEM36                                   |    36  ]
+key=3,item=9,ITEM36,36
+rowpos=1,colpos=1,top=F,bottom=F
+row=5,col=4,attr=112
+screen=[  Code                                       Wert   ]
+screen=[----------------------------------------------------]
+screen=[  ITEM36                                   |    36  ]
+screen=[  MIKE                                     |   102  ]
+screen=[  MIKE                                     |   106  ]
+screen=[  ZEBRA                                    |   100  ]
+screen=[  山GER                                    |   107  ]
+key=3,item=8,山GER,107
+rowpos=5,colpos=1,top=F,bottom=F
+row=9,col=4,attr=112
+screen=[  Code                                       Wert   ]
+screen=[----------------------------------------------------]
+screen=[  ITEM36                                   |    36  ]
+screen=[  MIKE                                     |   102  ]
+screen=[  MIKE                                     |   106  ]
+screen=[  ZEBRA                                    |   100  ]
+screen=[  山GER                                    |   107  ]
+key=5,item=1,ZEBRA,100
+rowpos=4,colpos=1,top=F,bottom=F
+row=8,col=4,attr=112
+screen=[  Code                                       Wert   ]
+screen=[----------------------------------------------------]
+screen=[  ITEM36                                   |    36  ]
+screen=[  MIKE                                     |   102  ]
+screen=[  MIKE                                     |   106  ]
+screen=[  ZEBRA                                    |   100  ]
+screen=[  山GER                                    |   107  ]
+key=18,item=11,ITEM34,34
+rowpos=4,colpos=1,top=F,bottom=F
+row=8,col=4,attr=112
+screen=[  Code                                       Wert   ]
+screen=[----------------------------------------------------]
+screen=[  ITEM31                                   |    31  ]
+screen=[  ITEM32                                   |    32  ]
+screen=[  ITEM33                                   |    33  ]
+screen=[  ITEM34                                   |    34  ]
+screen=[  ITEM35                                   |    35  ]
+select=11,ITEM34,34

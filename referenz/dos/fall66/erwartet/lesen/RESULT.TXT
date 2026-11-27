@@ -1,0 +1,12 @@
+tags=BYNAME/BYQTY/REVERSE
+records=243
+source memo=memo changed
+seek name=-173
+old name absent=yes
+memo bytes=800
+memo exact=yes
+range at end=Z173        
+seek updated quantity=Z173        
+descending first after update=800
+descending last=-240
+descending neighbor=X174        

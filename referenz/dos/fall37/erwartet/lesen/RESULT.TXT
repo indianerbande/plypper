@@ -1,0 +1,7 @@
+key=1/A/6/--
+key=4/C/6/--
+key=2/D/6/--
+key=3/E/6/--
+seek A=1/A/6/-F
+go to omitted=5/A/6/--
+skip from omitted=7//6/E-

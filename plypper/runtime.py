@@ -1,0 +1,1630 @@
+"""Stack bytecode execution and the first Clipper runtime functions."""
+
+from dataclasses import dataclass
+from decimal import Decimal, DecimalException
+import operator
+from pathlib import PureWindowsPath
+from time import monotonic
+
+from .arrays import ARRAY_FUNCTIONS
+from .browse import TBColumn, TBrowse
+from .choice import achoice
+from .clipper_tools import SEARCH_FUNCTIONS, TOOLS_FUNCTIONS, TOOLS_REFERENCE_ARGUMENTS, Search, TokenEnvironment, char_arg
+from .classy import (ClassDefinition, ClassInstance, SuperReceiver, UnknownMessage, check_visibility, has_visibility,
+                     class_receiver, variable_storage)
+from .compiler import FORMAT, FORMAT_VERSION, compile_macro, macro_tokens
+from .database import DATABASE_FUNCTIONS, WORK_AREA_FUNCTIONS, WorkAreas
+from .dbf import FieldTypeError
+from .dbedit import dbedit
+from .dates import ClipperDate, DateSettings, date_name, date_part, today, weekday
+from .file_io import (
+    DirectoryTools, FileCopies, FileHandles, FileSearch, binary_to_integer, delete_files, file_check,
+    file_exists, file_valid, integer_to_binary, move_file, set_file_attributes, set_file_datetime, true_name,
+)
+from .forms import Form
+from .memoedit import memoedit
+from .numeric import FormattedNumber, NUMERIC_TYPES, number_text, parse_number, rounded_number
+from .terminal import Terminal, color_attribute
+from .tool_drives import physical_disks
+from .tool_math import TRIGONOMETRY, ToolsRandom, Trigonometry
+from .tool_screen import SCREEN_FUNCTIONS, display_box, screen_file
+from .syntax import CompileError
+from .tool_system import (
+    SystemTools, change_disk, disk_capacity, disk_name, disk_type, drive_type, floppy_type,
+    environment_text, file_handle_limit, get_country, get_environment, logical_disks, net_disk, os_version,
+    volume_serial,
+)
+
+
+class RuntimeFault(Exception):
+    pass
+
+
+class OperandFault(RuntimeFault):
+    pass
+
+
+class SequenceBreak(Exception):
+    pass
+
+
+class ClipperError:
+    def __init__(self, **properties):
+        self.properties = {
+            "ARGS": None, "CARGO": None, "CANDEFAULT": False, "CANRETRY": False, "CANSUBSTITUTE": False,
+            "DESCRIPTION": "", "FILENAME": "", "OPERATION": "", "SUBSYSTEM": "",
+            "GENCODE": 0, "OSCODE": 0, "SUBCODE": 0, "SEVERITY": 0, "TRIES": 0,
+        }
+        self.properties.update(properties)
+
+    def get(self, name):
+        return self.properties[name]
+
+    def set(self, name, value):
+        self.get(name)
+        self.properties[name] = value
+
+    def send(self, name, args):
+        if len(args) > 1:
+            raise RuntimeFault(f"Too many arguments for error property {name}")
+        if args:
+            self.set(name, args[0])
+        return self.get(name)
+
+
+@dataclass
+class Cell:
+    value: object = None
+
+    def assign(self, value):
+        self.value = value
+        return value
+
+
+@dataclass
+class Accessor:
+    load: object
+    store: object
+
+    @property
+    def value(self):
+        return self.load()
+
+    @value.setter
+    def value(self, value):
+        self.store(value)
+
+    def assign(self, value):
+        self.store(value)
+        return value
+
+
+class ReadOnlyFieldReference(Accessor):
+    def assign(self, value):
+        return self.store(value)
+
+
+@dataclass
+class Block:
+    parameters: list
+    code: list
+    locals: dict
+
+
+BINARY_OPERATORS = {
+    "ADD": operator.add, "SUBTRACT": operator.sub, "LESS": operator.lt, "GREATER": operator.gt,
+    "LESS_EQUAL": operator.le, "GREATER_EQUAL": operator.ge, "MULTIPLY": operator.mul,
+    "DIVIDE": operator.truediv, "MODULO": operator.mod, "POWER": operator.pow,
+}
+RELATIONAL = {"LESS", "GREATER", "LESS_EQUAL", "GREATER_EQUAL"}
+OPERATOR_ERRORS = {
+    "EQUAL": ("==", 1070), "COMPARE": ("=", 1071), "NOT_EQUAL": ("<>", 1072),
+    "LESS": ("<", 1073), "LESS_EQUAL": ("<=", 1074), "GREATER": (">", 1075),
+    "GREATER_EQUAL": (">=", 1076), "ADD": ("+", 1081), "SUBTRACT": ("-", 1082),
+    "MULTIPLY": ("*", 1083), "DIVIDE": ("/", 1084), "MODULO": ("%", 1085),
+    "POWER": ("^", 1088), "CONTAINS": ("$", 1109),
+}
+
+
+def binary(opcode, left, right, exact, places=2):
+    numeric = type(left) in NUMERIC_TYPES and type(right) in NUMERIC_TYPES
+    if opcode in ("EQUAL", "COMPARE", "NOT_EQUAL"):
+        if opcode != "EQUAL" and isinstance(left, str) and isinstance(right, str):
+            equal = left.rstrip(" ") == right.rstrip(" ") if exact else left.startswith(right)
+        else:
+            equal = (numeric or type(left) is type(right)) and left == right
+        return not equal if opcode == "NOT_EQUAL" else equal
+    if isinstance(left, ClipperDate) and isinstance(right, ClipperDate):
+        if opcode == "SUBTRACT":
+            return left.julian - right.julian
+        if opcode in RELATIONAL:
+            return BINARY_OPERATORS[opcode](left, right)
+    if isinstance(left, ClipperDate) and type(right) in NUMERIC_TYPES:
+        if opcode == "ADD":
+            return left.offset(right)
+        if opcode == "SUBTRACT":
+            return left.offset(-right)
+    if opcode == "ADD" and type(left) in NUMERIC_TYPES and isinstance(right, ClipperDate):
+        return right.offset(left)
+    if isinstance(left, str) and isinstance(right, str):
+        if opcode == "ADD":
+            return left + right
+        if opcode == "SUBTRACT":
+            prefix = left.rstrip(" ")
+            return prefix + right + " " * (len(left) - len(prefix))
+        if opcode == "CONTAINS":
+            return left in right
+        if opcode in RELATIONAL:
+            if exact:
+                left, right = left.rstrip(" "), right.rstrip(" ")
+            else:
+                left = left[:len(right)]
+            return BINARY_OPERATORS[opcode](left.encode("cp437"), right.encode("cp437"))
+    if numeric:
+        if opcode in ("DIVIDE", "MODULO", "POWER"):
+            # Decimal division and remainder preserve Clipper's signed numeric semantics.
+            left, right = Decimal(left), Decimal(right)
+        if opcode in BINARY_OPERATORS:
+            try:
+                result = BINARY_OPERATORS[opcode](left, right)
+                if opcode == "DIVIDE" and result != result.to_integral_value():
+                    return FormattedNumber(result, places)
+                return result
+            except DecimalException as exc:
+                raise RuntimeFault(f"Numeric error for {opcode}") from exc
+    raise OperandFault(f"Invalid operands for {opcode}")
+
+
+def require_number(value):
+    if type(value) not in NUMERIC_TYPES:
+        raise RuntimeFault("Expected a numeric value")
+    return value
+
+
+def require_logical(value):
+    if type(value) is not bool:
+        raise RuntimeFault("Expected a logical value")
+    return value
+
+
+def clipper_object(value):
+    if not isinstance(value, (TBrowse, ClipperError)):
+        raise RuntimeFault("Expected a Clipper object with messages")
+    return value
+
+
+AREA_REQUIRED = {"DBAPPEND", "DBSKIP", "DBGOTOP", "DBGOBOTTOM", "DBSEEK"}
+EMPTY_AREA_QUERIES = {"FIELDGET", "FIELDPOS"}
+TOOLS_LOGICAL_OPTIONS = {
+    "CSETCONF": 27, "CSETDELE": 11, "CSETESCA": 28, "CSETEXAC": 1,
+    "CSETEXCL": 8, "CSETSOFT": 9, "CSETUNIQ": 10,
+}
+TOOLS_PROFILE_OPTIONS = {4: 27, 7: 11, 10: 28, 11: 1, 12: 8, 18: 9, 19: 10}
+TOOLS_PROFILE_DEFAULT = "000001100010100101000"
+
+
+class Runtime:
+    def __init__(self, program, terminal=None, *, debugger=None):
+        if (not isinstance(program, dict) or program.get("format") != FORMAT
+                or program.get("version") not in (1, 2, FORMAT_VERSION)):
+            raise RuntimeFault("Unsupported bytecode format or version")
+        self.routines = program["routines"]
+        self.debugger = debugger
+        self.entry = program["entry"]
+        self.initializers = program.get("initializers", ())
+        self.private = []
+        self.public = {}
+        self.statics = {}
+        self.classes = {}
+        self.class_metaclass = ClassDefinition("Class", (), {}, {})
+        self.files = FileHandles()
+        self.file_search = FileSearch()
+        self.file_copies = FileCopies()
+        self.directories = DirectoryTools()
+        self.system = SystemTools()
+        self.errorlevel = 0
+        self.error_handler = Block(["ERROR"], [["GET_LOCAL", "ERROR"], ["RAISE_ERROR"]], {})
+        self.exact = False
+        self.decimal_places = 2
+        self.suppress_tool_return = False
+        self.work_areas = WorkAreas(self.compile_index_expression)
+        self.dates = DateSettings()
+        self.tools_search = Search()
+        self.trigonometry = Trigonometry()
+        self.tools_random = ToolsRandom()
+        self.wait_period_deadline = 0.0
+        self.tokens = TokenEnvironment()
+        self.tools_count = 0
+        self.tools_profile = TOOLS_PROFILE_DEFAULT
+        self.terminal = Terminal() if terminal is None else terminal
+        self.key_bindings = {}
+        self.form = Form(self.terminal, self.eval, self.dates, self.key_bindings.get)
+
+    def run(self):
+        try:
+            for routine in self.initializers:
+                self.invoke(routine, [])
+            try:
+                self.invoke(self.entry, [])
+            except SequenceBreak:
+                pass
+            self.work_areas.close_all()
+            return self.errorlevel
+        finally:
+            try:
+                self.work_areas.close_all(flush=False)
+                self.terminal.close()
+                self.files.close_all()
+                self.file_copies.close()
+            finally:
+                self.directories.restore()
+
+    def invoke(self, name, args):
+        if name in self.routines:
+            routine = self.routines[name]
+            return self.execute(routine["code"], routine["parameters"], args, {})
+        values = [arg.value if isinstance(arg, Cell) else arg for arg in args]
+        if name == "DATATYPE":
+            argument = args[0] if args else None
+            value = values[0] if values else None
+            code = {"C": 1, "N": 2, "L": 4, "D": 8, "A": 512}.get(self.valtype(value), 0)
+            return code | (32 if isinstance(argument, Cell) else 0)
+        if name == "FREAD":
+            return self.fread(values[0], args[1], values[2])
+        if name == "STRSWAP":
+            if len(values) >= 2 and isinstance(values[0], str) and isinstance(values[1], str):
+                left, right = values[:2]
+                width = min(len(left), len(right))
+                if isinstance(args[0], Cell):
+                    args[0].value = right[:width] + left[width:]
+                if isinstance(args[1], Cell):
+                    args[1].value = left[:width] + right[width:]
+            return ""
+        if name == "TOKENINIT":
+            cell = args[0] if args and isinstance(args[0], Cell) else None
+            initialized = self.tokens.initialize(cell.value if cell is not None else None, *values[1:])
+            if initialized:
+                cell.value = self.tokens.text
+            return initialized
+        if name in BUILTINS:
+            return BUILTINS[name](self, *values)
+        if name in AREA_REQUIRED and self.work_areas.current.table is None:
+            self.signal_error(name, 2001, description="Workarea not in use", gencode=35,
+                              subsystem="DBCMD", substitute=False, default=True)
+            return False
+        if name in EMPTY_AREA_QUERIES and self.work_areas.current.table is None:
+            return None
+        if name in DATABASE_FUNCTIONS:
+            return DATABASE_FUNCTIONS[name](self.work_areas.current, *values)
+        if name in WORK_AREA_FUNCTIONS:
+            return WORK_AREA_FUNCTIONS[name](self.work_areas, *values)
+        if name in TRIGONOMETRY:
+            return self.trigonometry.evaluate(name, self.decimal_places, values)
+        if name in TOOLS_FUNCTIONS:
+            result = TOOLS_FUNCTIONS[name](*values)
+            reference = TOOLS_REFERENCE_ARGUMENTS.get(name)
+            if isinstance(result, str) and (name == "COMPLEMENT" or
+                                            (name == "BLANK" and len(values) > 1 and values[1] is True)):
+                reference = 0
+            if reference is not None and reference < len(args) and isinstance(args[reference], Cell):
+                args[reference].value = result
+                return None if self.suppress_tool_return else result
+            return result
+        if name in SEARCH_FUNCTIONS:
+            return SEARCH_FUNCTIONS[name](self.tools_search, *values)
+        if name in SCREEN_FUNCTIONS:
+            return SCREEN_FUNCTIONS[name](self.terminal, *values)
+        raise RuntimeFault(f"Unresolved symbol: {name}")
+
+    def find_memvar(self, name):
+        for frame in reversed(self.private):
+            if name in frame:
+                return frame[name]
+        return self.public.get(name)
+
+    def release_memvar(self, name):
+        for frame in reversed(self.private):
+            if name in frame:
+                del frame[name]
+                return
+        self.public.pop(name, None)
+
+    def memvar(self, name):
+        cell = self.find_memvar(name)
+        if cell is None:
+            raise RuntimeFault(f"Undefined memory variable: {name}")
+        return cell
+
+    def ensure_memvar(self, name):
+        cell = self.find_memvar(name)
+        if cell is None:
+            cell = self.private[-1][name] = Cell()
+        return cell
+
+    def set_memvar(self, name, value):
+        self.ensure_memvar(name).value = value
+
+    def field_reference(self, alias, name):
+        area = self.work_areas.field_area(alias)
+        return self.area_field_reference(area, area.field_pos(name))
+
+    def area_field_reference(self, area, number):
+        return Accessor(lambda: area.field_get(number), lambda value: self.put_field(area, number, value))
+
+    def evaluate_macro(self, text):
+        if not isinstance(text, str):
+            raise RuntimeFault("A runtime macro requires character input")
+        try:
+            code = compile_macro(text)
+        except CompileError as exc:
+            raise RuntimeFault(f"Invalid runtime macro: {exc.diagnostic.message}") from exc
+        return self.execute(code, [], [], {})
+
+    def compile_index_expression(self, area, text, block):
+        if block is None:
+            try:
+                block = Block([], compile_macro(text), {})
+            except CompileError as exc:
+                raise RuntimeFault(f"Invalid index key expression: {text}") from exc
+
+        def evaluate():
+            previous, self.work_areas.selected = self.work_areas.selected, area
+            try:
+                return self.eval(block)
+            finally:
+                self.work_areas.selected = previous
+
+        return evaluate
+
+    def assign_macro(self, text, value):
+        if not isinstance(text, str):
+            raise RuntimeFault("A runtime macro assignment requires a character name")
+        try:
+            tokens = macro_tokens(text)
+            first = tokens.take("name")
+            if tokens.accept("->"):
+                alias, name = first, tokens.take("name")
+            else:
+                alias, name = "MEMVAR", first
+            tokens.finish()
+        except CompileError as exc:
+            raise RuntimeFault("A runtime macro assignment requires a variable or field name") from exc
+        if alias in ("M", "MEMVAR"):
+            self.set_memvar(name, value)
+        else:
+            self.work_areas.field_put(alias, name, value)
+
+    def get_list(self, locals_):
+        cell = locals_.get("GETLIST") or self.find_memvar("GETLIST")
+        if cell is None:
+            return self.form.gets
+        if not isinstance(cell.value, list):
+            raise RuntimeFault("GETLIST must be an array")
+        return cell.value
+
+    def execute(self, code, parameters, args, captured):
+        locals_ = captured.copy()
+        for index, name in enumerate(parameters):
+            argument = args[index] if index < len(args) else None
+            locals_[name] = argument if isinstance(argument, Cell) else Cell(argument)
+        private = {}
+        self.private.append(private)
+        frame = self.debugger.enter(code, locals_) if self.debugger else None
+        try:
+            return self.execute_frame(code, locals_, private, args)
+        finally:
+            if self.debugger:
+                self.debugger.leave(frame)
+            self.private.pop()
+
+    def execute_frame(self, code, locals_, private, args, *, begin=0, limit=None, stack=None):
+        if stack is None:
+            stack = []
+        pc = begin
+        instruction_limit = len(code) if limit is None else limit
+        while 0 <= pc < instruction_limit:
+            if self.debugger:
+                self.debugger.instruction(code, pc)
+            opcode, *operands = code[pc]
+            pc += 1
+            match opcode:
+                case "CONST":
+                    stack.append(operands[0])
+                case "MAKE_CLASS":
+                    stack.append(self.make_class(id(code), *operands))
+                case "DECIMAL":
+                    stack.append(Decimal(operands[0]))
+                case "LOCAL":
+                    locals_[operands[0]] = Cell()
+                case "STATIC":
+                    name, after_init = operands
+                    key = (id(code), name)
+                    if key in self.statics:
+                        locals_[name] = self.statics[key]
+                        pc = after_init
+                    else:
+                        locals_[name] = self.statics[key] = Cell()
+                case "REF_LOCAL":
+                    stack.append(locals_[operands[0]])
+                case "REF_ASSIGN_MEMVAR":
+                    stack.append(self.ensure_memvar(operands[0]))
+                case "GET_LOCAL":
+                    stack.append(locals_[operands[0]].value)
+                case "SET_LOCAL":
+                    locals_[operands[0]].value = stack.pop()
+                case "PRIVATE":
+                    private[operands[0]] = Cell()
+                case "PUBLIC":
+                    self.public.setdefault(operands[0], Cell(False))
+                case "FILE_STATIC_SLOT":
+                    self.public.setdefault(operands[0], Cell())
+                case "SET_PUBLIC":
+                    self.public[operands[0]].value = stack.pop()
+                case "PARAMETERS":
+                    for index, name in enumerate(operands[0]):
+                        argument = args[index] if index < len(args) else None
+                        private[name] = argument if isinstance(argument, Cell) else Cell(argument)
+                case "RELEASE":
+                    self.release_memvar(operands[0])
+                case "GET_MEMVAR" | "REF_MEMVAR":
+                    cell = self.memvar(operands[0])
+                    stack.append(cell.value if opcode == "GET_MEMVAR" else cell)
+                case "GET_NAME" | "DO_REF_NAME" | "REF_ASSIGN_NAME":
+                    name = operands[0]
+                    area = self.work_areas.current
+                    field = area.field_pos(name) if area.table is not None else 0
+                    if field:
+                        stack.append(self.area_field_reference(area, field) if opcode == "REF_ASSIGN_NAME"
+                                     else area.field_get(field))
+                    elif opcode == "REF_ASSIGN_NAME":
+                        stack.append(self.ensure_memvar(name))
+                    else:
+                        cell = self.memvar(name)
+                        stack.append(cell if opcode == "DO_REF_NAME" else cell.value)
+                case "GET_FIELD":
+                    stack.append(self.work_areas.field_get(*operands))
+                case "REF_FIELD":
+                    stack.append(self.field_reference(*operands))
+                case "GET_SELECTED_FIELD" | "REF_SELECTED_FIELD":
+                    target = self.field_reference(stack.pop(), operands[0])
+                    stack.append(target if opcode == "REF_SELECTED_FIELD" else target.value)
+                case "EVAL_AREA":
+                    selector, body = operands
+                    if selector is None:
+                        selector = stack.pop()
+                    previous = self.work_areas.selected
+                    self.work_areas.selected = self.work_areas.area_number(selector)
+                    try:
+                        value = self.execute_frame(body, locals_, private, [])
+                    finally:
+                        self.work_areas.selected = previous
+                    stack.append(value)
+                case "SET_FIELD":
+                    alias, name = operands
+                    area = self.work_areas.field_area(alias)
+                    self.put_field(area, area.field_pos(name), stack.pop())
+                case "GET_DYNAMIC_FIELD" | "REF_DYNAMIC_FIELD":
+                    alias, = operands
+                    field = stack.pop()
+                    if not isinstance(field, str):
+                        raise RuntimeFault("A dynamic field name requires a character value")
+                    if alias in ("M", "MEMVAR"):
+                        target = self.memvar(field.upper())
+                    else:
+                        target = self.field_reference(alias, field)
+                    stack.append(target if opcode == "REF_DYNAMIC_FIELD" else target.value)
+                case "SET_MEMVAR":
+                    self.set_memvar(operands[0], stack.pop())
+                case "MACRO_EVAL":
+                    stack.append(self.evaluate_macro(stack.pop()))
+                case "MACRO_STORE":
+                    value = stack.pop()
+                    self.assign_macro(stack.pop(), value)
+                case ("ADD" | "SUBTRACT" | "LESS" | "LESS_EQUAL" | "GREATER" | "GREATER_EQUAL"
+                      | "MULTIPLY" | "DIVIDE" | "MODULO" | "POWER" | "CONTAINS"
+                      | "EQUAL" | "COMPARE" | "NOT_EQUAL"):
+                    right, left = stack.pop(), stack.pop()
+                    stack.append(self.apply_binary(opcode, left, right))
+                case "RAISE_ERROR":
+                    raise RuntimeFault(stack.pop().get("DESCRIPTION"))
+                case "NEGATE":
+                    value = stack.pop()
+                    stack.append(-value if type(value) in NUMERIC_TYPES else self.signal_error("-", 1080, [value]))
+                case "CHECK_NUMBER":
+                    require_number(stack[-1])
+                case "CHECK_LOGICAL":
+                    # Older bytecode emitted this after the right side of AND/OR.
+                    pass
+                case "NOT":
+                    value = stack.pop()
+                    stack.append(not value if type(value) is bool else self.signal_error(".NOT.", 1077, [value]))
+                case "FOR_TEST":
+                    step = require_number(stack.pop())
+                    end = require_number(stack.pop())
+                    counter = require_number(stack.pop())
+                    stack.append(counter >= end if step < 0 else counter <= end)
+                case "CLOSURE":
+                    parameters, body = operands
+                    stack.append(Block(parameters, body, locals_.copy()))
+                case "ARRAY" | "CALL" | "CALL_MEMBER" | "CALL_SUPER":
+                    count = operands[-1]
+                    start = len(stack) - count
+                    arguments = stack[start:]
+                    del stack[start:]
+                    if opcode == "ARRAY":
+                        stack.append(arguments)
+                    elif opcode == "CALL":
+                        stack.append(self.invoke(operands[0], arguments))
+                    elif opcode == "CALL_SUPER":
+                        self.call_super_method(locals_["SELF"].value, locals_["@CLASS"], operands[0], arguments)
+                    else:
+                        stack.append(self.get_member(stack.pop(), operands[0], arguments, locals_.get("@CLASS")))
+                case "GET_MEMBER":
+                    stack.append(self.get_member(stack.pop(), operands[0], scope=locals_.get("@CLASS")))
+                case "REF_MEMBER":
+                    stack.append(self.member_reference(stack.pop(), operands[0], locals_.get("@CLASS")))
+                case "SET_MEMBER":
+                    value = stack.pop()
+                    self.member_reference(stack.pop(), operands[0], locals_.get("@CLASS")).value = value
+                case "GET_INDEX":
+                    index = stack.pop()
+                    array = stack.pop()
+                    stack.append(self.array_get(array, index))
+                case "REF_INDEX":
+                    index = stack.pop()
+                    array = stack.pop()
+                    stack.append(Accessor(lambda array=array, index=index: self.array_get(array, index),
+                                          lambda value, array=array, index=index: self.array_set(array, index, value)))
+                case "SET_INDEX":
+                    value = stack.pop()
+                    index = stack.pop()
+                    array = stack.pop()
+                    self.array_set(array, index, value)
+                case "JUMP":
+                    pc = operands[0]
+                case "SEQUENCE":
+                    recover_at, after = operands
+                    depth = len(stack)
+                    try:
+                        self.execute_frame(code, locals_, private, args, begin=pc, limit=recover_at, stack=stack)
+                    except SequenceBreak as signal:
+                        del stack[depth:]
+                        if recover_at < after:
+                            stack.append(signal.args[0])
+                        pc = recover_at
+                    else:
+                        pc = after
+                case "SET_SOFTSEEK":
+                    self.work_areas.softseek = operands[0]
+                case "SET_EXACT":
+                    self.exact = operands[0]
+                case "SET_READ_OPTION":
+                    setting, value = operands
+                    if setting == "CONFIRM":
+                        self.form.confirm = value
+                    elif setting == "ESCAPE":
+                        self.form.escape = value
+                    elif setting == "SCOREBOARD":
+                        self.form.scoreboard = value
+                    else:
+                        raise RuntimeFault(f"Unknown READ setting: {setting}")
+                case "SCREEN_CLEAR":
+                    self.terminal.clear()
+                case "SCREEN_SAY":
+                    attribute = color_attribute(stack.pop()) if len(operands) > 1 and operands[1] else None
+                    text = self.display_value(stack.pop())
+                    col = int(require_number(stack.pop()))
+                    row = int(require_number(stack.pop()))
+                    self.terminal.write(row, col, text, attribute)
+                    if operands[0]:
+                        stack.extend((row, col + len(text) + 1))
+                case "SCREEN_PROMPT":
+                    text = stack.pop()
+                    col = int(require_number(stack.pop()))
+                    row = int(require_number(stack.pop()))
+                    self.form.prompt(row, col, text)
+                case "SCREEN_MENU":
+                    target = stack.pop()
+                    target.value = self.form.menu(target.value)
+                case "MAKE_GET" | "MAKE_BOUND_GET":
+                    bound = opcode == "MAKE_BOUND_GET"
+                    when = stack.pop() if bound or (len(operands) > 1 and operands[1]) else None
+                    valid = stack.pop()
+                    picture = stack.pop()
+                    target = stack.pop() if bound else locals_[operands[0]]
+                    col = int(require_number(stack.pop()))
+                    row = int(require_number(stack.pop()))
+                    name = operands[0] if operands else ""
+                    self.form.add(self.get_list(locals_), row, col, target, picture, valid, when, name)
+                case "MAKE_LISTBOX_GET":
+                    color, caption, when, valid, items, target = (stack.pop() for _ in range(6))
+                    bounds = tuple(int(require_number(value)) for value in stack[-4:])
+                    del stack[-4:]
+                    if not isinstance(items, list) or not items:
+                        self.array_get(items, 1)
+                    self.form.add_listbox(self.get_list(locals_), bounds, target, items, valid, when,
+                                          operands[0], caption, color)
+                case "READ_GETS":
+                    self.form.read(self.get_list(locals_), save=bool(operands and operands[0]))
+                case "JUMP_FALSE" | "JUMP_TRUE":
+                    value = stack.pop()
+                    if type(value) is not bool:
+                        self.signal_error("conditional", 1066, [value], substitute=False)
+                    if value == (opcode == "JUMP_TRUE"):
+                        pc = operands[0]
+                case "DUP":
+                    stack.append(stack[-1])
+                case "ASSIGN_REFERENCE":
+                    target = stack.pop()
+                    value = stack.pop()
+                    stack.append(target.assign(value))
+                case "POP":
+                    stack.pop()
+                case "RETURN":
+                    return stack.pop()
+                case _:
+                    raise RuntimeFault(f"Unknown opcode: {opcode}")
+        if limit is None:
+            raise RuntimeFault("Bytecode ended without RETURN")
+
+    def version(self):
+        return "Clipper (R) 5.3 Intl."
+
+    def set_errorlevel(self, value=None):
+        previous = self.errorlevel
+        if value is not None:
+            self.errorlevel = value & 255
+        return previous
+
+    def error_block(self, handler=None):
+        previous = self.error_handler
+        if isinstance(handler, Block):
+            self.error_handler = handler
+        return previous
+
+    def break_sequence(self, value=None):
+        raise SequenceBreak(value)
+
+    def fread(self, handle, buffer, count):
+        if not isinstance(buffer, Cell) or not isinstance(buffer.value, str) or not 0 <= count <= len(buffer.value):
+            return 0
+        data = self.files.read(handle, count)
+        buffer.value = data.decode("cp437") + buffer.value[len(data):]
+        return len(data)
+
+    def str(self, number, width=None, decimals=None):
+        return number_text(require_number(number), width, decimals)
+
+    def ltrim(self, value):
+        return value.lstrip(" ")
+
+    def rtrim(self, value):
+        return value.rstrip(" ")
+
+    def strzero(self, number, width=None, decimals=None):
+        return number_text(require_number(number), width, decimals, pad="0")
+
+    def set_option(self, option, value=None):
+        if type(option) not in NUMERIC_TYPES:
+            return None
+        option = int(option)
+        if option == 14:
+            return self.terminal.set_typeahead(int(value) if type(value) in NUMERIC_TYPES else None)
+        if option in (6, 7):
+            return self.work_areas.paths.set(option, value)
+        if option in (3, 4, 5):
+            previous, setter = {
+                3: (self.decimal_places, self.set_decimals),
+                4: (self.dates.format, self.dates.set_format),
+                5: (self.dates.epoch, self.dates.set_epoch),
+            }[option]
+            if option == 4 and isinstance(value, str):
+                setter(value)
+            elif option != 4 and type(value) in NUMERIC_TYPES:
+                setter(int(value))
+            return previous
+        areas = self.work_areas
+        logical = {
+            1: (self.exact, lambda flag: setattr(self, "exact", flag)),
+            8: (bool(areas.exclusive), areas.set_exclusive),
+            9: (areas.softseek, lambda flag: setattr(areas, "softseek", flag)),
+            10: (areas.unique, areas.set_unique),
+            11: (areas.hide_deleted, areas.set_deleted),
+            27: (self.form.confirm, lambda flag: setattr(self.form, "confirm", flag)),
+            28: (self.form.escape, lambda flag: setattr(self.form, "escape", flag)),
+            29: (self.form.insert, lambda flag: setattr(self.form, "insert", flag)),
+            32: (self.form.scoreboard, lambda flag: setattr(self.form, "scoreboard", flag)),
+            35: (self.form.wrap_menu, lambda flag: setattr(self.form, "wrap_menu", flag)),
+        }
+        if option not in logical:
+            return None
+        previous, setter = logical[option]
+        if type(value) is bool:
+            setter(value)
+        elif isinstance(value, str):
+            setter(value.upper().startswith("ON"))
+        return previous
+
+    def tools_logical_option(self, option, value=None):
+        return self.set_option(option, value if type(value) is bool else None)
+
+    def tools_century(self, value=None):
+        previous = self.dates.century
+        if type(value) is bool:
+            self.dates.set_century(value)
+        elif isinstance(value, str):
+            self.dates.set_century(value.upper().startswith("ON"))
+        return previous
+
+    def tools_date_format(self):
+        formats = {
+            "mm/dd": 1, "yy.mm": 2, "dd/mm": 3, "dd.mm": 5,
+            "dd-mm": 6, "yy/mm": 7, "mm-dd": 8,
+        }
+        source = self.dates.format.lower()
+        groups = []
+        previous = ""
+        for char in source:
+            if char not in "dmy" or char != previous:
+                groups.append(char * 2 if char in "dmy" else char)
+            previous = char
+        return formats.get("".join(groups)[:5], 1)
+
+    def tools_all(self, value=None):
+        if isinstance(value, str) and len(value.split("\0", 1)[0]) != len(self.tools_profile):
+            return ""
+        flags = list(self.tools_profile)
+        selectors = {3: self.dates.century}
+        selectors.update((index, self.set_option(option)) for index, option in TOOLS_PROFILE_OPTIONS.items())
+        for index, enabled in selectors.items():
+            flags[index] = "1" if enabled else "0"
+        previous = "".join(flags)
+
+        if isinstance(value, str):
+            self.tools_profile = value[:len(flags)]
+            self.dates.set_century(value[3] == "1")
+            for index, option in TOOLS_PROFILE_OPTIONS.items():
+                self.set_option(option, value[index] == "1")
+        return previous
+
+    def set_decimals(self, places):
+        self.decimal_places = max(0, int(places))
+
+    def space(self, length):
+        return " " * length
+
+    def len(self, value):
+        if isinstance(value, (str, list)):
+            return len(value)
+        return self.signal_error("LEN", 1111, [value])
+
+    def abs(self, value):
+        if type(value) in NUMERIC_TYPES:
+            return abs(value)
+        return self.signal_error("ABS", 1089, [value])
+
+    def substr(self, value, start, length=None):
+        offset = start - 1 if start > 0 else max(0, len(value) + start)
+        return value[offset:] if length is None else value[offset:offset + max(0, length)]
+
+    def at(self, *args):
+        search, target = (args + (None, None))[:2]
+        if not isinstance(search, str) or not isinstance(target, str):
+            return self.signal_error("AT", 1108, list(args))
+        return target.find(search) + 1
+
+    def strtran(self, *args):
+        source, search, replacement, start, count = (args + (None,) * 5)[:5]
+        if not isinstance(source, str) or not isinstance(search, str):
+            self.signal_error("STRTRAN", 1126, list(args))
+            return None
+        start = int(start) if type(start) in NUMERIC_TYPES else 1
+        count = int(count) if type(count) in NUMERIC_TYPES else -1
+        if not search or start == 0 or count == 0:
+            return None
+        if start < 0:
+            return source
+        replacement = replacement if isinstance(replacement, str) else ""
+        offset = 0
+        for _ in range(start - 1):
+            match = source.find(search, offset)
+            if match == -1:
+                return source
+            offset = match + len(search)
+        return source[:offset] + source[offset:].replace(search, replacement, -1 if count < 0 else min(count, len(source)))
+
+    def savescreen(self, top, left, bottom, right):
+        return self.terminal.save(top, left, bottom, right)
+
+    def row(self):
+        return self.terminal.row
+
+    def col(self):
+        return self.terminal.col
+
+    def maxrow(self):
+        return self.terminal.row_count - 1
+
+    def maxcol(self):
+        return self.terminal.column_count - 1
+
+    def setmode(self, rows, columns):
+        return self.terminal.set_mode(rows, columns)
+
+    def center(self, text, width=None, fill=" ", both=False):
+        if type(width) is not int:
+            args = (width, fill, both)
+            width = self.terminal.column_count - 2 * self.terminal.col
+            fill = next((arg for arg in args if isinstance(arg, str)), " ")
+            both = any(arg is True for arg in args)
+        elif type(fill) is bool:
+            both, fill = fill, " "
+        char = char_arg(fill)
+        text = text.strip(char)[:max(0, width)]
+        spare = max(0, width - len(text))
+        return char * (spare // 2) + text + (char * ((spare + 1) // 2) if both else "")
+
+    def valtype(self, value):
+        if type(value) in NUMERIC_TYPES:
+            return "N"
+        return {str: "C", bool: "L", type(None): "U", list: "A", Block: "B", ClipperDate: "D"}.get(type(value), "O")
+
+    def type_of_expression(self, expression):
+        try:
+            return self.valtype(self.evaluate_macro(expression))
+        except (RuntimeFault, ValueError, TypeError):
+            return "U"
+
+    def array_equal(self, left, right):
+        if isinstance(left, list) or isinstance(right, list):
+            return left is right
+        return binary("COMPARE", left, right, self.exact)
+
+    def memory(self, mode=1):
+        if mode != 1:
+            raise RuntimeFault("MEMORY supports the Clipper working-block estimate (mode 1)")
+        return 64
+
+    def qout(self, *values):
+        self.terminal.next_line()
+        self.qqout(*values)
+
+    def qqout(self, *values):
+        self.terminal.output(" ".join(self.display_value(value) for value in values))
+
+    def display_value(self, value):
+        kind = type(value)
+        if kind is str:
+            return value
+        if kind is bool:
+            return ".T." if value else ".F."
+        if kind in NUMERIC_TYPES:
+            return self.str(value)
+        if kind is ClipperDate:
+            return self.dates.render(value)
+        if value is None:
+            return "NIL"
+        raise RuntimeFault(f"Unsupported output type: {self.valtype(value)}")
+
+    def empty(self, value):
+        if isinstance(value, str):
+            return not value.strip(" \t\r\n")
+        if isinstance(value, ClipperDate):
+            return value.julian == 0
+        if type(value) in (list, bool, *NUMERIC_TYPES) or value is None:
+            return not value
+        return False
+
+    def case_text(self, value, upper):
+        transform = str.upper if upper else str.lower
+        result = []
+        for char in value:
+            changed = transform(char)
+            if len(changed) == 1:
+                try:
+                    changed.encode("cp437")
+                    char = changed
+                except UnicodeEncodeError:
+                    pass
+            result.append(char)
+        return "".join(result)
+
+    def csetref(self, value=None):
+        previous = self.suppress_tool_return
+        if type(value) is bool:
+            self.suppress_tool_return = value
+        return previous
+
+    def numcount(self, count=None, reset=False):
+        if count is not None:
+            self.tools_count = int(count) if reset else self.tools_count + int(count)
+        return self.tools_count
+
+    def set_key(self, code=None, *new_binding):
+        if type(code) not in NUMERIC_TYPES or not -32768 <= int(code) <= 32767:
+            return None
+        code = int(code)
+        previous = self.key_bindings.get(code)
+        if new_binding:
+            binding = new_binding[0]
+            if isinstance(binding, Block):
+                self.key_bindings[code] = binding
+            elif binding is None:
+                self.key_bindings.pop(code, None)
+        return previous
+
+    def save_set_key(self):
+        keys = b"".join(code.to_bytes(2, "little", signed=True) for code in self.key_bindings)
+        return [keys.decode("cp437"), *self.key_bindings.values()]
+
+    def restore_set_key(self, snapshot=None):
+        if (not isinstance(snapshot, list) or not snapshot or not isinstance(snapshot[0], str)
+                or len(snapshot[0]) != 2 * (len(snapshot) - 1)
+                or not all(isinstance(block, Block) for block in snapshot[1:])):
+            return False
+        packed = snapshot[0].encode("cp437")
+        codes = [int.from_bytes(packed[offset:offset + 2], "little", signed=True)
+                 for offset in range(0, len(packed), 2)]
+        self.key_bindings.clear()
+        self.key_bindings.update(zip(codes, snapshot[1:]))
+        return True
+
+    def tools_get_list(self):
+        if self.form.active_fields is not None:
+            return self.form.active_fields
+        cell = self.find_memvar("GETLIST")
+        fields = cell.value if cell is not None else self.form.gets
+        return fields if isinstance(fields, list) else []
+
+    def tools_get_field(self, position, field, default):
+        fields = self.tools_get_list()
+        position = self.form.active_index if position is None else position
+        if type(position) not in NUMERIC_TYPES or not 1 <= int(position) <= len(fields):
+            return default
+        return getattr(fields[int(position) - 1], field, default)
+
+    def save_gets(self):
+        cell = self.find_memvar("GETLIST")
+        previous = cell.value if cell is not None else self.form.gets
+        self.restore_gets([])
+        return previous
+
+    def restore_gets(self, snapshot=None):
+        if not isinstance(snapshot, list):
+            return False
+        cell = self.find_memvar("GETLIST")
+        if cell is not None:
+            cell.value = snapshot
+        else:
+            self.form.gets = snapshot
+        return True
+
+    def save_cursor(self):
+        terminal = self.terminal
+        return (terminal.cursor_style << 16) | ((terminal.row & 255) << 8) | (terminal.col & 255)
+
+    def restore_cursor(self, state=None):
+        state = int(state) if type(state) in NUMERIC_TYPES else 0
+        self.terminal.set_cursor_style((state >> 16) & 255)
+        self.terminal.cursor((state >> 8) & 255, state & 255)
+        return ""
+
+    def get_tool_input(self, initial=None, row=None, col=None, say=False, prompt=None, *, secret=False):
+        if not isinstance(initial, str) or not initial:
+            return ""
+        row = int(row) if type(row) in NUMERIC_TYPES else self.terminal.row
+        col = int(col) if type(col) in NUMERIC_TYPES else self.terminal.col
+        prompt = prompt + " " if isinstance(prompt, str) and prompt else ""
+        return self.form.read_text(Cell(initial), row, col, say is True, prompt, secret=secret)
+
+    def inkey(self, timeout):
+        if timeout != 0:
+            raise RuntimeFault("This INKEY profile requires a zero timeout")
+        event = next(self.terminal.events(), None)
+        if event is None:
+            raise RuntimeFault("INKEY reached the end of the keyboard input")
+        return event[1]
+
+    def wait_for_key(self, prompt="Press any key to continue..."):
+        self.qout(prompt)
+        code = self.inkey(0)
+        if 32 <= code <= 255:
+            key = bytes((code,)).decode("cp437")
+            self.qqout(key)
+            return key
+        return "\0"
+
+    def tools_cursor_switch(self, enabled=None):
+        previous = bool(self.terminal.cursor_style)
+        if type(enabled) is bool:
+            self.terminal.set_cursor_style(int(enabled))
+        return previous
+
+    def tools_set_last_key(self, code=None):
+        self.terminal.last_key = int(code) if type(code) in NUMERIC_TYPES else 0
+        return ""
+
+    def tools_millisec(self, milliseconds=None):
+        if type(milliseconds) in NUMERIC_TYPES and 1 <= milliseconds <= 65535:
+            self.terminal.pause(int(milliseconds))
+        return ""
+
+    def tools_wait_period(self, delay=None):
+        now = monotonic()
+        if type(delay) in NUMERIC_TYPES:
+            self.wait_period_deadline = now + int(delay) / 100
+        return now < self.wait_period_deadline
+
+    def last_key(self):
+        return self.terminal.last_key
+
+    def updated(self):
+        return self.form.updated
+
+    def chr(self, number):
+        return bytes((number & 255,)).decode("cp437")
+
+    def asc(self, value):
+        return value[0].encode("cp437")[0] if value else 0
+
+    def tbrowse_db(self, top, left, bottom, right):
+        area = self.work_areas.current
+        number = self.work_areas.selected
+        area.area()
+        return TBrowse(area, self.terminal, lambda block: self.eval_in_area(number, block), top, left, bottom, right)
+
+    def dbedit(self, *args):
+        area = self.work_areas.current
+        if area.table is None:
+            return self.invoke("DBGOBOTTOM", [])
+        return dbedit(area, self.terminal, self.evaluate_macro, self.dates, self.invoke, *args)
+
+    def eval_in_area(self, number, block):
+        current = self.work_areas.selected
+        self.work_areas.selected = number
+        try:
+            return self.eval(block)
+        finally:
+            self.work_areas.selected = current
+
+    def area_action(self, block):
+        if block is None:
+            return None
+        if not isinstance(block, Block):
+            raise RuntimeFault("A database operation requires a codeblock")
+        number = self.work_areas.selected
+        return lambda: self.eval_in_area(number, block)
+
+    def area_condition(self, block):
+        if block is None:
+            return None
+        action = self.area_action(block)
+        return lambda: require_logical(action())
+
+    def dbsetfilter(self, block, text=""):
+        self.work_areas.current.set_filter(self.area_condition(block), text)
+
+    def locate(self, block=None):
+        self.work_areas.current.locate(self.area_condition(block))
+
+    def dbsetrelation(self, child, block, text="", additive=True):
+        if block is None:
+            raise RuntimeFault("A DBF relation requires a codeblock")
+        self.work_areas.set_relation(child, self.area_action(block), additive=additive)
+
+    def db_eval(self, block, where=None, stop=None, count=None, record=None, rest=False):
+        if block is None:
+            raise RuntimeFault("DBEVAL requires an action codeblock")
+        self.work_areas.current.evaluate_records(
+            self.area_action(block), self.area_condition(where), self.area_condition(stop), count, record, rest,
+        )
+
+    def db_aggregate(self, mode, expression=None, condition=None):
+        total = count = 0
+        value = self.area_action(expression)
+
+        def accumulate():
+            nonlocal total, count
+            count += 1
+            if value is not None:
+                total += require_number(value())
+
+        self.work_areas.current.evaluate_records(accumulate, self.area_condition(condition))
+        if mode == "COUNT":
+            return count
+        if mode == "AVERAGE" and count:
+            return Decimal(total) / Decimal(count)
+        return total
+
+    def tbcolumn_new(self, heading, block):
+        if not isinstance(heading, str) or not isinstance(block, Block):
+            raise RuntimeFault("TBCOLUMNNEW requires a character heading and a codeblock")
+        return TBColumn(heading, block)
+
+    def signal_error(self, operation, subcode, args=None, *, description="Argument error", gencode=1,
+                     substitute=True, subsystem="BASE", filename="", oscode=0, default=False, retry=False):
+        error = ClipperError(ARGS=args, DESCRIPTION=description, GENCODE=gencode, SUBCODE=subcode,
+                             OPERATION=operation, SUBSYSTEM=subsystem, CANSUBSTITUTE=substitute, SEVERITY=2,
+                             FILENAME=filename, OSCODE=oscode, CANDEFAULT=default, CANRETRY=retry)
+        result = self.eval(self.error_handler, error)
+        if substitute or (default and result is False) or (retry and result is True):
+            return result
+        raise RuntimeFault(description)
+
+    def db_use(self, *args):
+        driver = args[1] if len(args) > 1 else None
+        name = args[2] if len(args) > 2 else None
+        if driver not in (None, "") and (not isinstance(driver, str) or driver.upper() not in ("DBFNTX", "DBFCDX", "_DBFCDX")):
+            return self.signal_error("DBUSEAREA", 1015, list(args), subsystem="DBCMD", substitute=False)
+        while True:
+            try:
+                self.work_areas.use(*args)
+                return True
+            except FileNotFoundError:
+                path = self.work_areas.paths.location(name, ".DBF", search=True)
+                if not self.db_open_error(name, path, ".DBF", 1001):
+                    return False
+                # The failed open has already selected the new area.
+                args = (False, *args[1:])
+
+    def db_open_error(self, name, path, extension, subcode):
+        spec = PureWindowsPath(name)
+        if not spec.suffix:
+            spec = spec.with_suffix(extension)
+        return self.signal_error("", subcode, description="Open error", gencode=21,
+                                 subsystem=self.work_areas.current.driver, filename=str(spec).upper(),
+                                 oscode=2 if path.parent.is_dir() else 3,
+                                 default=True, retry=True, substitute=False)
+
+    def db_set_index(self, name):
+        area = self.work_areas.current
+        extension = ".CDX" if area.driver == "DBFCDX" else ".NTX"
+        while True:
+            try:
+                return area.set_index(name)
+            except FileNotFoundError:
+                path = self.work_areas.paths.location(name, extension, search=True)
+                if not self.db_open_error(name, path, extension, 1003):
+                    return None
+
+    @staticmethod
+    def field_number(area, number):
+        if area.table is None or type(number) not in NUMERIC_TYPES:
+            return 0
+        number = int(number)
+        return number if 1 <= number <= len(area.table.fields) else 0
+
+    def get_db_field(self, number):
+        area = self.work_areas.current
+        number = self.field_number(area, number)
+        return area.field_get(number) if number else None
+
+    def put_db_field(self, number, value):
+        area = self.work_areas.current
+        number = self.field_number(area, number)
+        return self.put_field(area, number, value) if number else None
+
+    def put_field(self, area, number, value):
+        try:
+            return area.field_put(number, value)
+        except FieldTypeError:
+            return self.signal_error("", 1020, description="Data type error", gencode=33,
+                                     subsystem="DBFNTX", substitute=False)
+
+    def db_select_area(self, name):
+        if isinstance(name, str) and not (name.isascii() and name.isdecimal()):
+            while not self.work_areas.select(name):
+                self.signal_error(name.upper()[:10], 1002, description="Alias does not exist",
+                                  gencode=15, retry=True, substitute=False)
+        return self.work_areas.select_area(name)
+
+    def apply_binary(self, opcode, left, right):
+        operation, subcode = OPERATOR_ERRORS[opcode]
+        if opcode in ("DIVIDE", "MODULO") and type(right) in NUMERIC_TYPES and not right and type(left) in NUMERIC_TYPES:
+            return self.signal_error(operation, 1340 if opcode == "DIVIDE" else 1341, [left, right],
+                                     description="Zero divisor", gencode=5)
+        if opcode in ("EQUAL", "COMPARE", "NOT_EQUAL") and left is not None and right is not None:
+            if self.valtype(left) != self.valtype(right):
+                return self.signal_error(operation, subcode, [left, right])
+        try:
+            return binary(opcode, left, right, self.exact, self.decimal_places)
+        except OperandFault:
+            return self.signal_error(operation, subcode, [left, right])
+
+    def array_get(self, array, index):
+        if not isinstance(array, list):
+            return self.signal_error("array access", 1068, [array])
+        if type(index) not in NUMERIC_TYPES:
+            return self.signal_error("array access", 1068, [array, index])
+        offset = int(index) - 1
+        if not 0 <= offset < len(array):
+            return self.signal_error("array access", 1132, description="Bound error", gencode=2, substitute=False)
+        return array[offset]
+
+    def array_set(self, array, index, value):
+        if not isinstance(array, list):
+            self.signal_error("array assign", 1069, [value, array], substitute=False)
+        if type(index) not in NUMERIC_TYPES:
+            self.signal_error("array assign", 1069, [value, array, index], substitute=False)
+        offset = int(index) - 1
+        if not 0 <= offset < len(array):
+            self.signal_error("array assign", 1133, description="Bound error", gencode=2, substitute=False)
+        array[offset] = value
+
+    def make_class(self, key, name, parents, fields, methods, class_fields=None, class_methods=None,
+                   metaclass=None):
+        if key in self.classes:
+            definition = self.classes[key]
+            if definition is None:
+                raise RuntimeFault(f"Cyclic inheritance involving {name}")
+            return definition
+
+        self.classes[key] = None
+        try:
+            if parents is None or isinstance(parents, str):
+                parents = [parents] if parents is not None else []
+            bases = []
+            for parent in parents:
+                base = self.invoke(parent, [])
+                if not isinstance(base, ClassDefinition):
+                    raise RuntimeFault(f"{parent} does not return a Class(y) class")
+                bases.append(base)
+            meta = self.invoke(metaclass, []) if metaclass is not None else None
+            if metaclass is not None and (not isinstance(meta, ClassDefinition)
+                                          or self.class_metaclass not in meta.lineage()):
+                raise RuntimeFault(f"{metaclass} is not a Class(y) metaclass")
+            definition = ClassDefinition(name, bases, fields, methods, class_fields, class_methods, meta)
+            self.classes[key] = definition
+            if "INITCLASS" in definition.class_methods:
+                routine, _ = definition.class_methods["INITCLASS"]
+                self.run_method(definition, definition, routine, [])
+            return definition
+        except BaseException:
+            del self.classes[key]
+            raise
+
+    def run_method(self, instance, definition, target, args):
+        routine = self.routines[target]
+        return self.execute(routine["code"], routine["parameters"], [instance, *(args or ())],
+                            {"@CLASS": Cell(definition)})
+
+    def call_super_method(self, instance, scope, name, args):
+        parent = scope.value.parent
+        is_class = isinstance(instance, ClassDefinition)
+        default_initializer = "INITCLASS" if is_class else "INIT"
+        if name == default_initializer:
+            if parent is None:
+                return
+            lookup = parent.resolve_class_member if is_class else parent.resolve
+            try:
+                lookup(name)
+            except UnknownMessage:
+                # The implicit Class(y) base supplies a no-op initializer.
+                return
+        if parent is None:
+            self.signal_error(name[:10], 1004, [instance, *args], description="No exported method", gencode=13)
+        else:
+            self.get_member(SuperReceiver(instance, parent), name, args, scope)
+
+    def class_member(self, owner, name, args, scope):
+        instance, start = class_receiver(owner)
+        is_class = isinstance(instance, ClassDefinition)
+        actual_class = (instance.metaclass or self.class_metaclass) if is_class else instance.definition
+        if name == "CLASS":
+            return actual_class
+        if name == "CLASSNAME":
+            return actual_class.name
+        if name == "ISKINDOF" and args and isinstance(args[0], ClassDefinition):
+            return args[0] in actual_class.lineage()
+        if name == "PERFORM" and args and isinstance(args[0], str):
+            return self.class_member(owner, args[0].upper(), args[1:], scope)
+
+        if is_class and name in ("NEW", "BASICNEW"):
+            return self.new_class_instance(instance, args, name == "NEW")
+        if name == "SUPER":
+            origin = start if isinstance(owner, SuperReceiver) or scope is None else scope
+            if origin.parent is None:
+                raise UnknownMessage(name)
+            return SuperReceiver(instance, origin.parent)
+        try:
+            lookup = start.resolve_class_member if is_class else start.resolve
+            definition, visibility, routine, _ = lookup(name)
+        except UnknownMessage:
+            for ancestor in start.precedence[1:]:
+                if ancestor.name.upper() == name:
+                    return SuperReceiver(instance, ancestor)
+            raise
+        check_visibility(name, definition, visibility, scope)
+        if routine is None:
+            if args:
+                raise UnknownMessage(name)
+            return variable_storage(instance, definition, name)[definition, name]
+        return self.run_method(instance, definition, routine, args)
+
+    def new_class_instance(self, definition, args, initialize):
+        instance = ClassInstance(definition)
+        if initialize:
+            try:
+                declaring, _, routine, _ = definition.resolve("INIT")
+            except UnknownMessage:
+                pass
+            else:
+                if routine is not None:
+                    return self.run_method(instance, declaring, routine, args)
+        return instance
+
+    def member_reference(self, owner, name, scope):
+        if isinstance(owner, (ClassDefinition, ClassInstance, SuperReceiver)):
+            instance, start = class_receiver(owner)
+            try:
+                lookup = start.resolve_class_member if isinstance(instance, ClassDefinition) else start.resolve
+                definition, visibility, routine, readonly = lookup(name)
+                scope = scope.value if scope is not None else None
+                if not readonly:
+                    check_visibility(name, definition, visibility, scope)
+                if routine is None:
+                    key = definition, name
+                    values = variable_storage(instance, definition, name)
+                    if readonly:
+                        def load():
+                            check_visibility(name, definition, visibility, scope)
+                            return values[key]
+
+                        def store(value):
+                            write_visibility = "PROTECTED" if visibility == "EXPORT" else "HIDDEN"
+                            # Class(y) 2.4b rejects writes to hidden READONLY fields even in the owner.
+                            if visibility != "HIDDEN" and has_visibility(definition, write_visibility, scope):
+                                values[key] = value
+                                return value
+                            class_name = (instance.name + " class" if isinstance(instance, ClassDefinition)
+                                          else instance.definition.name)
+                            error = ClipperError(OPERATION=f"{class_name}:_{name[:9]}",
+                                                 SUBCODE=42 if write_visibility == "PROTECTED" else 41,
+                                                 DESCRIPTION=f"Scope violation ({write_visibility.lower()})",
+                                                 GENCODE=13, SUBSYSTEM="CLASS(Y)", SEVERITY=2)
+                            self.eval(self.error_handler, error)
+                            return None
+
+                        return ReadOnlyFieldReference(load, store)
+                    return Accessor(lambda: values[key], lambda value: values.__setitem__(key, value))
+            except UnknownMessage:
+                pass
+            raise RuntimeFault(f"No assignable Class(y) variable: {name}")
+        owner = clipper_object(owner)
+        return Accessor(lambda: owner.get(name), lambda value: owner.set(name, value))
+
+    def get_member(self, owner, name, args=None, scope=None):
+        if isinstance(owner, (ClassDefinition, ClassInstance, SuperReceiver)):
+            try:
+                return self.class_member(owner, name, args, scope.value if scope is not None else None)
+            except UnknownMessage:
+                pass
+        elif isinstance(owner, (TBrowse, ClipperError)):
+            try:
+                return owner.get(name) if args is None else owner.send(name, args)
+            except KeyError:
+                pass
+        return self.signal_error(name[:10], 1004, [owner, *(args or ())],
+                                 description="No exported method", gencode=13)
+
+    def eval(self, block, *args):
+        if not isinstance(block, Block):
+            return self.signal_error("EVAL", 1004, [block, *args], description="No exported method", gencode=13)
+        return self.execute(block.code, block.parameters, args, block.locals)
+
+# The linker and VM use the same names.
+BUILTINS = {
+    "DBEDIT": Runtime.dbedit,
+    "MEMOEDIT": lambda vm, *args: memoedit(vm.form, vm.invoke, *args),
+    "ACHOICE": lambda vm, *args: achoice(vm.terminal, vm.evaluate_macro, vm.invoke, *args),
+    **ARRAY_FUNCTIONS,
+    "VERSION": Runtime.version,
+    "ERRORLEVEL": Runtime.set_errorlevel,
+    "ERRORBLOCK": Runtime.error_block,
+    "ERRORNEW": lambda vm: ClipperError(),
+    "CLASS": lambda vm: vm.class_metaclass,
+    "DBUSEAREA": Runtime.db_use,
+    "DBSELECTAREA": Runtime.db_select_area,
+    "DBSETINDEX": Runtime.db_set_index,
+    "FIELDGET": Runtime.get_db_field,
+    "FIELDPUT": Runtime.put_db_field,
+    "BREAK": Runtime.break_sequence,
+    "FCREATE": lambda vm, *args: vm.files.create(*args),
+    "FOPEN": lambda vm, *args: vm.files.open(*args),
+    "FWRITE": lambda vm, *args: vm.files.write(*args),
+    "FCLOSE": lambda vm, handle: vm.files.close(handle),
+    "FREADSTR": lambda vm, *args: vm.files.read_string(*args),
+    "FSEEK": lambda vm, *args: vm.files.seek(*args),
+    "FERASE": lambda vm, name: vm.files.erase(name),
+    "FRENAME": lambda vm, *args: vm.files.rename(*args),
+    "FERROR": lambda vm: vm.files.error,
+    "FILE": lambda vm, name: (isinstance(name, str) and bool(name)
+                              and any(file_exists(path) for path in vm.work_areas.paths.candidates(name, ""))),
+    "SET": Runtime.set_option,
+    "SETPOS": lambda vm, row, col: vm.terminal.cursor(int(row), int(col)),
+    "DISPBOX": lambda vm, *args: display_box(vm.terminal, *args),
+    "_PLYPPER_CLEAR_RECTANGLE": lambda vm, *coords: vm.terminal.clear_rectangle(*map(int, coords)),
+    "SETCURSOR": lambda vm, value=None: vm.terminal.set_cursor_style(value),
+    "SETLASTKEY": Runtime.tools_set_last_key,
+    "CSETCURS": Runtime.tools_cursor_switch,
+    "DSETTYPE": lambda vm: vm.terminal.typeahead,
+    "KEYREAD": lambda vm: "",
+    "GETINPUT": Runtime.get_tool_input,
+    "GETSECRET": lambda vm, *args: vm.get_tool_input(*args, secret=True),
+    "READINSERT": lambda vm, value=None: vm.tools_logical_option(29, value),
+    "KEYSEND": lambda vm, *args: vm.terminal.send_keys(*args),
+    "MILLISEC": Runtime.tools_millisec,
+    "WAITPERIOD": Runtime.tools_wait_period,
+    "RAND": lambda vm, seed=None: vm.tools_random.next(seed),
+    "RANDOM": lambda vm, signed=False: vm.tools_random.word(signed),
+    "TEMPFILE": lambda vm, *args: vm.file_copies.temporary_file(*args),
+    "TRUENAME": lambda vm, name=None: true_name(name),
+    "SAVECURSOR": Runtime.save_cursor,
+    "RESTCURSOR": Runtime.restore_cursor,
+    "SETKEY": Runtime.set_key,
+    "SAVESETKEY": Runtime.save_set_key,
+    "RESTSETKEY": Runtime.restore_set_key,
+    "SAVEGETS": Runtime.save_gets,
+    "COUNTGETS": lambda vm: len(vm.tools_get_list()),
+    "CURRENTGET": lambda vm: vm.form.active_index,
+    "GETFLDROW": lambda vm, field=None: vm.tools_get_field(field, "row", -1),
+    "GETFLDCOL": lambda vm, field=None: vm.tools_get_field(field, "col", -1),
+    "GETFLDVAR": lambda vm, field=None: vm.tools_get_field(field, "name", ""),
+    "RESTGETS": Runtime.restore_gets,
+    "_PLYPPER_KEYBOARD": lambda vm, text: vm.terminal.keyboard(text),
+    "GETPREC": lambda vm: vm.trigonometry.precision,
+    "SETPREC": lambda vm, *args: vm.trigonometry.set_precision(*args),
+    "I2BIN": lambda vm, value: integer_to_binary(value, 2),
+    "L2BIN": lambda vm, value: integer_to_binary(value, 4),
+    "BIN2I": lambda vm, value: binary_to_integer(value, 2, signed=True),
+    "BIN2L": lambda vm, value: binary_to_integer(value, 4, signed=True),
+    "BIN2W": lambda vm, value: binary_to_integer(value, 2, signed=False),
+    "STR": Runtime.str,
+    "STRZERO": Runtime.strzero,
+    "VAL": lambda vm, text: parse_number(text),
+    "ROUND": lambda vm, value, places: rounded_number(require_number(value), int(places)),
+    "ABS": Runtime.abs,
+    "_PLYPPER_SET_DECIMALS": Runtime.set_decimals,
+    "INT": lambda vm, value: int(require_number(value)),
+    "MIN": lambda vm, left, right: left if binary("LESS", left, right, vm.exact) else right,
+    "MAX": lambda vm, left, right: left if binary("GREATER", left, right, vm.exact) else right,
+    "MEMORY": Runtime.memory,
+    "LTRIM": Runtime.ltrim,
+    "RTRIM": Runtime.rtrim,
+    "CHR": Runtime.chr,
+    "EVAL": Runtime.eval,
+    "SPACE": Runtime.space,
+    "LEN": Runtime.len,
+    "SUBSTR": Runtime.substr,
+    "AT": Runtime.at,
+    "STRTRAN": Runtime.strtran,
+    "SAVESCREEN": Runtime.savescreen,
+    "ROW": Runtime.row,
+    "COL": Runtime.col,
+    "MAXROW": Runtime.maxrow,
+    "MAXCOL": Runtime.maxcol,
+    "SETMODE": Runtime.setmode,
+    "SETCOLOR": lambda vm, *args: vm.terminal.set_color(*args),
+    "INKEY": Runtime.inkey,
+    "_PLYPPER_WAIT": Runtime.wait_for_key,
+    "ASC": Runtime.asc,
+    "LASTKEY": Runtime.last_key,
+    "UPDATED": Runtime.updated,
+    "TBROWSEDB": Runtime.tbrowse_db,
+    "TBCOLUMNNEW": Runtime.tbcolumn_new,
+    "DBSETFILTER": Runtime.dbsetfilter,
+    "DBSETRELATION": Runtime.dbsetrelation,
+    "DBEVAL": Runtime.db_eval,
+    "_PLYPPER_COUNT": lambda vm, condition=None: vm.db_aggregate("COUNT", condition=condition),
+    "_PLYPPER_SUM": lambda vm, *args: vm.db_aggregate("SUM", *args),
+    "_PLYPPER_AVERAGE": lambda vm, *args: vm.db_aggregate("AVERAGE", *args),
+    "_PLYPPER_LOCATE": Runtime.locate,
+    "CENTER": Runtime.center,
+    "VALTYPE": Runtime.valtype,
+    "TYPE": Runtime.type_of_expression,
+    "DATE": lambda vm: today(),
+    "CTOD": lambda vm, value: vm.dates.parse(value),
+    "DTOC": lambda vm, value: vm.dates.render(value),
+    "DTOS": lambda vm, value: value.dbf_text(),
+    "DAY": lambda vm, value: date_part(value, "day"),
+    "MONTH": lambda vm, value: date_part(value, "month"),
+    "YEAR": lambda vm, value: date_part(value, "year"),
+    "DOW": lambda vm, value: weekday(value),
+    "CDOW": lambda vm, value: date_name(value, month=False),
+    "CMONTH": lambda vm, value: date_name(value, month=True),
+    "DMY": lambda vm, value=None, dotted=False: vm.dates.render_named_month(
+        value, month_first=False, dotted=dotted,
+    ),
+    "MDY": lambda vm, value=None: vm.dates.render_named_month(value, month_first=True),
+    "_PLYPPER_DATE_STYLE": lambda vm, style: vm.dates.set_style(style),
+    "_PLYPPER_DATE_FORMAT": lambda vm, pattern: vm.dates.set_format(pattern),
+    "_PLYPPER_SET_CENTURY": lambda vm, value: vm.dates.set_century(value),
+    "_PLYPPER_SET_EPOCH": lambda vm, year: vm.dates.set_epoch(year),
+    "QOUT": Runtime.qout,
+    "QQOUT": Runtime.qqout,
+    "EMPTY": Runtime.empty,
+    "ALLTRIM": lambda vm, text: text.strip(" "),
+    "UPPER": lambda vm, text: vm.case_text(text, True),
+    "LOWER": lambda vm, text: vm.case_text(text, False),
+    "LEFT": lambda vm, text, length: text[:max(0, length)],
+    "RIGHT": lambda vm, text, length: text[-length:] if length > 0 else "",
+    "REPLICATE": lambda vm, text, count: text * count,
+    "CSETALL": Runtime.tools_all,
+    "CSETDATE": lambda vm, *args: vm.tools_date_format(),
+    "CSETDECI": lambda vm, *args: vm.decimal_places,
+    "CSETDEFA": lambda vm, *args: vm.work_areas.paths.default,
+    "CSETPATH": lambda vm, *args: vm.work_areas.paths.search,
+    "CSETKEY": lambda vm, *args: "",
+    "NUMFKEY": lambda vm: 48,
+    "CSETCENT": Runtime.tools_century,
+    **{
+        name: lambda vm, value=None, *, option=option: vm.tools_logical_option(option, value)
+        for name, option in TOOLS_LOGICAL_OPTIONS.items()
+    },
+    "CSETREF": Runtime.csetref,
+    "NUMCOUNT": Runtime.numcount,
+    "FILESEEK": lambda vm, *args: vm.file_search.seek(*args),
+    "DIRECTORY": lambda vm, *args: vm.file_search.directory(*args),
+    "SAVEFSEEK": lambda vm: vm.file_search.save(),
+    "RESTFSEEK": lambda vm, *args: vm.file_search.restore(*args),
+    "FILENAME": lambda vm, *args: vm.file_search.current.name,
+    "FILEATTR": lambda vm, *args: vm.file_search.result("attributes", *args),
+    "FILESIZE": lambda vm, *args: vm.file_search.result("size", *args),
+    "FILEDATE": lambda vm, *args: vm.file_search.result("date", *args),
+    "FILETIME": lambda vm, *args: vm.file_search.result("time", *args),
+    "FILECOPY": lambda vm, *args: vm.file_copies.copy(*args),
+    "FILECOPEN": lambda vm: vm.file_copies.is_open(),
+    "FILECCLOSE": lambda vm: vm.file_copies.close(),
+    "FILECCONT": lambda vm, destination: vm.file_copies.continue_to(destination),
+    "FILECDATI": lambda vm, *args: vm.file_copies.timestamp(*args),
+    "FILEAPPEND": lambda vm, *args: vm.file_copies.append(*args),
+    "CSETSAFETY": lambda vm, *args: vm.file_copies.safety(*args),
+    "SETFCREATE": lambda vm, *args: vm.file_copies.creation_attributes(*args),
+    "STRFILE": lambda vm, *args: vm.file_copies.write_string(*args),
+    "FILEDELETE": lambda vm, *args: delete_files(*args),
+    "SCREENFILE": screen_file,
+    "FILECHECK": lambda vm, *args: file_check(*args),
+    "FILEMOVE": lambda vm, source, destination: move_file(source, destination),
+    "DIRCHANGE": lambda vm, name: vm.directories.change(name),
+    "DIRMAKE": lambda vm, name: vm.directories.make(name),
+    "DIRREMOVE": lambda vm, name: vm.directories.remove(name),
+    "DIRNAME": lambda vm, *args: vm.directories.name(*args),
+    "DISKNAME": lambda vm: disk_name(),
+    "DISKCHANGE": lambda vm, *args: change_disk(vm.directories, *args),
+    "DISKFREE": lambda vm, *args: disk_capacity(*args, free=True),
+    "DISKTOTAL": lambda vm, *args: disk_capacity(*args),
+    "DISKREADY": lambda vm, *args: vm.system.ready(*args),
+    "DISKREADYW": lambda vm, *args: vm.system.ready(*args, writable=True),
+    "DISKSTAT": lambda vm, *_: vm.system.disk_status,
+    "FLOPPYTYPE": lambda vm, *args: floppy_type(*args),
+    "DRIVETYPE": lambda vm, *args: drive_type(*args),
+    "DISKTYPE": lambda vm, *args: disk_type(*args),
+    "NETDISK": lambda vm, *args: net_disk(*args),
+    "NUMDISKL": lambda vm: logical_disks(),
+    "NUMDISKF": lambda vm: physical_disks(floppy=True),
+    "NUMDISKH": lambda vm: physical_disks(),
+    "NUMFILES": lambda vm: file_handle_limit(),
+    "FILESMAX": lambda vm: file_handle_limit(),
+    "FILESFREE": lambda vm: max(0, file_handle_limit() - vm.files.FIRST_USER_HANDLE - len(vm.files.handles)
+                               - int(vm.file_copies.is_open())),
+    "VOLSERIAL": lambda vm, *args: volume_serial(*args),
+    "GETCOUNTRY": lambda vm: get_country(),
+    "OSVER": lambda vm: os_version(),
+    "ENVPARAM": lambda vm: environment_text(),
+    "GETENV": lambda vm, *args: get_environment(*args),
+    "SSETBREAK": lambda vm, *args: vm.system.switch("break_enabled", *args),
+    "SSETVERIFY": lambda vm, *args: vm.system.switch("verify_enabled", *args),
+    "SETFATTR": lambda vm, *args: set_file_attributes(*args),
+    "SETFDATI": lambda vm, *args: set_file_datetime(*args),
+    "FILEVALID": lambda vm, *args: file_valid(*args),
+    "TOKEN": lambda vm, *args: vm.tokens.select_token(*args),
+    "TOKENSEP": lambda vm, *args: vm.tokens.separator(*args),
+    "SAVETOKEN": lambda vm: vm.tokens.save(),
+    "RESTTOKEN": lambda vm, *args: vm.tokens.restore(*args),
+    "TOKENNEXT": lambda vm, *args: vm.tokens.next(*args),
+    "TOKENAT": lambda vm, *args: vm.tokens.at(*args),
+    "TOKENEND": lambda vm: vm.tokens.ended(),
+}
+
+BUILTIN_NAMES = (BUILTINS.keys() | {"FREAD", "STRSWAP", "TOKENINIT", "DATATYPE"} | DATABASE_FUNCTIONS.keys() | WORK_AREA_FUNCTIONS.keys()
+                 | TOOLS_FUNCTIONS.keys() | SEARCH_FUNCTIONS.keys() | SCREEN_FUNCTIONS.keys() | TRIGONOMETRY.keys())

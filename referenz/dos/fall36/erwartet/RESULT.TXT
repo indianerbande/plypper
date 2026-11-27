@@ -1,0 +1,16 @@
+local=local
+routine=from a routine
+inner=17
+outer=bubbled
+body no break=bubbled
+error type=O
+error code=5/1340
+operator=/
+description=Zero divisor
+can substitute=T
+subsystem=BASE
+args=2/7
+substitute=99
+restored=B
+new error=U/U/0
+new payload=deferred

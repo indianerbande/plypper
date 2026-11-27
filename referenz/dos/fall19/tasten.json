@@ -1,0 +1,6 @@
+{
+  "gesperrt": ["enter", "z", "enter", "enter", "k", "enter"],
+  "freigegeben": ["y", "enter", "q", "enter", "z", "enter", "n", "enter", "k", "enter"],
+  "abbruch": ["y", "enter", "q", "esc", "enter", "r", "enter", "k", "enter"],
+  "zurueck": ["enter", "up", "y", "enter", "q", "enter", "z", "enter", "esc"]
+}

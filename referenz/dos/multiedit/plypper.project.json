@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "sourceEncoding": "cp437",
+  "build": {
+    "workingDirectory": ".",
+    "sources": ["HERITEST.PRG", "HTBOX.PRG"],
+    "includeDirectories": ["INCLUDE"],
+    "output": "build/HERITEST.ply",
+    "warnings": true
+  },
+  "run": {
+    "workingDirectory": ".",
+    "textMode": "80x25"
+  }
+}

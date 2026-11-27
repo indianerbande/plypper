@@ -1,0 +1,15 @@
+fill=7/3/3/7
+matrix=2/3/9/99
+add=5/5
+insert=7/NIL/3/3/7
+delete=7/NIL/3/7/NIL
+resize=7/NIL/3
+copy=7/9/10
+overlap copy=8/8/8/8
+scan=2/3/0
+scan prefix=1
+scan exact=2
+eval=48
+sort=7/9/10
+sort reverse=10/9/7
+new array=40/NIL

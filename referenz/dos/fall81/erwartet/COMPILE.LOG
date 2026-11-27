@@ -1,0 +1,22 @@
+343K available
+Compiling CHECK.PRG
+CHECK.PRG(31)  Warning C1003  Ambiguous reference: 'GETLIST'
+CHECK.PRG(31)  Warning C1003  Ambiguous reference: 'GETLIST'
+CHECK.PRG(31)  Warning C1003  Ambiguous reference: 'GETLIST'
+CHECK.PRG(31)  Warning C1003  Ambiguous reference: 'GETLIST'
+CHECK.PRG(32)  Warning C1003  Ambiguous reference: 'GETLIST'
+CHECK.PRG(32)  Warning C1004  Ambiguous reference, assuming memvar: 'GETLIST'
+CHECK.PRG(36)  Warning C1003  Ambiguous reference: 'GETLIST'
+CHECK.PRG(36)  Warning C1003  Ambiguous reference: 'GETLIST'
+CHECK.PRG(36)  Warning C1003  Ambiguous reference: 'GETLIST'
+CHECK.PRG(36)  Warning C1003  Ambiguous reference: 'GETLIST'
+CHECK.PRG(37)  Warning C1003  Ambiguous reference: 'GETLIST'
+CHECK.PRG(37)  Warning C1004  Ambiguous reference, assuming memvar: 'GETLIST'
+CHECK.PRG(42)  Warning C1003  Ambiguous reference: 'GETLIST'
+CHECK.PRG(42)  Warning C1003  Ambiguous reference: 'GETLIST'
+CHECK.PRG(42)  Warning C1003  Ambiguous reference: 'GETLIST'
+CHECK.PRG(42)  Warning C1003  Ambiguous reference: 'GETLIST'
+CHECK.PRG(43)  Warning C1003  Ambiguous reference: 'GETLIST'
+CHECK.PRG(43)  Warning C1004  Ambiguous reference, assuming memvar: 'GETLIST'
+18 warnings                
+Code size 1332, Symbols 352, Constants 364

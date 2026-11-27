@@ -1,0 +1,9 @@
+{
+  "auswahl": ["down", "down", "right", "left", "enter"],
+  "scrollen": ["down", "down", "down", "down", "down", "down", "up", "enter"],
+  "seiten": ["pagedown", "down", "pagedown", "pageup", "enter"],
+  "seitenanfang": ["down", "down", "down", "down", "down", "down", "pageup", "enter"],
+  "seitenende": ["pagedown", "pagedown", "pagedown", "pagedown", "pagedown", "pagedown", "pagedown", "pagedown", "pagedown", "up", "pageup", "enter"],
+  "grenzen": ["up", "end", "down", "pagedown", "home", "pageup", "esc"],
+  "tabellenende": ["end", "up", "enter"]
+}

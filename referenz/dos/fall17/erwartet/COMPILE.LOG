@@ -1,0 +1,9 @@
+343K available
+Compiling CHECK.PRG
+CHECK.PRG(29)  Warning C1003  Ambiguous reference: 'NVALUE'
+CHECK.PRG(29)  Warning C1004  Ambiguous reference, assuming memvar: 'NVALUE'
+CHECK.PRG(30)  Warning C1003  Ambiguous reference: 'NOUTPUT'
+CHECK.PRG(35)  Warning C1003  Ambiguous reference: 'NOUTPUT'
+CHECK.PRG(35)  Warning C1003  Ambiguous reference: 'XMISSING'
+5 warnings                
+Code size 940, Symbols 336, Constants 164

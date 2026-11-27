@@ -1,0 +1,8 @@
+class belongs to custom meta=yes
+custom meta name=AuditMeta
+class can receive meta method=deployed
+class keeps meta property=deployed
+instance owns correct class=yes
+instance name=Ticket
+instance method=ticket
+class is an instance of meta=yes

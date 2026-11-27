@@ -1,0 +1,39 @@
+.plypper-dos-blue {
+    --theia-ui-font-family: Consolas, "DejaVu Sans Mono", monospace;
+    --theia-ui-font-size1: 13px;
+}
+
+.plypper-dos-blue .p-MenuBar-item,
+.plypper-dos-blue .lm-MenuBar-item,
+.plypper-dos-blue .p-TabBar-tab,
+.plypper-dos-blue .lm-TabBar-tab,
+.plypper-dos-blue .theia-button,
+.plypper-dos-blue .theia-input {
+    border-radius: 0;
+}
+
+/* Let the custom Electron header reserve space for the menu and window controls. */
+#theia-top-panel > #theia-custom-title {
+    position: static;
+    transform: none;
+    visibility: visible;
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0 12px;
+    line-height: var(--theia-private-menubar-height);
+    text-align: center;
+}
+
+#theia-top-panel > #window-controls {
+    position: static;
+    flex: none;
+}
+
+#theia-top-panel:has(> #window-controls) > .lm-MenuBar {
+    min-width: 0;
+}
+
+#theia-top-panel:has(> #window-controls) .lm-MenuBar-content {
+    flex-wrap: wrap;
+    min-width: 0;
+}

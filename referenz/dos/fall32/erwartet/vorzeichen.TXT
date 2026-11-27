@@ -1,0 +1,3 @@
+initial=[  1.25]
+edited=[-12.34]
+value=-12.34/Y/13

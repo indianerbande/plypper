@@ -1,0 +1,14 @@
+record width=5
+name=FIRST.DAT
+size=3
+date uses file stamp=yes
+time uses file stamp=yes
+attributes=A
+ordinary files=2
+read-only attributes=RA
+ordinary directory=0
+directory attributes=D
+missing mask=0
+question mark=1
+extensionless=NOEXT
+file search retained=3

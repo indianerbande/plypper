@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "sourceEncoding": "cp437",
+  "build": {
+    "sources": ["CHECK.PRG"],
+    "output": "build/dbedit.ply",
+    "warnings": true
+  },
+  "run": {
+    "workingDirectory": ".",
+    "textMode": "80x25"
+  }
+}

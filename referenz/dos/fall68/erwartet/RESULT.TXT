@@ -1,0 +1,10 @@
+tags after creation=BYCODE/BYQTY
+order after creation=BYQTY
+reopened tags=BYCODE/
+reopened external=BYCODE/BYQTY
+current after external=BYQTY
+seek external=Z
+updated external=F
+updated structural=30
+after clear=BYCODE/
+current after clear=

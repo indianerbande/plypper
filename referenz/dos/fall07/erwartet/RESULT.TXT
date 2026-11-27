@@ -1,0 +1,9 @@
+areas=1/2
+selected=FLAGS/STOCK
+fields=ALFA/FIRST
+amount=3.13
+flag=Y
+selected=STOCK/2
+fields=BETA/FIRST
+amount=-1.13
+reopen=REVIEW/SECOND/N

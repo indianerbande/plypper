@@ -1,0 +1,5 @@
+{
+  "eingabe": ["p", "q", "enter", "4", "2", "enter", "y", "e", "enter"],
+  "abbruch": ["p", "q", "enter", "4", "esc"],
+  "unveraendert": ["enter", "enter", "enter"]
+}

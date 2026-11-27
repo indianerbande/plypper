@@ -1,0 +1,7 @@
+Started
+Main compiled
+Support compiled
+Linked
+Program ERRORLEVEL=7
+Invalid source ERRORLEVEL=2
+PASS

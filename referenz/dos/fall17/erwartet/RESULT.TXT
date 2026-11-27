@@ -1,0 +1,14 @@
+defaults=L/U
+public=10
+private shadow=99/10
+redeclare=22
+dynamic parameter=6
+do-name=6
+dynamic parameter=9
+do-expr=6
+dynamic parameter=9
+call-name=6
+dynamic parameter=9
+call-ref=9
+missing=U
+new public=40

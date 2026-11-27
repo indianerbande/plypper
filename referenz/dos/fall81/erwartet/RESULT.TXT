@@ -1,0 +1,17 @@
+default=off
+set on=off
+read on=on
+plain on=[Xabc]
+secret on=[Yabc]
+read off=on
+set query=off
+plain off=[Xbcd]
+plain toggle=[Zabc]
+mode after plain=on
+secret toggle=[Zbcd]
+mode after secret=off
+get on=[Qabc]
+mode after read=on
+get toggle=[Pabc]
+mode after get toggle=off
+masked=[Za-cd]

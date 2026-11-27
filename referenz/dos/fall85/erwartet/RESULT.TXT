@@ -1,0 +1,7 @@
+implicit root call=base:3
+empty argument list=base/empty:0
+arguments and call order=base/child:15
+named superclass method=base/child/seed/reset:12
+state after named call=base/child/seed/reset:12
+independent base object=base:3
+basicnew value type=U

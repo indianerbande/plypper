@@ -1,0 +1,28 @@
+REQUEST DBFCDX
+PROCEDURE Main
+LOCAL h:=FCreate("RESULT.TXT")
+SET DATE AMERICAN
+SET CENTURY ON
+USE ITEMS VIA "DBFCDX"
+SET ORDER TO TAG FOLDED
+SEEK "OMEGA"
+Emit(h,"mixed-case expression",AllTrim(ITEMS->ITEM))
+SET ORDER TO TAG BYDATE
+SEEK CToD("10/01/2026")
+Emit(h,"date key",AllTrim(ITEMS->ITEM))
+SET ORDER TO TAG BYFLAG
+SEEK .F.
+Emit(h,"false key",AllTrim(ITEMS->ITEM))
+SET ORDER TO TAG ONEVAL
+SEEK -2.5
+Emit(h,"unique key",AllTrim(ITEMS->ITEM))
+SET ORDER TO TAG REVNUM
+SEEK -2.5
+Emit(h,"descending decimal",AllTrim(ITEMS->ITEM))
+CLOSE DATABASES
+FClose(h)
+ErrorLevel(7)
+RETURN
+STATIC PROCEDURE Emit(h,c,x)
+FWrite(h,c+"="+x+Chr(13)+Chr(10))
+RETURN

@@ -1,0 +1,9 @@
+count=5/6
+aggregate=3/140/30.00
+next scope=50/3
+while scope=50/4
+record scope=20/2
+rest scope=90/6
+filtered=3/80
+empty average=0
+replace all=131

@@ -1,0 +1,6 @@
+structural alone=BYCODE/
+external and structural=BYCODE/BYQTY
+updated external seek=F
+order with USE INDEX=BYQTY
+reopened external seek=F
+reopened structural seek=40

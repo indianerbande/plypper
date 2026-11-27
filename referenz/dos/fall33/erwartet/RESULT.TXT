@@ -1,0 +1,41 @@
+created/Upper( CITY ) + Upper( NAME )
+row=Adam/Linz/7/-
+row=Bert/Linz/4/-
+row=Ruth/Linz/3/-
+row=Anna/Wien/1/-
+row=Ute/Wien/-3/-
+created/SEQ * 2 + 1
+row=Ute/Wien/-3/-
+row=Anna/Wien/1/-
+row=Ruth/Linz/3/-
+row=Bert/Linz/4/-
+row=Adam/Linz/7/-
+created/BORN + 1
+row=Bert/Linz/4/-
+row=Anna/Wien/1/-
+row=Ute/Wien/-3/-
+row=Ruth/Linz/3/-
+row=Adam/Linz/7/-
+exact prefix=Bert/Linz/4/F
+soft prefix=Anna/Wien/1/-
+updated/Upper( CITY ) + Upper( NAME )
+row=Adam/Graz/-8/-
+row=Bert/Linz/4/-
+row=Karl/Linz/2/-
+row=Ruth/Linz/3/-
+row=Anna/Wien/1/-
+row=Ute/Wien/-3/-
+updated/SEQ * 2 + 1
+row=Adam/Graz/-8/-
+row=Ute/Wien/-3/-
+row=Anna/Wien/1/-
+row=Karl/Linz/2/-
+row=Ruth/Linz/3/-
+row=Bert/Linz/4/-
+updated/BORN + 1
+row=Bert/Linz/4/-
+row=Anna/Wien/1/-
+row=Ute/Wien/-3/-
+row=Ruth/Linz/3/-
+row=Adam/Graz/-8/-
+row=Karl/Linz/2/-

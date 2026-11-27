@@ -1,0 +1,10 @@
+exclusive empty=T
+exclusive file=T
+shared file=T
+shared record=T
+second record=T
+visible after reopen=T
+shared EOF=T
+append recno=T
+append visible=T
+reopened=T

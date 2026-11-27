@@ -1,0 +1,9 @@
+active before=ACTIVE
+first before=Z
+B before=no
+B after enable=yes
+B after disable=no
+empty after disable=yes
+first after reopen=C
+deleted excluded=yes
+recalled included=C

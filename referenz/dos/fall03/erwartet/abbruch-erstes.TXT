@@ -1,0 +1,8 @@
+start:title=[Artikelmaske]
+start:name=[Name:       ]
+start:code=[Code: 12    ]
+end:key=27,updated=F
+value:name=[      ],code=12
+end:title=[Artikelmaske]
+end:name=[Name:       ]
+end:code=[Code: 12    ]

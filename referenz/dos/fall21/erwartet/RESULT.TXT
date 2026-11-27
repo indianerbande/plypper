@@ -1,0 +1,15 @@
+post=2/3
+pre=4/4
+decrement=3
+compound=8/8
+chain=9/9/9
+subscript=14/2/10/14
+compound order=20/2/10/20
+assign order=0/1/0
+post index=0/2/0/1
+pre index=1/2/0/1
+array statement=2
+block=4/3
+array block=75
+list=19
+field=8

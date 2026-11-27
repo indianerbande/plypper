@@ -1,0 +1,15 @@
+default parent branch=C:left
+second parent wins over ancestor=C:right label
+explicit root=C:root
+explicit left=C:left
+explicit right=C:right
+explicit right in method=C:right
+super branch=C:left
+super label=C:root
+kind of left=L:T
+kind of right=L:T
+kind of root=L:T
+left updates root field=N:4
+right sees root field=N:4
+right updates same field=N:5
+common field=N:5

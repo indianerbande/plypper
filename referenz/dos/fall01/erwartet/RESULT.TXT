@@ -1,0 +1,4 @@
+version=Clipper (R) 5.3 Intl.
+private=42
+codeblock=12
+ct.charonly=ABA

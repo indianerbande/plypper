@@ -1,0 +1,10 @@
+/node_modules/
+/.browser_modules/
+/.electron_modules/
+/.tools/
+/lib/
+/dist/
+/src-gen/
+/esbuild.mjs
+/gen-esbuild.*.mjs
+/extension/lib/

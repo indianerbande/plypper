@@ -1,0 +1,11 @@
+select=MASTER/DETAIL/MASTER
+dynamic=DETAIL/FIRST
+related=B/SECOND/2/-
+second=A/FIRST/1/-
+missing=X//3/E
+modified=A/FIRST/1/-
+parent eof=//3/E
+cleared=X/FIRST/1/-
+physical=A/SECOND/2/-
+physical second=A/FIRST/1/-
+physical missing=X//3/E

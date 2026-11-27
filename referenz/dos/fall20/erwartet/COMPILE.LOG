@@ -1,0 +1,22 @@
+343K available
+Compiling MASK.PRG
+MASK.PRG(9)    Warning C1003  Ambiguous reference: 'GETLIST'
+MASK.PRG(9)    Warning C1003  Ambiguous reference: 'GETLIST'
+MASK.PRG(9)    Warning C1003  Ambiguous reference: 'GETLIST'
+MASK.PRG(9)    Warning C1003  Ambiguous reference: 'GETLIST'
+MASK.PRG(10)   Warning C1003  Ambiguous reference: 'GETLIST'
+MASK.PRG(10)   Warning C1003  Ambiguous reference: 'GETLIST'
+MASK.PRG(10)   Warning C1003  Ambiguous reference: 'GETLIST'
+MASK.PRG(10)   Warning C1003  Ambiguous reference: 'GETLIST'
+MASK.PRG(11)   Warning C1003  Ambiguous reference: 'GETLIST'
+MASK.PRG(11)   Warning C1003  Ambiguous reference: 'GETLIST'
+MASK.PRG(11)   Warning C1003  Ambiguous reference: 'GETLIST'
+MASK.PRG(11)   Warning C1003  Ambiguous reference: 'GETLIST'
+MASK.PRG(12)   Warning C1003  Ambiguous reference: 'GETLIST'
+MASK.PRG(12)   Warning C1003  Ambiguous reference: 'GETLIST'
+MASK.PRG(12)   Warning C1003  Ambiguous reference: 'GETLIST'
+MASK.PRG(12)   Warning C1003  Ambiguous reference: 'GETLIST'
+MASK.PRG(17)   Warning C1003  Ambiguous reference: 'GETLIST'
+MASK.PRG(17)   Warning C1004  Ambiguous reference, assuming memvar: 'GETLIST'
+18 warnings                
+Code size 1225, Symbols 352, Constants 311

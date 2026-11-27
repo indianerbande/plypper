@@ -1,0 +1,15 @@
+initial=3/ALFA/30/-
+after rekey=1/ZEBRA/10/F
+before new key=2/DELTA/20/-
+old key=4//0/-
+new key=1/ZEBRA/10/F
+blank append=4//0/-
+after append=4/BETA/40/-
+after new key=2/DELTA/20/-
+payload=3/ALFA/31/F
+without index=3/ALFA/31/-
+reattach and skip=4/BETA/40/-
+reopen=3/ALFA/31/-
+reopen=4/BETA/40/-
+reopen=2/DELTA/20/-
+reopen=1/ZEBRA/10/-

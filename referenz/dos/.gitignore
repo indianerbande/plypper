@@ -1,0 +1,3 @@
+.lokal/
+__pycache__/
+!*/erwartet/**/*.LOG

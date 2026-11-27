@@ -1,0 +1,10 @@
+initial flag=[F    ]
+initial choice=[Y    ]
+initial date=[  /  /    ]
+initial code=[  -    ]
+values=T/F/[        ]/[     ]
+flag=[T    ]
+choice=[N    ]
+date=[  /  /    ]
+code=[  -    ]
+read=Y/27
