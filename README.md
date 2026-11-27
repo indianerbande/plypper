@@ -61,14 +61,14 @@ Der Build erzeugt auf Windows eine EXE und auf macOS ein App-Bundle unter `dist/
 
 DBF-Dateien und weitere Anwendungsdaten werden separat bereitgestellt. Relative Pfade beziehen sich auf das Startverzeichnis. Startet macOS die App im Wurzelverzeichnis, verwendet sie `~/Library/Application Support/MeinProgramm`.
 
-## Tests ausführen
+## Tests lokal ausführen
 
 ```sh
 python referenz/plattform.py
 python -m unittest discover -s tests -v
 ```
 
-Der erste Befehl führt 95 portable Referenzfälle gegen gespeicherte DOS-Sollwerte aus. Der zweite prüft unter anderem Mehrbenutzerzugriff, Wiederanlauf, Textfenster und Debugging. Unter Linux kann der Fenstertest mit `xvfb-run -a python -m unittest discover -s tests -v` laufen. Der [CI-Workflow](.github/workflows/compatibility.yml) enthält die Matrix für Linux, macOS und Windows.
+Der erste Befehl führt 95 portable Referenzfälle gegen gespeicherte DOS-Sollwerte aus. Der zweite prüft unter anderem Mehrbenutzerzugriff, Wiederanlauf, Textfenster und Debugging. Unter Linux kann der Fenstertest mit `xvfb-run -a python -m unittest discover -s tests -v` laufen.
 
 Frische Vergleiche gegen das Original sind optional und verwenden separat bereitgestellte lokale DOS-Werkzeuge. [DOS-Referenzfälle und Einrichtung](referenz/dos/README.md)
 
