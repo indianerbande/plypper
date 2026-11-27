@@ -68,7 +68,7 @@ python referenz/plattform.py
 python -m unittest discover -s tests -v
 ```
 
-Der erste Befehl führt 95 portable Referenzfälle gegen gespeicherte DOS-Sollwerte aus. Der zweite prüft unter anderem Mehrbenutzerzugriff, Wiederanlauf, Textfenster und Debugging. Unter Linux kann der Fenstertest mit `xvfb-run -a python -m unittest discover -s tests -v` laufen.
+Der erste Befehl führt 97 portable Referenzfälle gegen gespeicherte DOS-Sollwerte aus. Der zweite prüft unter anderem Mehrbenutzerzugriff, Wiederanlauf, Textfenster und Debugging. Unter Linux kann der Fenstertest mit `xvfb-run -a python -m unittest discover -s tests -v` laufen.
 
 Frische Vergleiche gegen das Original sind optional und verwenden separat bereitgestellte lokale DOS-Werkzeuge. [DOS-Referenzfälle und Einrichtung](referenz/dos/README.md)
 

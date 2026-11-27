@@ -178,6 +178,28 @@ class Table:
             return self.memo.store(previous, value)
         return field.encode(value)
 
+    def transfer_fields(self, source, names=None):
+        selected = set(names) if names else None
+        source_fields = {field.name: field for field in source.fields}
+        pairs = [(source_fields[field.name], field) for field in self.fields
+                 if field.name in source_fields and (selected is None or field.name in selected)]
+        if any(source_field.kind != target_field.kind for source_field, target_field in pairs):
+            raise FieldTypeError("DBF transfer fields have different types")
+        return pairs
+
+    def transfer_record(self, source, original, fields):
+        record = bytearray(b" " * self.record_size)
+        record[0] = original[0]
+        for source_field, target_field in fields:
+            raw = original[source_field.span]
+            # Memo pointers are local to their table, even with identical field layouts.
+            if (source_field.kind == "M" or source_field.length != target_field.length
+                    or source_field.decimals != target_field.decimals):
+                value = source.field_value(source_field, raw)
+                raw = self.field_bytes(target_field, value, record[target_field.span])
+            record[target_field.span] = raw
+        return record
+
     def field(self, number):
         if type(number) is not int or not 1 <= number <= len(self.fields):
             raise ValueError(f"Invalid DBF field number: {number}")

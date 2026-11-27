@@ -80,6 +80,8 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - Fall 56 prüft Trenner, gesicherte Token- und Dateisuchen sowie Referenzübergabe bei `STRSWAP()`. [Fall 56](fall56)
 - Fall 30 prüft Datenbankauswertungen und Sammeländerungen mit Filtern und begrenztem Datensatzbereich. [Fall 30](fall30)
 - Fall 31 und 32 prüfen das Zahlenformat und die dazugehörige numerische Eingabemaske mit Dezimalstellen und Vorzeichen. [Fall 31](fall31) · [Fall 32](fall32)
+- Fall 97 prüft `APPEND FROM` und `COPY TO` mit DBFNTX, Feldlisten, Datensatzauswahl, Indexreihenfolge, Filtern und Löschmarkierungen. [Fall 97](fall97)
+- Fall 98 prüft den DBF-Transfer zwischen DBFNTX und DBFCDX, vergleicht Fehlerobjekte und liest die erzeugten Dateien in beiden Laufzeiten. [Fall 98](fall98)
 
 ## Originalbeispiele der Tools
 

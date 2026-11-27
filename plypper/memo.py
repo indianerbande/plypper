@@ -1,5 +1,6 @@
-"""DBFNTX memo storage using Clipper's 512-byte DBT blocks."""
+"""DBFNTX and DBFCDX memo storage."""
 
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 import struct
@@ -18,6 +19,18 @@ class MemoFile:
     path: Path
     data: bytearray
     dirty: bool
+
+    @contextmanager
+    def append_blocks(self):
+        """Roll back memo allocations made for a new record if insertion fails."""
+        length, next_block, dirty = len(self.data), self.data[:4], self.dirty
+        try:
+            yield
+        except BaseException:
+            del self.data[length:]
+            self.data[:4] = next_block
+            self.dirty = dirty
+            raise
 
     @classmethod
     def create(cls, dbf, first_block=FIRST_BLOCK):

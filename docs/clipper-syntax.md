@@ -9,7 +9,7 @@ Plypper übersetzt PRG-Quellen für CA-Clipper 5.3 und unterstützt ausgewählte
 | Routinen und Sichtbarkeit | `PROCEDURE Name(...)`, `FUNCTION Name(...)`, `RETURN [Wert]`, `LOCAL`, `STATIC`, `PRIVATE`, `PUBLIC`, `MEMVAR` |
 | Kontrollfluss | `IF ... ELSEIF ... ELSE ... ENDIF`, `DO CASE ... ENDCASE`, `FOR ... NEXT`, `DO WHILE ... ENDDO`, `BEGIN SEQUENCE ... RECOVER USING ... END SEQUENCE` |
 | Ausdrücke | `:=`, einsbasierte Arrayindizes, `{\|x\| Ausdruck}` als Codeblock, `@Variable` als Referenzargument, Laufzeitmakros mit `&` |
-| Datenbank | `USE`, `SELECT`, `APPEND BLANK`, `REPLACE ... WITH`, `INDEX ON ... TO`, `SEEK`, `SET FILTER TO`, `COPY STRUCTURE TO ... [FIELDS ...]` |
+| Datenbank | `USE`, `SELECT`, `APPEND BLANK`, `APPEND FROM`, `REPLACE ... WITH`, `INDEX ON ... TO`, `SEEK`, `SET FILTER TO`, `COPY STRUCTURE TO`, `COPY TO` |
 | Textoberfläche | `? / ??`, `@ ... SAY`, `@ ... GET`, `READ`, `@ ... BOX`, `@ ... PROMPT` und `MENU TO` |
 
 Das [Einstiegsprojekt](../beispiele/einstieg/main.prg) zeigt einen Funktionsaufruf über zwei PRG-Module. Die [Syntaxregeln im Standardheader](../plypper/include/STD.CH) zeigen die unterstützten Befehlsvarianten und ihre optionalen Klauseln. Weitere Beispiele gibt es für [Kontrollfluss und Fehlerbehandlung](../referenz/dos/fall36/CHECK.PRG), [Codeblöcke](../referenz/dos/fall46), [Datenbankbefehle](../referenz/dos/fall95) und [Formulare](../referenz/dos/fall93).
@@ -18,7 +18,7 @@ Das [Einstiegsprojekt](../beispiele/einstieg/main.prg) zeigt einen Funktionsaufr
 
 | Bereich | Offen oder abweichend |
 | --- | --- |
-| CA-Clipper 5.3 | `APPEND FROM`, `COPY TO`, `COPY STRUCTURE EXTENDED`, `ORDSCOPE()`, `DBRLOCKLIST()` und die Präprozessor-Direktiven `#error` und `#stdout` fehlen. Die geprüfte `LISTBOX` ist eine ständig sichtbare Textliste mit Tastaturnavigation. |
+| CA-Clipper 5.3 | `APPEND FROM` und `COPY TO` unterstützen DBF. Die Textformate `SDF` und `DELIMITED`, `COPY STRUCTURE EXTENDED`, `ORDSCOPE()`, `DBRLOCKLIST()` und die Präprozessor-Direktiven `#error` und `#stdout` fehlen. Die geprüfte `LISTBOX` ist eine ständig sichtbare Textliste mit Tastaturnavigation. |
 | Clipper Tools 3 | Unter anderem fehlen `WSETMOVE()`, `WSTEP()`, `DSETNOLINE()` und `SETBELL()`. Direkter DOS-Hardwarezugriff und historische Netzwerk-APIs liegen außerhalb des Umfangs. |
 | Class(y) 2.4b | Varianten wie `MESSAGE ... IS` und die Vererbung von `Get` sind eingeschränkt. `SHARED` verwendet bei Plypper einen gemeinsamen Wert. Der gemessene DOS-Lauf liefert nach der Zuweisung weiter `NIL`. [Fall 63](../referenz/dos/fall63) |
 
@@ -58,6 +58,8 @@ Ausdrücke können mehrdimensionale Arrays mit einsbasiertem Zugriff, Zeichenket
 Der Präprozessor verarbeitet `#include`, objekt- und funktionsartige `#define`-Makros mit Beachtung der Groß- und Kleinschreibung, `#undef`, `#ifdef`, `#ifndef`, `#else`, `#endif`, `#command`, `#xcommand`, `#translate` und `#xtranslate` mit einfachen Ausdrucks- und Listenmarkern sowie optionalen Klauseln. plypper lädt den eigenen Header `STD.CH` automatisch. Er übersetzt unter anderem `APPEND BLANK`, `GO`, `SKIP`, `SELECT`, `?` und `??` in Funktionsaufrufe. Der Compiler verarbeitet die Optionen von `USE` und mehrere Feldzuweisungen in einem `REPLACE`. Zusätzliche Include-Verzeichnisse lassen sich mit `-I` angeben. Quellen, Dateiausgabe und Diagnosen verwenden CP437. `-w` aktiviert die Warnungen. [plypper-Header](../plypper/include/STD.CH) · [CA-Clipper 5.3 zum Präprozessor](https://harbour.github.io/ng/c53g01c/ng12000b.html)
 
 Die Runtime unterstützt mehrere DBF-Arbeitsbereiche, `FIELD`-Deklarationen, `alias->feld`, `alias->(Ausdruck)` und Tabellenrelationen. OEM-DBF-Tabellen können Zeichenfelder, logische Felder, Dezimal- und Ganzzahlfelder, Datum und Memos im DBT-Begleitformat enthalten. Mehrere aufsteigende oder absteigende NTX-Indizes über Felder oder zusammengesetzte Zeichen-, Zahlen- und Datumsausdrücke können gleichzeitig offen sein. `INDEX ON … TO … DESCENDING` legt einen absteigenden Index an und lässt sich mit `UNIQUE` kombinieren. `SET ORDER` wählt den aktiven Index aus. Anfügen und Änderungen aktualisieren alle geöffneten NTX-Dateien. `SEEK`, `SET SOFTSEEK`, `SET FILTER`, `LOCATE`, `CONTINUE`, `DELETE`, `RECALL`, `SET DELETED`, `PACK`, `REINDEX` und `ZAP` sind in den dokumentierten Profilen abgenommen. [Absteigende NTX-Indizes](../referenz/dos/fall39)
+
+`APPEND FROM` fügt DBF-Datensätze einer geöffneten Tabelle hinzu. `COPY TO` exportiert Datensätze aus der aktuellen Tabelle. Beide verstehen `FIELDS`, `FOR`, `WHILE`, `NEXT`, `RECORD`, `REST`, `ALL` und die Auswahl des Treibers mit `VIA`. [DBF-Import und -Export](formate.md#dbf-importieren-und-exportieren)
 
 ### DBFCDX
 

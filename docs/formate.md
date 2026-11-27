@@ -46,3 +46,17 @@ Plypper verarbeitet OEM-DBF-Tabellen mit Zeichenfeldern (`C`), Zahlen (`N`), log
 | `DBFCDX` | FPT-Textmemos. | CDX in 512-Byte-Seiten. Geprüft sind strukturelle und separate CDX-Dateien, mehrere Tags, verschiedene Schlüsseltypen sowie eindeutige, absteigende und bedingte Tags. [FPT und CDX-Dateiaustausch](../referenz/dos/fall66) · [Separate CDX-Dateien](../referenz/dos/fall68) · [Bedingte Tags](../referenz/dos/fall69) |
 
 Beim Wechsel zwischen Clipper und Plypper die Tabelle schließen und DBF, Memo- und Indexdateien gemeinsam kopieren. Lokale Plypper-Prozesse koordinieren Schreibzugriffe mit `.<Dateiname>.plypper-locks`. Für die Wiederherstellung nach einem Prozessabbruch verwendet Plypper `.<Dateiname>.plypper-journal`. Gemeinsame Zugriffe verschiedener Laufzeiten oder über eine Netzfreigabe brauchen eine eigene Abnahme. [Sperrtest](../tests/test_shared_database.py) · [Wiederanlauftests](../tests/test_database_commit.py)
+
+### DBF importieren und exportieren
+
+```clipper
+USE BESTAND
+APPEND FROM ZUGANG FIELDS ARTNR, MENGE FOR MENGE > 0
+COPY TO AUSZUG FIELDS ARTNR, MENGE FOR MENGE > 0
+```
+
+`APPEND FROM` liest die Quelldatei in physischer Reihenfolge und schreibt in die aktuelle Arbeitsfläche. Felder werden nach Namen zugeordnet. Gleichnamige Felder müssen denselben Datentyp haben. Bei abweichenden Feldbreiten verwendet Plypper das Layout der Zieltabelle. Ein Import aus derselben gemeinsam geöffneten Datei ist auf die beim Start vorhandenen Datensätze begrenzt.
+
+`COPY TO` folgt dem aktiven Index und dem Filter der aktuellen Arbeitsfläche. Mit `FIELDS` bestimmt die Liste auch die Spaltenreihenfolge der neuen Tabelle. Der Export übernimmt Datensätze und Memos. Die Indexdateien der Quelle gehören nicht zum Export. Plypper weist ein geöffnetes Ziel oder ein Ziel mit bereits vorhandener gleichnamiger CDX-Datei ab.
+
+Beide Befehle können über `FOR`, `WHILE`, `NEXT`, `RECORD`, `REST` oder `ALL` einen Ausschnitt wählen. Die Dateinamen dürfen als Literal oder als Ausdruck in Klammern angegeben werden. Ohne Endung wird `.DBF` verwendet. Ohne `VIA` verwendet der Befehl den Treiber der aktuellen Arbeitsfläche. Über `VIA "DBFNTX"` und `VIA "DBFCDX"` lassen sich DBT- und FPT-Textmemos beim Transfer umsetzen. [DBFNTX und Datensatzauswahl](../referenz/dos/fall97) · [DBFCDX, Memoaustausch und Fehlerobjekte](../referenz/dos/fall98)

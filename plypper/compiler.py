@@ -42,6 +42,12 @@ FILE_STATIC_OPCODES = {
     "SET_FILE_STATIC": "SET_MEMVAR", "REF_FILE_STATIC": "REF_MEMVAR",
 }
 USE_OPTIONS = {"VIA", "ALIAS", "NEW", "EXCLUSIVE", "SHARED", "READONLY", "INDEX"}
+TRANSFER_CLAUSES = {
+    spelling: name
+    for name in ("FROM", "TO", "FIELDS", "FOR", "WHILE", "NEXT", "RECORD", "REST", "ALL", "VIA", "SDF", "DELIMITED")
+    for spelling in (name, name[:4])
+}
+TRANSFER_SCOPES = {"NEXT", "RECORD", "REST", "ALL"}
 
 
 @dataclass
@@ -149,6 +155,10 @@ class RoutineCompiler:
                 self.index_statement(tokens)
             elif tokens.accept("USE"):
                 self.use_statement(tokens)
+            elif (keyword in ("COPY", "APPE", "APPEN", "APPEND")
+                  and len(tokens.items) > 1 and tokens.items[1].kind == "name"):
+                tokens.take()
+                self.transfer_statement(tokens, importing=keyword != "COPY")
             elif tokens.accept("REPLACE"):
                 self.replace_fields(tokens)
             elif keyword in ("BEGIN", "RECOVER", "END", "ENDSEQUENCE"):
@@ -233,16 +243,54 @@ class RoutineCompiler:
         else:
             self.code.append(["SET_READ_OPTION", setting, value == "ON"])
 
-    def file_argument(self, tokens, code, stop=()):
+    def file_argument(self, tokens, code, stop=(), *, single_name=False):
         if tokens.peek().kind == "string" or tokens.peek().value == "(":
             self.expression(tokens, code, self.locals)
             return
         if tokens.peek().value == ",":
             raise CompileError(tokens.location)
+        previous = tokens.peek()
         items = [tokens.take(preserve_case=True)]
         while tokens.peek().kind != "end" and tokens.peek().value not in stop:
+            current = tokens.peek()
+            if (single_name and previous.kind != "symbol" and current.kind != "symbol"
+                    and current.column > previous.column + len(spell(previous))):
+                raise CompileError(tokens.location)
             items.append(tokens.take(preserve_case=True))
+            previous = current
         code.append(["CONST", "".join(items)])
+
+    def transfer_statement(self, tokens, *, importing):
+        direction = "FROM" if importing else "TO"
+        clauses = {}
+        while tokens.peek().kind != "end":
+            clause = TRANSFER_CLAUSES.get(tokens.take("name"))
+            if (clause is None or clause in clauses or (clause in ("FROM", "TO") and clause != direction)
+                    or (clause in TRANSFER_SCOPES and TRANSFER_SCOPES.intersection(clauses))):
+                raise CompileError(tokens.location)
+            code = clauses[clause] = []
+            if clause == direction:
+                self.file_argument(tokens, code, TRANSFER_CLAUSES, single_name=True)
+            elif clause == "FIELDS":
+                fields = [tokens.take("name")]
+                while tokens.accept(","):
+                    fields.append(tokens.take("name"))
+                code.append(["CONST", fields])
+            elif clause in ("FOR", "WHILE"):
+                block = []
+                self.expression(tokens, block, self.locals)
+                block.append(["RETURN"])
+                code.append(["CLOSURE", [], block])
+            elif clause in ("NEXT", "RECORD", "VIA"):
+                self.expression(tokens, code, self.locals)
+            elif clause in ("SDF", "DELIMITED"):
+                raise CompileError(tokens.location, "Only DBF transfers are supported", "R2001")
+        if direction not in clauses:
+            raise CompileError(tokens.location)
+        self.code.extend((["CONST", importing], *clauses[direction]))
+        for clause in ("FIELDS", "FOR", "WHILE", "NEXT", "RECORD", "VIA"):
+            self.code.extend(clauses.get(clause, [["CONST", None]]))
+        self.code.extend((["CONST", "REST" in clauses], ["CALL", "_PLYPPER_DB_TRANSFER", 9], ["POP"]))
 
     def use_statement(self, tokens):
         if tokens.peek().kind == "end":

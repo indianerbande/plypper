@@ -26,6 +26,7 @@ SOURCES = {
     "fall78": (), "fall79": (), "fall80": (), "fall81": (), "fall83": (),
     "fall84": ("BASE.PRG", "CHILD.PRG"), "fall85": ("BASE.PRG", "CHILD.PRG", "EMPTY.PRG"), "fall86": (), "fall87": (), "fall88": (), "fall89": (), "fall90": (),
     "fall91": (), "fall92": (), "fall93": (), "fall94": (), "fall95": (), "fall96": (),
+    "fall97": (), "fall98": (),
 }
 TABLES = {
     "fall07": ("STOCK.DBF", "FLAGS.DBF"), "fall08": ("ITEMS.DBF",), "fall09": ("ITEMS.DBF",),
@@ -35,6 +36,9 @@ TABLES = {
     "fall39": ("DATA.DBF",), "fall89": ("ARTIKEL.DBF", "LEER.DBF"), "fall90": ("STOCK.DBF", "EMPTY.DBF"),
     "fall91": ("STOCK.DBF",),
     "fall95": ("SOURCE.DBF", "CLONE.DBF", "CHOSEN.DBF", "BASIC.DBF", "EXTRA.DBF"),
+    "fall97": ("SOURCE.DBF", "TARGET.DBF", "FULL.DBF", "PICK.DBF", "NEXTS.DBF", "STOPS.DBF", "SINGLE.DBF",
+               "VISIBLE.DBF", "HIDDEN.DBF", "START.DBF", "TAIL.DBF"),
+    "fall98": ("INPUT.DBF", "FILE.DBF", "BACK.DBF", "DEST.DBF", "WRONG.DBF", "OTHER.DBF"),
 }
 EXCHANGES = {
     "fall09": ("ITEMS.DBF", "ITEMS.NTX"),
@@ -48,6 +52,7 @@ EXCHANGES = {
     "fall67": ("ITEMS.DBF", "ITEMS.CDX"),
     "fall68": ("STOCK.DBF", "STOCK.CDX", "LOOKUP.CDX"),
     "fall69": ("STOCK.DBF", "STOCK.CDX"),
+    "fall98": ("FOX.DBF", "FOX.FPT", "FOX.CDX", "BACK.DBF", "BACK.DBT", "DEST.DBF", "DEST.DBT"),
 }
 WRITABLE_EXCHANGES = {"fall33", "fall39"}
 

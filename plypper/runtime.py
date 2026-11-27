@@ -13,7 +13,7 @@ from .clipper_tools import SEARCH_FUNCTIONS, TOOLS_FUNCTIONS, TOOLS_REFERENCE_AR
 from .classy import (ClassDefinition, ClassInstance, SuperReceiver, UnknownMessage, check_visibility, has_visibility,
                      class_receiver, variable_storage)
 from .compiler import FORMAT, FORMAT_VERSION, compile_macro, macro_tokens
-from .database import DATABASE_FUNCTIONS, WORK_AREA_FUNCTIONS, WorkAreas
+from .database import DATABASE_FUNCTIONS, WORK_AREA_FUNCTIONS, TransferFileError, WorkAreas
 from .dbf import FieldTypeError
 from .dbedit import dbedit
 from .dates import ClipperDate, DateSettings, date_name, date_part, today, weekday
@@ -1119,6 +1119,46 @@ class Runtime:
             self.area_action(block), self.area_condition(where), self.area_condition(stop), count, record, rest,
         )
 
+    def db_transfer(self, importing, name, fields, where, stop, count, record, driver, rest):
+        area = self.work_areas.current
+        if area.table is None:
+            operation = "APPEND FROM" if importing else "COPY TO"
+            return self.signal_error(operation, 2001, description="Workarea not in use", gencode=35,
+                                     subsystem="DBCMD", substitute=False, default=True)
+        driver = area.check_driver(area.driver if driver is None else driver)
+        while True:
+            try:
+                if importing:
+                    self.db_append_from(area, name, fields, where, stop, count, record, driver, rest)
+                else:
+                    self.work_areas.copy_to(name, fields, driver, self.area_condition(where),
+                                            self.area_condition(stop), count, record, rest)
+                return None
+            except FieldTypeError:
+                return self.signal_error("", 1020, description="Data type error", gencode=33,
+                                         subsystem=area.driver, substitute=False)
+            except TransferFileError as error:
+                if not self.db_file_error(name, error.path, ".DBF", 1001 if importing else 1004,
+                                          create=not importing):
+                    return None
+
+    def db_append_from(self, area, name, fields, where, stop, count, record, driver, rest):
+        target = area.writable_table()
+        with self.work_areas.transfer_source(name, driver) as source:
+            pairs = target.transfer_fields(source.area(), fields)
+            # A shared source can be the destination. Do not re-read rows we append.
+            limit = source.lastrec()
+            condition = self.area_condition(stop)
+
+            def within_source():
+                return source.recno() <= limit and (condition is None or condition())
+
+            def append_record():
+                table = source.area()
+                area.append_transfer_record(table, table.records[source.recno() - 1], pairs)
+
+            source.evaluate_records(append_record, self.area_condition(where), within_source, count, record, rest)
+
     def db_aggregate(self, mode, expression=None, condition=None):
         total = count = 0
         value = self.area_action(expression)
@@ -1162,16 +1202,17 @@ class Runtime:
                 return True
             except FileNotFoundError:
                 path = self.work_areas.paths.location(name, ".DBF", search=True)
-                if not self.db_open_error(name, path, ".DBF", 1001):
+                if not self.db_file_error(name, path, ".DBF", 1001):
                     return False
                 # The failed open has already selected the new area.
                 args = (False, *args[1:])
 
-    def db_open_error(self, name, path, extension, subcode):
+    def db_file_error(self, name, path, extension, subcode, *, create=False):
         spec = PureWindowsPath(name)
         if not spec.suffix:
             spec = spec.with_suffix(extension)
-        return self.signal_error("", subcode, description="Open error", gencode=21,
+        return self.signal_error("", subcode, description="Create error" if create else "Open error",
+                                 gencode=20 if create else 21,
                                  subsystem=self.work_areas.current.driver, filename=str(spec).upper(),
                                  oscode=2 if path.parent.is_dir() else 3,
                                  default=True, retry=True, substitute=False)
@@ -1184,7 +1225,7 @@ class Runtime:
                 return area.set_index(name)
             except FileNotFoundError:
                 path = self.work_areas.paths.location(name, extension, search=True)
-                if not self.db_open_error(name, path, extension, 1003):
+                if not self.db_file_error(name, path, extension, 1003):
                     return None
 
     @staticmethod
@@ -1515,6 +1556,7 @@ BUILTINS = {
     "DBSETFILTER": Runtime.dbsetfilter,
     "DBSETRELATION": Runtime.dbsetrelation,
     "DBEVAL": Runtime.db_eval,
+    "_PLYPPER_DB_TRANSFER": Runtime.db_transfer,
     "_PLYPPER_COUNT": lambda vm, condition=None: vm.db_aggregate("COUNT", condition=condition),
     "_PLYPPER_SUM": lambda vm, *args: vm.db_aggregate("SUM", *args),
     "_PLYPPER_AVERAGE": lambda vm, *args: vm.db_aggregate("AVERAGE", *args),

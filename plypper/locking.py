@@ -52,13 +52,17 @@ def acquire(path, *, shared=False, wait=False):
     return None
 
 
+class TableLockedError(ValueError):
+    pass
+
+
 class TableLocks:
     def __init__(self, table, shared):
         self.directory = table.with_name(f".{table.name}.plypper-locks")
         self.directory.mkdir(exist_ok=True)
         self.open_lease = acquire(self.directory / "open", shared=shared)
         if self.open_lease is None:
-            raise ValueError(f"DBF table is locked: {table}")
+            raise TableLockedError(f"DBF table is locked: {table}")
         self.file_lease = None
         self.record_leases = {}
         self.exclusive = not shared

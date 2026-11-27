@@ -1,6 +1,6 @@
 """DBF work areas with physical and indexed record navigation."""
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import replace
 from functools import partial, wraps
 from itertools import groupby
@@ -9,11 +9,17 @@ import struct
 
 from .cdx import CdxKey, CdxTag, encode_cdx, read_cdx
 from .dbf import FIELD_NAME, Table
-from .locking import TableLocks
+from .locking import TableLockedError, TableLocks
 from .memo import FptMemoFile, MemoFile
 from .ntx import Index, KeyExpression, encode_index, read_index
 from .numeric import NUMERIC_TYPES
 from .storage import FilePaths, atomic_write, data_path, journal_path, recover_table
+
+
+class TransferFileError(OSError):
+    def __init__(self, path):
+        super().__init__(str(path))
+        self.path = path
 
 
 def database_write(action):
@@ -63,6 +69,11 @@ class Database:
         self.key_record = None
 
     def create(self, name, definitions, driver="DBFNTX"):
+        with self.creating_table(name, definitions, driver):
+            pass
+
+    @contextmanager
+    def creating_table(self, name, definitions, driver, *, protect_structural_index=False):
         cdx = self.check_driver(driver) == "DBFCDX"
         path = self.paths.location(name, ".DBF")
         if self.table is not None and self.table.path.resolve() == path.resolve():
@@ -70,9 +81,11 @@ class Database:
         lease = TableLocks(path, shared=False)
         try:
             recover_table(path)
-            if cdx and data_path(path.with_suffix(".CDX"), "").exists():
+            if (cdx or protect_structural_index) and data_path(path.with_suffix(".CDX"), "").exists():
                 raise ValueError("Cannot recreate a DBF while its structural CDX exists")
-            Table.create(path, definitions, cdx=cdx).write()
+            table = Table.create(path, definitions, cdx=cdx)
+            yield table
+            table.write()
         finally:
             lease.close()
 
@@ -256,9 +269,21 @@ class Database:
     @database_write
     def append(self, unlock_all=True):
         table = self.writable_table()
+        record = bytearray(b" " * table.record_size)
+        position, off_order = self.insert_record(table, record, unlock_all)
+        self.move_to(position, off_order=off_order)
+
+    @database_write
+    def append_transfer_record(self, source, original, fields):
+        table = self.writable_table()
+        with table.memo.append_blocks() if table.memo is not None else nullcontext():
+            record = table.transfer_record(source, original, fields)
+            position, off_order = self.insert_record(table, record, unlock_all=True)
+        self.move_to(position, off_order=off_order)
+
+    def insert_record(self, table, record, unlock_all):
         position = len(table.records)
         recno = position + 1
-        record = bytearray(b" " * table.record_size)
         keys = [index.record_key(table, record, recno) for index in self.indexes]
         if not self.locks.lock_record(recno, keep=not unlock_all):
             raise ValueError("Cannot lock the new DBF record")
@@ -268,10 +293,7 @@ class Database:
             if index is self.index:
                 position = key_position
         self.dirty = True
-        if position is None:
-            self.move_to(self.record_count(), off_order=recno)
-        else:
-            self.move_to(position)
+        return (self.record_count(), recno) if position is None else (position, None)
 
     def field_get(self, number):
         if self.key_record is not None:
@@ -798,19 +820,64 @@ class WorkAreas:
 
     def create(self, name, definitions, driver=None):
         path = self.paths.location(name, ".DBF")
-        if any(area.table is not None and area.table.path.resolve() == path for area in self.areas.values()):
+        if self.table_is_open(path):
             raise ValueError(f"DBF table is already open: {name}")
         self.current.create(path, definitions, driver or self.default_driver)
 
+    def table_is_open(self, path):
+        return any(area.table is not None and area.table.path.resolve() == path for area in self.areas.values())
+
+    @staticmethod
+    def selected_structure(area, fields):
+        area.area()
+        definitions = area.structure()
+        if not fields:
+            return definitions
+        by_name = {definition[0]: definition for definition in definitions}
+        names = [field.upper() for field in fields]
+        return [by_name[field] for field in names if field in by_name]
+
     def copy_structure(self, name, fields):
-        current = self.current
-        current.area()
-        definitions = current.structure()
-        if fields:
-            by_name = {definition[0]: definition for definition in definitions}
-            names = [field.upper() for field in fields]
-            definitions = [by_name[field] for field in names if field in by_name]
-        self.create(name, definitions, current.driver)
+        self.create(name, self.selected_structure(self.current, fields), self.current.driver)
+
+    def copy_to(self, name, fields, driver, where, stop, count, record, rest):
+        source = self.current
+        path = self.paths.location(name, ".DBF")
+        if self.table_is_open(path):
+            raise TransferFileError(path)
+        definitions = self.selected_structure(source, fields)
+        try:
+            with source.creating_table(path, definitions, driver, protect_structural_index=True) as target:
+                pairs = target.transfer_fields(source.area())
+
+                def copy_record():
+                    table = source.area()
+                    row = table.records[source.recno() - 1]
+                    target.records.append(target.transfer_record(table, row, pairs))
+
+                source.evaluate_records(copy_record, where, stop, count, record, rest)
+        except (OSError, TableLockedError) as error:
+            raise TransferFileError(path) from error
+
+    @contextmanager
+    def transfer_source(self, name, driver):
+        path = self.paths.location(name, ".DBF", search=True)
+        previous = self.selected
+        self.select_area(0)
+        number = self.selected
+        source = self.current
+        try:
+            try:
+                source.use(driver, path, path.stem.upper(), read_only=True, shared=True)
+            except (OSError, TableLockedError) as error:
+                raise TransferFileError(path) from error
+            yield source
+        finally:
+            self.selected = number
+            try:
+                self.close_area()
+            finally:
+                self.selected = previous
 
     def set_default_driver(self, driver=None):
         previous = "_DBFCDX" if self.default_driver == "DBFCDX" else self.default_driver

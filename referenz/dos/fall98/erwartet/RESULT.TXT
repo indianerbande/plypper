@@ -1,0 +1,12 @@
+back=10/5/116
+back=20/601/132
+dest=20/601/132
+dest=10/5/116
+missing=|Open error|DBFNTX|21|1001|MISSING.DBF|2|DR
+target open=|Create error|DBFNTX|20|1004|DEST.DBF|2|DR
+different types=|Data type error|DBFNTX|33|1020||0|--
+no match=ok
+target records=3
+no source=COPY TO|Workarea not in use|DBCMD|35|2001||0|D-
+no target=APPEND FROM|Workarea not in use|DBCMD|35|2001||0|D-
+self import=3
