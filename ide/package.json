@@ -2,6 +2,7 @@
   "name": "plypper-ide",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "main": "lib/backend/electron-main.js",
   "workspaces": [
     "extension"

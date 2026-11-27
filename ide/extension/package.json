@@ -2,6 +2,7 @@
   "name": "@plypper/theia-extension",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "files": ["lib", "style"],
   "scripts": { "build": "tsc -p tsconfig.json" },
