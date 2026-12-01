@@ -1,0 +1,14 @@
+343K available
+Compiling CHECK.PRG
+CHECK.PRG(18)  Warning C1003  Ambiguous reference: 'NAME'
+CHECK.PRG(18)  Warning C1003  Ambiguous reference: 'QTY'
+CHECK.PRG(19)  Warning C1003  Ambiguous reference: 'NAME'
+CHECK.PRG(19)  Warning C1003  Ambiguous reference: 'QTY'
+CHECK.PRG(20)  Warning C1003  Ambiguous reference: 'NAME'
+CHECK.PRG(20)  Warning C1003  Ambiguous reference: 'QTY'
+CHECK.PRG(20)  Warning C1003  Ambiguous reference: 'QTY'
+CHECK.PRG(21)  Warning C1003  Ambiguous reference: 'NAME'
+CHECK.PRG(23)  Warning C1003  Ambiguous reference: 'NAME'
+CHECK.PRG(23)  Warning C1003  Ambiguous reference: 'QTY'
+10 warnings                
+Code size 524, Symbols 304, Constants 148

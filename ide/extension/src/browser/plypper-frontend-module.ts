@@ -5,6 +5,7 @@ import { WebSocketConnectionProvider } from '@theia/core/lib/browser/messaging/i
 import { CommandContribution } from '@theia/core/lib/common/command.js';
 import { EncodingService } from '@theia/core/lib/common/encoding-service.js';
 import { Emitter } from '@theia/core/lib/common/event.js';
+import { MenuContribution } from '@theia/core/lib/common/menu/index.js';
 import { ContainerModule } from '@theia/core/shared/inversify/index.js';
 import { TerminalFrontendContribution } from '@theia/terminal/lib/browser/terminal-frontend-contribution.js';
 import { TerminalQuickOpenContribution } from '@theia/terminal/lib/browser/terminal-quick-open-service.js';
@@ -37,4 +38,5 @@ export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
     bind(PlypperBuildContribution).toSelf().inSingletonScope();
     bind(CommandContribution).toService(PlypperBuildContribution);
     bind(KeybindingContribution).toService(PlypperBuildContribution);
+    bind(MenuContribution).toService(PlypperBuildContribution);
 });

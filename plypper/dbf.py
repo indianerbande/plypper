@@ -10,7 +10,7 @@ import struct
 from .dates import ClipperDate
 from .memo import FptMemoFile, MemoFile
 from .numeric import NUMERIC_TYPES, rounded_number
-from .storage import atomic_write_group, recover_table
+from .storage import atomic_write_group, data_path, recover_table
 
 
 HEADER_SIZE = 32
@@ -19,6 +19,16 @@ DBF_OEM = 0x03
 DBF_MEMO = 0x83
 DBF_FPT = 0xF5
 FIELD_NAME = re.compile(r"[A-Z_][A-Z0-9_]{0,9}")
+
+
+def is_dbf(name=None):
+    if not isinstance(name, str) or not name:
+        return False
+    try:
+        with data_path(name, "").open("rb") as source:
+            return source.read(1) in (b"\x03", b"\x83")
+    except OSError:
+        return False
 
 
 class FieldTypeError(ValueError):
@@ -90,7 +100,7 @@ class Table:
     memo: MemoFile | None
 
     @classmethod
-    def create(cls, path, definitions, *, cdx=False):
+    def create(cls, path, definitions, *, cdx=False, memo_block=None):
         fields = []
         descriptors = bytearray()
         record_size = 1
@@ -109,8 +119,9 @@ class Table:
             raise ValueError("Invalid DBF table dimensions")
         if len({field.name for field in fields}) != len(fields):
             raise ValueError("Duplicate DBF field name")
-        memo_type = FptMemoFile if cdx else MemoFile
-        memo = memo_type.create(path) if any(field.kind == "M" for field in fields) else None
+        memo = None
+        if any(field.kind == "M" for field in fields):
+            memo = FptMemoFile.create(path, memo_block) if cdx else MemoFile.create(path)
         header[0] = (DBF_FPT if cdx else DBF_MEMO) if memo is not None else DBF_OEM
         return cls(path, fields, header, record_size, [], memo)
 

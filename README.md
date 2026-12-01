@@ -1,6 +1,6 @@
 # Plypper
 
-Plypper kompiliert CA-Clipper-5.3-Quelltexte zu plattformunabhängigem Bytecode und führt sie in einer eigenen Runtime aus. Die Toolchain benötigt Python 3.10 oder neuer. Sie unterstützt ausgewählte Funktionen von CA-Clipper, Clipper Tools 3 und Class(y) 2.4b. Die [Syntax- und Kompatibilitätsübersicht](docs/clipper-syntax.md) beschreibt die geprüften Varianten und bekannten Lücken.
+Plypper kompiliert CA-Clipper-5.3-Quelltexte zu plattformunabhängigem Bytecode und führt sie in einer eigenen Runtime aus. Die Toolchain benötigt Python 3.10 oder neuer. Sie unterstützt ausgewählte Funktionen von CA-Clipper, Clipper Tools 3, Class(y) 2.4b und SuperClass. Die [Syntax- und Kompatibilitätsübersicht](docs/clipper-syntax.md) beschreibt die geprüften Varianten und bekannten Lücken.
 
 ## Erstes Projekt ausführen
 
@@ -36,10 +36,12 @@ npm run build
 npm start
 ```
 
-In der IDE mit **File → Open Project Folder** den Ordner `beispiele/einstieg` öffnen und als vertrauenswürdig bestätigen. Die IDE öffnet und speichert `.PRG` und `.CH` in CP437. Sie hebt Clipper- und Class(y)-Syntax hervor und meldet Zeichen außerhalb der Codepage.
+In der IDE mit **File → Open Project Folder** den Ordner `beispiele/einstieg` öffnen und als vertrauenswürdig bestätigen. Die IDE öffnet und speichert `.PRG`, `.PRC`, `.CH` und `.CLP` in CP437. Sie hebt Clipper- und Class(y)-Syntax hervor und meldet Zeichen außerhalb der Codepage.
 
 - **Project → Build Project** (`F9`) speichert und baut das Projekt. Ein Klick auf einen Eintrag in **Project → Problems** öffnet die gemeldete Quellzeile.
 - **Project → Build and Run** (`Strg+F9`) startet den Build und öffnet **Clipper Text**. Nach dem Ende bleibt die Ausgabe sichtbar. **Stop** oder das Schließen des Fensters beendet einen laufenden Prozess.
+- Im Explorer bietet der Rechtsklick auf eine `.CLP`-Datei **Compile** und **Compile and Run** an. Beide Befehle kompilieren und linken die Quellen in der Reihenfolge der Liste. **Compile and Run** startet das Ergebnis nach erfolgreichem Linken in **Clipper Text**. [CLP-Dateien und Projekteinstellungen](docs/formate.md#clp-kompilierlisten)
+- Der Rechtsklick auf eine `.ply`-Datei bietet **Run** an. Die IDE startet die ausgewählte Bytecode-Datei direkt in **Clipper Text**. [Laufverzeichnis und Startparameter](docs/formate.md#kompilierte-programme)
 - Einen Haltepunkt an der Zuweisung an `nSumme` setzen und mit **Debug → Debug Project** (`F5`) starten. Unter **Variables → Locals** stehen `nAnzahl` und `nPreis`. Mit `F11` lässt sich in `Bestellwert()` wechseln, mit `Umschalt+F11` zurückkehren und mit `F10` zur nächsten Zeile im aktuellen Aufruf gehen. [Haltepunkt im Beispiel](beispiele/einstieg/main.prg#L6)
 
 Unter Windows x64 erzeugt `npm run package:windows` nach `npm ci` ein unsigniertes Setup unter `ide/dist/`. Das Setup installiert pro Benutzer und enthält den Python-Interpreter für Compiler, Runtime und Debugger.
@@ -68,7 +70,7 @@ python referenz/plattform.py
 python -m unittest discover -s tests -v
 ```
 
-Der erste Befehl führt 97 portable Referenzfälle gegen gespeicherte DOS-Sollwerte aus. Der zweite prüft unter anderem Mehrbenutzerzugriff, Wiederanlauf, Textfenster und Debugging. Unter Linux kann der Fenstertest mit `xvfb-run -a python -m unittest discover -s tests -v` laufen.
+Der erste Befehl führt die portablen Referenzfälle gegen gespeicherte DOS-Sollwerte aus. Der zweite prüft unter anderem Mehrbenutzerzugriff, Wiederanlauf, Textfenster und Debugging. Unter Linux kann der Fenstertest mit `xvfb-run -a python -m unittest discover -s tests -v` laufen.
 
 Frische Vergleiche gegen das Original sind optional und verwenden separat bereitgestellte lokale DOS-Werkzeuge. [DOS-Referenzfälle und Einrichtung](referenz/dos/README.md)
 

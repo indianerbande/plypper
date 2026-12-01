@@ -31,6 +31,23 @@ export interface ClipperScreen {
     readonly attributes: string;
     readonly palette: readonly string[];
     readonly cursor: { readonly row: number; readonly column: number; readonly style: number } | null;
+    readonly graphics?: ClipperGraphics;
+}
+
+export interface ClipperGraphics {
+    readonly width: number;
+    readonly height: number;
+    readonly pixels: string;
+    readonly palette: readonly string[];
+    readonly mouse: boolean;
+    readonly cursorVisible: boolean;
+    readonly showText?: boolean;
+}
+
+export interface ClipperPointer {
+    readonly x: number;
+    readonly y: number;
+    readonly buttons: number;
 }
 
 export interface PlypperToolchainClient {
@@ -41,6 +58,7 @@ export interface PlypperToolchain {
     build(projectUri: string): Promise<BuildResult>;
     run(projectUri: string): Promise<RunResult>;
     notifyKey(key: string): Promise<void>;
+    notifyPointer(pointer: ClipperPointer): Promise<void>;
     setTextMode(mode: ClipperTextMode): Promise<void>;
     stop(): Promise<void>;
 }

@@ -1,0 +1,4 @@
+A 112 first
+A 40 third
+B 520 second
+C 1 fourth

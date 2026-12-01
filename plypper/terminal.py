@@ -4,6 +4,7 @@ import codecs
 from collections import deque
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
+from datetime import datetime
 from itertools import groupby, islice
 from operator import itemgetter
 import os
@@ -90,6 +91,13 @@ def ansi_color(attribute):
 
 
 @dataclass
+class GraphicsPointer:
+    x: int
+    y: int
+    buttons: int
+
+
+@dataclass
 class TextSurface:
     top: int
     left: int
@@ -118,6 +126,7 @@ class Terminal:
         self.row_count, self.column_count = mode
         self.colors = list(DEFAULT_COLORS)
         self.clear_attribute = NORMAL
+        self.saved_cursor = (0, 0)
         self.clear_character = 255
         self.reset_cells()
         self.last_row = None
@@ -136,6 +145,15 @@ class Terminal:
         self.typeahead = 50
         self.cursor_style = 1
         self.last_key = 0
+        self.graphics = None
+        self.clock = None
+
+    def set_graphics(self, screen):
+        if screen is not None:
+            raise ValueError("Flipper graphics require the IDE or --text-panel")
+
+    def render_graphics(self):
+        pass
 
     def reset_cells(self):
         self.rows = [" " * self.column_count for _ in range(self.row_count)]
@@ -174,6 +192,37 @@ class Terminal:
             self.row_count, self.column_count = rows, columns
             self.clear()
         return True
+
+    def get_dos_mode(self):
+        return 3
+
+    def set_dos_mode(self, mode):
+        return self.set_mode(25, 80) if mode == 3 else False
+
+    def show_time(self, row=None, col=None, short=False, color=None, twelve_hour=False):
+        self.clock = None if row is None or col is None else (
+            int(row), int(col), short, self.standard if color is None else color_attribute(color), twelve_hour,
+        )
+        self.render_screen()
+
+    def clock_text(self):
+        _, _, short, _, twelve_hour = self.clock
+        hour = "%I" if twelve_hour else "%H"
+        return datetime.now().strftime(hour + (":%M" if short else ":%M:%S"))
+
+    def compose_clock(self, rows, attributes):
+        if self.clock is None:
+            return rows, attributes
+        row, col, _, color, _ = self.clock
+        if not 0 <= row < len(rows) or not 0 <= col < len(rows[row]):
+            return rows, attributes
+        text = self.clock_text()[:len(rows[row]) - col]
+        end = col + len(text)
+        rows, attributes = rows.copy(), attributes.copy()
+        rows[row] = rows[row][:col] + text + rows[row][end:]
+        attributes[row] = attributes[row].copy()
+        attributes[row][col:end] = bytes((color,)) * len(text)
+        return rows, attributes
 
     def emit(self, text):
         if self.display:
@@ -306,7 +355,7 @@ class Terminal:
 
     def composed_screen(self):
         if not self.windows:
-            return self.rows, self.attributes
+            return self.compose_clock(self.rows, self.attributes)
         rows = self.base.rows.copy()
         attributes = [row.copy() for row in self.base.attributes]
         board_top, board_left, board_bottom, board_right = self.board
@@ -331,7 +380,7 @@ class Terminal:
                     text = surface.rows[row - top][cells]
                     rows[row] = rows[row][:start] + text + rows[row][end:]
                     attributes[row][start:end] = surface.attributes[row - top][cells]
-        return rows, attributes
+        return self.compose_clock(rows, attributes)
 
     def redraw_screen(self):
         if not self.windows:
@@ -487,6 +536,25 @@ class Terminal:
             for row in range(max(0, top), min(self.row_count, bottom + 1)):
                 self.write(row, start, " " * (end - start))
 
+    def scroll_rectangle(self, top, left, bottom, right, vertical=0, horizontal=0):
+        top, left = max(top, 0), max(left, 0)
+        bottom, right = min(bottom, self.row_count - 1), min(right, self.column_count - 1)
+        if top > bottom or left > right:
+            return
+        saved = self.save(top, left, bottom, right)
+        width, height = right - left + 1, bottom - top + 1
+        blank = (" ", self.standard)
+        rows = [
+            list(zip(saved[i:i + width * 2:2], saved[i + 1:i + width * 2:2].encode("cp437")))
+            for i in range(0, len(saved), width * 2)
+        ]
+        for row in range(height):
+            source_row = row + vertical
+            cells = [(rows[source_row][col + horizontal]
+                      if 0 <= source_row < height and 0 <= col + horizontal < width and (vertical or horizontal)
+                      else blank) for col in range(width)]
+            self.paint_cells(cells, top + row, left)
+
     def box_rectangle(self, top, left, bottom, right, frame, fill, attribute):
         screen_top, screen_left, _, _ = self.surface.work_area
         upper, lower = sorted((top + screen_top, bottom + screen_top))
@@ -603,6 +671,11 @@ class Terminal:
                     self.next_line()
                 offset = end
 
+    def bell(self):
+        if sys.stdout.isatty():
+            sys.stdout.write("\a")
+            sys.stdout.flush()
+
     def save(self, top, left, bottom, right):
         if not (0 <= top <= bottom < self.row_count and 0 <= left <= right < self.column_count):
             raise ValueError("Invalid SAVESCREEN rectangle")
@@ -611,6 +684,25 @@ class Terminal:
             rows[row][col] + bytes((attributes[row][col],)).decode("cp437")
             for row in range(top, bottom + 1) for col in range(left, right + 1)
         )
+
+    def capture_screen(self, top, left, bottom, right):
+        snapshot = self.save(top, left, bottom, right)
+        self.saved_cursor = self.row, self.col
+        return snapshot
+
+    def restore_screen(self, top, left, bottom, right, snapshot):
+        if not (0 <= top <= bottom < self.row_count and 0 <= left <= right < self.column_count):
+            raise ValueError("Invalid RESTSCREEN rectangle")
+        width = right - left + 1
+        if not isinstance(snapshot, str) or len(snapshot) != 2 * width * (bottom - top + 1):
+            raise ValueError("RESTSCREEN requires a SAVESCREEN buffer matching its rectangle")
+        last_row = self.last_row
+        for row in range(top, bottom + 1):
+            start = 2 * width * (row - top)
+            data = snapshot[start:start + 2 * width]
+            self.paint_cells(zip(data[::2], data[1::2].encode("cp437")), row, left)
+        self.last_row = last_row
+        self.cursor(*self.saved_cursor)
 
     def cell_span(self, row=None, col=None, count=None):
         row = self.row if row is None else int(row)
@@ -672,6 +764,24 @@ class Terminal:
             self.key_reader = self.read_events(self.buffered_keys())
         return self.key_reader
 
+    def poll_event(self):
+        if self.injected_keys:
+            return next(self.read_events(iter((self.injected_keys.popleft(),))), None)
+        if self.key_available():
+            return next(self.events(), None)
+        return None
+
+    def key_available(self):
+        if self.pending:
+            return True
+        if os.name == "nt":
+            from msvcrt import kbhit
+
+            return sys.stdin.isatty() and kbhit()
+        from select import select
+
+        return bool(select([sys.stdin], [], [], 0)[0])
+
     def keyboard(self, text):
         self.injected_keys.clear()
         self.injected_keys.extend(CONTROL_KEYS.get(char.encode("cp437"), char) for char in text)
@@ -710,6 +820,8 @@ class Terminal:
                 continue
             if physical_keys is None:
                 physical_keys = iter(self.input_mode.enter_context(self.keys()))
+            if self.clock is not None:
+                self.render_screen()
             key = next(physical_keys, None)
             if key is None:
                 return
@@ -717,6 +829,9 @@ class Terminal:
 
     def read_events(self, keys):
         for key in keys:
+            if isinstance(key, GraphicsPointer):
+                yield key, 0
+                continue
             if isinstance(key, tuple):
                 key, code = key
             elif key in KEY_CODES:
@@ -731,7 +846,7 @@ class Terminal:
     @contextmanager
     def keys(self):
         if not sys.stdin.isatty():
-            yield self.byte_keys(sys.stdin.buffer.read, lambda: True)
+            yield self.byte_keys(lambda count: os.read(sys.stdin.fileno(), count), lambda: self.key_available())
         elif os.name == "nt":
             yield self.windows_keys()
         else:

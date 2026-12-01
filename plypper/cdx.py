@@ -104,11 +104,13 @@ class CdxTag(Index):
                 return None
         return self.key.for_record(table, record, recno)
 
-    def rebuild(self, table):
+    def rebuild(self, table, progress=None):
         entries = []
         for number, record in enumerate(table.records, 1):
             if (key := self.record_key(table, record, number)) is not None:
                 entries.append((key, number))
+            if progress is not None and not progress(table, record, number):
+                break
         entries.sort()
         if self.unique:
             entries = [next(group) for _, group in groupby(entries, key=itemgetter(0))]

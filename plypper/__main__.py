@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 
 from .compiler import LinkError, compile_module, link
-from .project import PROJECT_FILENAME, load_project
+from .project import PROJECT_FILENAME, load_artifact_run_settings, load_clp_project, load_project
 from .runner import run_program
 from .runtime import BUILTIN_NAMES
 from .storage import atomic_write
@@ -60,8 +60,9 @@ def compile_command(args):
     try:
         sources, include, warnings, output = args.sources, args.include, args.warnings, args.output
         directory = None
-        if args.project is not None:
-            build = load_project(args.project).build
+        if args.clp is not None or args.project is not None:
+            project = load_clp_project(args.clp) if args.clp is not None else load_project(args.project)
+            build = project.build
             sources = build.sources
             include = (*build.include_directories, *(path.resolve() for path in include))
             warnings = build.warnings or warnings
@@ -86,14 +87,19 @@ def compile_command(args):
 
 
 def run_command(args):
-    if args.project is None:
+    if args.program is not None:
         return run_program(args.program, args.text_mode or DEFAULT_TEXT_MODE, args.window, text_panel=args.text_panel)
     try:
-        project = load_project(args.project)
-        with working_directory(project.run.working_directory):
-            return run_program(project.build.output, args.text_mode or project.run.text_mode, args.window,
-                               text_panel=args.text_panel)
-    except (OSError, ValueError) as error:
+        if args.artifact is not None:
+            program = args.artifact.resolve()
+            settings = load_artifact_run_settings(program)
+        else:
+            project = load_clp_project(args.clp) if args.clp is not None else load_project(args.project)
+            program, settings = project.build.output, project.run
+        with working_directory(settings.working_directory):
+            return run_program(program, args.text_mode or settings.text_mode, args.window,
+                               text_panel=args.text_panel, arguments=settings.arguments)
+    except (CompileError, OSError, ValueError) as error:
         print(f"plypper run: {error}", file=sys.stderr)
         return 1
 
@@ -125,15 +131,20 @@ def main():
     compiler.add_argument("-I", "--include", action="append", default=[], type=Path)
     compiler.add_argument("-w", "--warnings", action="store_true")
     compiler.add_argument("sources", metavar="PRG", type=Path, nargs="*")
-    compiler.add_argument("--project", type=Path, nargs="?", const=Path(PROJECT_FILENAME),
-                          help=f"load build settings from a project file (default: {PROJECT_FILENAME})")
+    compiler_target = compiler.add_mutually_exclusive_group()
+    compiler_target.add_argument("--project", type=Path, nargs="?", const=Path(PROJECT_FILENAME),
+                                 help=f"load build settings from a project file (default: {PROJECT_FILENAME})")
+    compiler_target.add_argument("--clp", type=Path, help="compile and link sources in a Clipper compilation list")
     compiler.add_argument("--diagnostics-format", choices=("text", "json"), default="text",
                           help="write Clipper text or a UTF-8 JSON array to stderr")
     compiler.set_defaults(handler=compile_command)
     runtime = commands.add_parser("run", help="run a compiled plypper program")
-    runtime.add_argument("program", type=Path, nargs="?", help="compiled bytecode file (.ply)")
-    runtime.add_argument("--project", type=Path, nargs="?", const=Path(PROJECT_FILENAME),
-                         help=f"load and run the project's build output (default: {PROJECT_FILENAME})")
+    runtime_target = runtime.add_mutually_exclusive_group(required=True)
+    runtime_target.add_argument("program", type=Path, nargs="?", help="compiled bytecode file (.ply)")
+    runtime_target.add_argument("--project", type=Path, nargs="?", const=Path(PROJECT_FILENAME),
+                                help=f"load and run the project's build output (default: {PROJECT_FILENAME})")
+    runtime_target.add_argument("--clp", type=Path, help="run the compiled output of a Clipper compilation list")
+    runtime_target.add_argument("--artifact", type=Path, help="run an existing .ply with its associated runtime settings")
     display = runtime.add_mutually_exclusive_group()
     display.add_argument("--window", action="store_true", help="open a resizable text window")
     display.add_argument("--text-panel", action="store_true", help="stream the text screen and read keys as JSON lines")
@@ -156,12 +167,11 @@ def main():
     bundle.set_defaults(handler=bundle_command)
     args = parser.parse_args()
     if args.command == "compile":
-        if args.project is None and (not args.sources or args.output is None):
-            compiler.error("specify --project or provide source files and --output")
-        if args.project is not None and args.sources:
-            compiler.error("source files are supplied by --project")
-    elif args.command == "run" and (args.program is None) == (args.project is None):
-        runtime.error("specify a bytecode file or --project")
+        has_target = args.project is not None or args.clp is not None
+        if not has_target and (not args.sources or args.output is None):
+            compiler.error("specify --project, --clp, or provide source files and --output")
+        if has_target and args.sources:
+            compiler.error("source files are supplied by --project or --clp")
     return args.handler(args)
 
 

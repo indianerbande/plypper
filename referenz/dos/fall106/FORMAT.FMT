@@ -1,0 +1,4 @@
+PROCEDURE DrawFormat
+   MEMVAR cFormat
+   cFormat := cFormat + "+format"
+   RETURN

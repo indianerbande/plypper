@@ -9,11 +9,18 @@ import struct
 
 from .cdx import CdxKey, CdxTag, encode_cdx, read_cdx
 from .dbf import FIELD_NAME, Table
+from .dbf_text import export_line, import_record
 from .locking import TableLockedError, TableLocks
 from .memo import FptMemoFile, MemoFile
 from .ntx import Index, KeyExpression, encode_index, read_index
 from .numeric import NUMERIC_TYPES
 from .storage import FilePaths, atomic_write, data_path, journal_path, recover_table
+
+
+EXTENDED_STRUCTURE = (
+    ("FIELD_NAME", "C", 10, 0), ("FIELD_TYPE", "C", 1, 0),
+    ("FIELD_LEN", "N", 3, 0), ("FIELD_DEC", "N", 3, 0),
+)
 
 
 class TransferFileError(OSError):
@@ -45,9 +52,12 @@ class Database:
         self.driver = "DBFNTX"
         self.indexes = []
         self.order = 0
+        self.order_scopes = {}
+        self.order_directions = {}
         self.position = 0
         self.off_order_record = None
         self.default_unique = False
+        self.memo_block = None
         self.bof_hit = False
         self.eof_override = None
         self.found = False
@@ -83,7 +93,7 @@ class Database:
             recover_table(path)
             if (cdx or protect_structural_index) and data_path(path.with_suffix(".CDX"), "").exists():
                 raise ValueError("Cannot recreate a DBF while its structural CDX exists")
-            table = Table.create(path, definitions, cdx=cdx)
+            table = Table.create(path, definitions, cdx=cdx, memo_block=self.memo_block)
             yield table
             table.write()
         finally:
@@ -170,6 +180,8 @@ class Database:
         self.table = None
         self.indexes.clear()
         self.order = 0
+        self.order_scopes.clear()
+        self.order_directions.clear()
         self.position = 0
         self.off_order_record = None
         self.bof_hit = False
@@ -391,18 +403,19 @@ class Database:
         table = self.writable_table()
         memo = None
         if table.memo is not None:
-            memo = FptMemoFile.create(table.path) if self.driver == "DBFCDX" else MemoFile.create(table.path, first_block=2)
+            memo = (FptMemoFile.create(table.path, table.memo.block_size) if self.driver == "DBFCDX"
+                    else MemoFile.create(table.path, first_block=2))
         self.replace_records(table, [], memo)
 
-    def reindex(self):
+    def reindex(self, progress=None, every=1):
         table = self.writable_table()
-        self.replace_records(table, table.records, table.memo)
+        self.replace_records(table, table.records, table.memo, self.index_progress(progress, every))
 
-    def replace_records(self, table, records, memo):
+    def replace_records(self, table, records, memo, progress=None):
         if self.shared:
             raise ValueError("PACK, ZAP and REINDEX require exclusive DBF access")
         replacement = replace(table, header=table.header.copy(), records=records, memo=memo)
-        indexes = [index.rebuild(replacement) for index in self.indexes]
+        indexes = [index.rebuild(replacement, progress) for index in self.indexes]
         replacement.write(self.index_writes(indexes))
         self.table = replacement
         self.indexes = indexes
@@ -421,8 +434,15 @@ class Database:
 
     def visible_positions(self, positions=None):
         if positions is None:
-            positions = range(self.record_count())
+            positions = self.order_positions()
+        index = self.index
+        bounds = self.order_scopes.get(self.order_identity(index), (None, None)) if index is not None else ()
         for position in positions:
+            if bounds:
+                key = index.entries[position][0]
+                low, high = bounds
+                if (low is not None and key[:len(low[1])] < low[1]) or (high is not None and key[:len(high[1])] > high[1]):
+                    continue
             if self.hide_deleted and self.is_deleted(position):
                 continue
             if self.filter is None or self.evaluate_at(position, self.filter):
@@ -441,16 +461,33 @@ class Database:
         self.filter = condition
         self.filter_text = text
 
-    def locate(self, condition=None):
+    def locate(self, condition=None, stop=None, count=None, record=None, rest=False):
         self.locator = condition
-        self.find_record(0)
+        remaining = 1 if record is not None else None if count is None else int(count)
+        if record is not None:
+            self.go_to(record)
+            positions = (self.position,) if not self.eof() and self.off_order_record is None else ()
+        elif rest or stop is not None or count is not None:
+            step = -1 if self.reversed_order() else 1
+            positions = self.order_positions(after=self.position - step) if not self.eof() else ()
+        else:
+            positions = self.order_positions()
+        self.find_record(positions, stop, remaining)
 
     def continue_locate(self):
-        self.find_record(self.position + 1)
+        self.find_record(self.order_positions(after=self.position))
 
-    def find_record(self, start):
+    def find_record(self, positions, stop=None, remaining=None):
         length = self.record_count()
-        for position in self.visible_positions(range(start, length)):
+        for position in self.visible_positions(positions):
+            if stop is not None and not self.evaluate_at(position, stop):
+                self.move_to(position)
+                return
+            if remaining is not None:
+                if remaining <= 0:
+                    self.move_to(position)
+                    return
+                remaining -= 1
             if self.locator is None or self.evaluate_at(position, self.locator):
                 self.move_to(position)
                 self.found = True
@@ -516,7 +553,14 @@ class Database:
 
         return evaluate
 
-    def create_index(self, name, expression, block=None, unique=None, descending=False):
+    def index_progress(self, block, every):
+        if block is None:
+            return None
+        interval = max(1, int(every or 1))
+        evaluate = self.compile_key("", block)
+        return lambda table, record, recno: recno % interval != 0 or evaluate(table, record, recno) is not False
+
+    def create_index(self, name, expression, block=None, unique=None, descending=False, progress=None, every=1):
         table = self.area()
         if self.read_only:
             raise ValueError("Cannot create an index in a read-only work area")
@@ -530,14 +574,14 @@ class Database:
         if path == table.path.resolve() or (table.memo and path == table.memo.path.resolve()):
             raise ValueError("An NTX index cannot replace its DBF table or memo file")
         self.flush()
-        index = Index.from_table(path, table, key, unique, descending)
+        index = Index.from_table(path, table, key, unique, descending, self.index_progress(progress, every))
         index.write()
         self.indexes = [index]
         self.order = 1
         self.go_top()
 
     def create_tag(self, name, expression, block=None, unique=None, descending=False, bag=None,
-                   condition="", condition_block=None):
+                   condition="", condition_block=None, progress=None, every=1):
         if self.driver != "DBFCDX":
             raise ValueError("INDEX ON ... TAG requires DBFCDX")
         table = self.writable_table()
@@ -552,7 +596,9 @@ class Database:
             raise ValueError("A CDX tag file must have the .CDX extension")
         unique = self.default_unique if unique is None else bool(unique)
         predicate = self.compile_key(condition, condition_block) if condition else None
-        tag = CdxTag(path, key, [], unique, descending, name, condition, predicate).rebuild(table)
+        tag = CdxTag(path, key, [], unique, descending, name, condition, predicate).rebuild(
+            table, self.index_progress(progress, every),
+        )
         self.flush()
         attached = [item for item in self.indexes if item.path == path]
         existing = attached or (read_cdx(path, table, self.compile_key) if path.is_file() else [])
@@ -614,8 +660,29 @@ class Database:
             self.order = 1 if self.indexes else 0
             self.go_top()
 
-    def set_order(self, order):
+    def add_indexes(self, *names):
+        if self.driver == "DBFNTX":
+            for name in names:
+                self.set_index(name)
+            return
+        paths = {tag.path for tag in self.indexes}
+        paths -= {self.structural_path(self.area())}
+        existing = list(dict.fromkeys(str(tag.path) for tag in self.indexes if tag.path in paths))
+        new = [str(self.paths.location(name, ".CDX", search=True)) for name in names]
+        active = self.order_identity(self.index) if self.index else None
+        self.set_indexes(*dict.fromkeys(existing + new))
+        if active is not None:
+            self.set_order(next(i for i, index in enumerate(self.indexes, 1) if self.order_identity(index) == active))
+
+    def set_order(self, order, bag=None):
         self.refresh()
+        if bag is not None:
+            path = self.paths.location(bag, ".CDX" if self.driver == "DBFCDX" else ".NTX", search=True)
+            matches = [i for i, index in enumerate(self.indexes, 1) if index.path == path]
+            if isinstance(order, str):
+                order = next((i for i in matches if getattr(self.indexes[i - 1], "name", "") == order.upper()), 0)
+            elif type(order) is int and order:
+                order = matches[order - 1] if 1 <= order <= len(matches) else 0
         if self.driver == "DBFCDX" and isinstance(order, str):
             order = next((number for number, tag in enumerate(self.indexes, 1) if tag.name == order.upper()), 0)
         if type(order) is not int or not 0 <= order <= len(self.indexes):
@@ -623,6 +690,77 @@ class Database:
         recno = self.recno()
         self.order = order
         self.go_to(recno)
+
+    @staticmethod
+    def order_identity(index):
+        return index.path, getattr(index, "name", None)
+
+    def reversed_order(self):
+        index = self.index
+        if index is None:
+            return False
+        return self.order_directions.get(self.order_identity(index), index.descending) != index.descending
+
+    def order_positions(self, *, backwards=False, after=None):
+        length = self.record_count()
+        if after == length and not backwards:
+            return ()
+        if self.reversed_order() != backwards:
+            return range(length - 1 if after is None else after - 1, -1, -1)
+        return range(0 if after is None else after + 1, length)
+
+    def order_scope(self, side, *args):
+        index = self.index
+        if index is None or self.driver != "DBFCDX":
+            return None
+        if side not in (0, 1):
+            raise ValueError("ORDSCOPE requires 0 for top or 1 for bottom")
+        identity = self.order_identity(index)
+        descending = self.order_directions.get(identity, index.descending)
+        slot = 1 - int(side) if descending else int(side)
+        bounds = self.order_scopes.setdefault(identity, [None, None])
+        previous = bounds[slot]
+        if args:
+            value = args[0]
+            bounds[slot] = None if value is None else (value, index.key.encode(value))
+        return previous[0] if previous is not None else None
+
+    def order_descending(self, _tag=None, _bag=None, descending=None):
+        index = self.index
+        if index is None:
+            return False
+        identity = self.order_identity(index)
+        previous = self.order_directions.get(identity, index.descending)
+        if type(descending) is bool:
+            self.order_directions[identity] = descending
+        return previous
+
+    def destroy_order(self, name, bag=None):
+        if self.driver != "DBFCDX":
+            return None
+        if self.shared:
+            raise ValueError("Deleting a CDX tag requires exclusive DBF access")
+        self.writable_table()
+        path = self.paths.location(bag, ".CDX", search=True) if bag else None
+        identity = next((self.order_identity(tag) for tag in self.indexes
+                         if tag.name == name.upper() and (path is None or path == tag.path)), None)
+        if identity is None:
+            return None
+        path, _ = identity
+        record = self.recno()
+        active = self.order_identity(self.index) if self.index else None
+        self.flush()
+        remaining = [tag for tag in self.indexes if self.order_identity(tag) != identity]
+        tags = [tag for tag in remaining if tag.path == path]
+        if tags:
+            atomic_write(path, encode_cdx(tags))
+        else:
+            path.unlink()
+        self.indexes = remaining
+        self.order = next((i for i, tag in enumerate(remaining, 1) if self.order_identity(tag) == active), 0)
+        self.order_scopes.pop(identity, None)
+        self.order_directions.pop(identity, None)
+        self.go_to(record)
 
     def index_order(self):
         return self.order
@@ -642,19 +780,35 @@ class Database:
         order = self.order if order is None else order
         return self.indexes[order - 1].key.text if 1 <= order <= len(self.indexes) else ""
 
-    def seek(self, key, soft):
+    def seek(self, key, soft, last=False):
         self.refresh()
         if self.index is None:
             raise ValueError("SEEK requires an active index")
         layout = self.index.key.layout
         query = self.index.key.encode(key)
         entries = self.index.entries
-        start = self.index.lower_bound(query)
-        position = next(self.visible_positions(range(start, len(entries))), len(entries))
+        if self.reversed_order():
+            positions = (position for position in self.order_positions()
+                         if (entries[position][0][:len(query)] >= query if self.index.descending
+                             else entries[position][0][:len(query)] <= query))
+        else:
+            start = self.index.lower_bound(query)
+            positions = range(start, len(entries))
+        candidates = self.visible_positions(positions)
+        position = next(candidates, len(entries))
+
+        def exact(index):
+            candidate = entries[index][0]
+            return candidate.startswith(query) if layout.kind == "C" else candidate == query
+
+        found = position < len(entries) and exact(position)
+        if last and found and self.driver == "DBFCDX":
+            for candidate in candidates:
+                if not exact(candidate):
+                    break
+                position = candidate
         self.move_to(position)
-        if position < len(entries):
-            candidate = entries[position][0]
-            self.found = candidate.startswith(query) if layout.kind == "C" else candidate == query
+        self.found = found
         if not self.found and not soft:
             self.move_to(len(entries))
         return self.found
@@ -673,11 +827,11 @@ class Database:
 
     def go_top(self):
         self.refresh()
-        self.go_end(range(self.record_count()))
+        self.go_end(self.order_positions())
 
     def go_bottom(self):
         self.refresh()
-        self.go_end(range(self.record_count() - 1, -1, -1))
+        self.go_end(self.order_positions(backwards=True))
 
     def go_end(self, positions):
         count = self.record_count()
@@ -716,14 +870,16 @@ class Database:
             self.move_to(self.position, off_order=self.off_order_record)
             return
         length = self.record_count()
-        step = 1 if count > 0 else -1
-        stop = length if step == 1 else -1
-        positions = range(self.position + step, stop, step) if self.off_order_record is None else ()
+        backwards = count < 0
+        after = self.position
+        if backwards and self.position == length and self.reversed_order():
+            after = -1
+        positions = self.order_positions(backwards=backwards, after=after) if self.off_order_record is None else ()
         for number, position in enumerate(self.visible_positions(positions), 1):
             if number == abs(count):
                 self.move_to(position)
                 return
-        if step > 0:
+        if not backwards:
             self.move_to(length)
         else:
             first = next(self.visible_positions(), length)
@@ -775,6 +931,7 @@ class WorkAreas:
         self.exclusive = True
         self.unique = False
         self.default_driver = "DBFNTX"
+        self.memo_block_size = None
 
     @property
     def current(self):
@@ -787,6 +944,7 @@ class WorkAreas:
             )
             self.areas[self.selected].hide_deleted = self.hide_deleted
             self.areas[self.selected].default_unique = self.unique
+            self.areas[self.selected].memo_block = self.memo_block_size
         return self.areas[self.selected]
 
     def next_free(self):
@@ -824,6 +982,62 @@ class WorkAreas:
             raise ValueError(f"DBF table is already open: {name}")
         self.current.create(path, definitions, driver or self.default_driver)
 
+    def create_from_structure(self, name, source=None, driver=None, new=False, alias=None):
+        driver = self.default_driver if driver is None else Database.check_driver(driver)
+        if source is None:
+            definitions = EXTENDED_STRUCTURE
+        else:
+            with self.transfer_source(source, driver) as area:
+                table = area.area()
+                fields = [table.field(area.field_pos(field))
+                          for field in ("FIELD_NAME", "FIELD_TYPE", "FIELD_LEN", "FIELD_DEC")]
+                definitions = []
+                for record in table.records:
+                    if record[0] == ord("*"):
+                        continue
+                    field, kind, length, decimals = [table.field_value(col, record[col.span]) for col in fields]
+                    definitions.append((field.strip(), kind.strip(), int(length), int(decimals)))
+        self.create(name, definitions, driver)
+        self.use(new, driver, name, alias)
+
+    def sort_to(self, name, fields, where=None, stop=None, count=None, record=None, rest=False):
+        source = self.current
+        path = self.paths.location(name, ".DBF")
+        if self.table_is_open(path):
+            raise TransferFileError(path)
+        records = []
+
+        def record_at_position():
+            row = table.records[source.recno() - 1]
+            key = []
+            for column, flags in columns:
+                value = table.field_value(column, row[column.span])
+                if column.kind == "C":
+                    value = row[column.span] if "C" not in flags else value.upper().encode("cp437", "replace")
+                elif column.kind == "D":
+                    value = value.julian
+                key.append(value)
+            records.append((key, row.copy()))
+
+        with source.consistent_view():
+            table = source.area()
+            columns = [(table.field(position), flags) for field, flags in fields if (position := source.field_pos(field))]
+            if not fields or any(column.kind == "M" for column, _ in columns):
+                raise ValueError("SORT ON requires non-memo field names")
+            definitions = source.structure()
+            source.evaluate_records(record_at_position, where, stop, count, record, rest)
+        for index in reversed(range(len(columns))):
+            records.sort(key=lambda item: item[0][index], reverse="D" in columns[index][1])
+        with source.creating_table(path, definitions, source.driver, protect_structural_index=True) as target:
+            pairs = target.transfer_fields(table)
+            logical_fields = [field for field in target.fields if field.kind == "L"]
+            for _, row in records:
+                record = target.transfer_record(table, row, pairs)
+                record[0] = ord(" ")
+                for field in logical_fields:
+                    record[field.span] = field.encode(field.decode(record[field.span]))
+                target.records.append(record)
+
     def table_is_open(self, path):
         return any(area.table is not None and area.table.path.resolve() == path for area in self.areas.values())
 
@@ -839,6 +1053,80 @@ class WorkAreas:
 
     def copy_structure(self, name, fields):
         self.create(name, self.selected_structure(self.current, fields), self.current.driver)
+
+    def copy_structure_extended(self, name):
+        source = self.current
+        path = self.paths.location(name, ".DBF")
+        if self.table_is_open(path):
+            raise TransferFileError(path)
+        with source.creating_table(path, EXTENDED_STRUCTURE, source.driver, protect_structural_index=True) as target:
+            for definition in source.structure():
+                row = bytearray(b" " * target.record_size)
+                for field, value in zip(target.fields, definition):
+                    row[field.span] = field.encode(value)
+                target.records.append(row)
+
+    def total_to(self, name, key, fields, where, stop, count, record, rest):
+        source = self.current
+        path = self.paths.location(name, ".DBF")
+        if self.table_is_open(path):
+            raise TransferFileError(path)
+        definitions = [definition for definition in source.structure() if definition[1] != "M"]
+        with source.creating_table(path, definitions, source.driver, protect_structural_index=True) as target:
+            table = source.area()
+            pairs = target.transfer_fields(table)
+            sums = [(source_field, target_field) for source_field, target_field in pairs
+                    if source_field.kind == "N" and source_field.name in fields]
+            previous = object()
+
+            def accumulate():
+                nonlocal previous
+                value = key()
+                row = source.area().records[source.recno() - 1]
+                if (type(value) is bool) != (type(previous) is bool) or value != previous:
+                    target.records.append(target.transfer_record(source.area(), row, pairs))
+                else:
+                    result = target.records[-1]
+                    for source_field, target_field in sums:
+                        current = target_field.decode(result[target_field.span])
+                        result[target_field.span] = target_field.encode(current + source_field.decode(row[source_field.span]))
+                previous = value
+
+            source.evaluate_records(accumulate, where, stop, count, record, rest)
+
+    def join_to(self, alias, name, fields, condition):
+        source = self.current
+        other = self.areas[self.area_number(alias)]
+        path = self.paths.location(name, ".DBF")
+        if self.table_is_open(path):
+            raise TransferFileError(path)
+        if source is other:
+            raise ValueError("JOIN requires two work areas")
+        if not fields:
+            primary = {field.name for field in source.area().fields}
+            fields = [(None, field.name) for field in source.area().fields]
+            fields.extend((alias, field.name) for field in other.area().fields if field.name not in primary)
+        columns = []
+        for field_alias, field_name in fields:
+            area = self.field_area(field_alias)
+            field_number = area.field_pos(field_name)
+            if field_alias is None and not field_number:
+                area, field_number = other, other.field_pos(field_name)
+            columns.append((area, area.area().field(field_number)))
+        definitions = [(field.name, field.kind, field.length, field.decimals) for _, field in columns]
+        with source.creating_table(path, definitions, source.driver, protect_structural_index=True) as target:
+            def append_match():
+                if condition is None or condition():
+                    row = bytearray(b" " * target.record_size)
+                    for target_field, (area, source_field) in zip(target.fields, columns):
+                        table = area.area()
+                        value = table.records[area.recno() - 1][source_field.span]
+                        if source_field.kind == "M":
+                            value = target.field_bytes(target_field, table.field_value(source_field, value), row[target_field.span])
+                        row[target_field.span] = value
+                    target.records.append(row)
+
+            source.evaluate_records(lambda: other.evaluate_records(append_match))
 
     def copy_to(self, name, fields, driver, where, stop, count, record, rest):
         source = self.current
@@ -858,6 +1146,52 @@ class WorkAreas:
                 source.evaluate_records(copy_record, where, stop, count, record, rest)
         except (OSError, TableLockedError) as error:
             raise TransferFileError(path) from error
+
+    def copy_to_text(self, name, fields, format_name, quote, where, stop, count, record, rest):
+        source = self.current
+        path = self.paths.location(name, ".TXT")
+        if self.table_is_open(path):
+            raise TransferFileError(path)
+        output = bytearray()
+        with source.consistent_view():
+            table = source.area()
+            definitions = self.selected_structure(source, fields)
+            columns = [table.field(source.field_pos(field)) for field, kind, _, _ in definitions if kind != "M"]
+
+            def copy_record():
+                output.extend(export_line(table, table.records[source.recno() - 1], columns, format_name, quote))
+
+            source.evaluate_records(copy_record, where, stop, count, record, rest)
+        try:
+            atomic_write(path, output + b"\x1a")
+        except OSError as error:
+            raise TransferFileError(path) from error
+
+    @contextmanager
+    def text_transfer_source(self, name, fields, format_name, quote):
+        path = self.paths.location(name, ".TXT", search=True)
+        definitions = [definition for definition in self.selected_structure(self.current, fields) if definition[1] != "M"]
+        try:
+            lines = path.read_bytes().partition(b"\x1a")[0].splitlines()
+        except OSError as error:
+            raise TransferFileError(path) from error
+        table = Table.create(path, definitions)
+        table.records.extend(import_record(table, line, format_name, quote) for line in lines)
+        previous = self.selected
+        self.select_area(0)
+        number = self.selected
+        source = self.current
+        source.table = table
+        source.alias = path.stem.upper()
+        try:
+            source.go_top()
+            yield source
+        finally:
+            self.selected = number
+            try:
+                self.close_area()
+            finally:
+                self.selected = previous
 
     @contextmanager
     def transfer_source(self, name, driver):
@@ -902,6 +1236,13 @@ class WorkAreas:
         for area in self.areas.values():
             area.default_unique = unique
 
+    def set_memo_block(self, size):
+        if type(size) not in NUMERIC_TYPES or not 8 <= int(size) <= 65535:
+            raise ValueError("Invalid FPT memo block size")
+        self.memo_block_size = int(size)
+        for area in self.areas.values():
+            area.memo_block = self.memo_block_size
+
     def use(self, new_area=False, driver=None, name=None, alias=None, shared=None, read_only=False):
         shared = not self.exclusive if shared is None else shared
         if new_area:
@@ -923,6 +1264,14 @@ class WorkAreas:
         self.clear_relations()
         for parent, children in tuple(self.relations.items()):
             self.relations[parent] = [item for item in children if item[0] != self.selected]
+
+    def close_alias(self, alias):
+        previous = self.selected
+        self.selected = self.area_number(alias)
+        try:
+            self.close_area()
+        finally:
+            self.selected = previous
 
     def close_all(self, *, flush=True):
         for area in self.areas.values():
@@ -951,8 +1300,8 @@ class WorkAreas:
         area = self.field_area(alias)
         return area.field_put(area.field_pos(name), value)
 
-    def seek(self, key, soft=None):
-        return self.current.seek(key, self.softseek if soft is None else soft)
+    def seek(self, key, soft=None, last=False):
+        return self.current.seek(key, self.softseek if soft is None else soft, bool(last))
 
     def set_deleted(self, hidden):
         self.hide_deleted = hidden
@@ -1000,6 +1349,9 @@ class WorkAreas:
 DATABASE_FUNCTIONS = {
     "DBFSIZE": Database.tools_dbf_size,
     "DBFDSKSIZE": Database.tools_disk_size,
+    "ORDSCOPE": Database.order_scope,
+    "ORDDESCEND": Database.order_descending,
+    "ORDDESTROY": Database.destroy_order,
     "FIELDNUM": Database.tools_field_number,
     "FIELDTYPE": lambda area, number=None: area.tools_field_info(number, "kind", ""),
     "FIELDSIZE": lambda area, number=None: area.tools_field_info(number, "length", 0),
@@ -1011,6 +1363,7 @@ DATABASE_FUNCTIONS = {
     "FLOCK": Database.lock_table,
     "DBUNLOCK": Database.unlock,
     "FIELDPOS": Database.field_pos,
+    "FIELDNAME": lambda area, number=None: area.tools_field_info(number, "name", ""),
     "DBSTRUCT": Database.structure,
     "DBCREATEINDEX": Database.create_index,
     "_PLYPPER_CREATE_TAG": Database.create_tag,
@@ -1021,6 +1374,7 @@ DATABASE_FUNCTIONS = {
     "INDEXORD": Database.index_order,
     "INDEXKEY": Database.index_key,
     "_PLYPPER_SET_INDEXES": Database.set_indexes,
+    "_PLYPPER_ADD_INDEXES": Database.add_indexes,
     "DBGOTOP": Database.go_top,
     "DBGOBOTTOM": Database.go_bottom,
     "DBGOTO": Database.go_to,
@@ -1039,13 +1393,17 @@ DATABASE_FUNCTIONS = {
     "BOF": Database.bof,
     "RECNO": Database.recno,
     "LASTREC": Database.lastrec,
+    "RECCOUNT": lambda area: area.lastrec() if area.table is not None else 0,
 }
 
 WORK_AREA_FUNCTIONS = {
     "DBCREATE": WorkAreas.create,
+    "__DBCREATE": WorkAreas.create_from_structure,
     "__DBCOPYSTRUCT": WorkAreas.copy_structure,
+    "__DBCOPYSTRUCTEXT": WorkAreas.copy_structure_extended,
     "RDDSETDEFAULT": WorkAreas.set_default_driver,
     "DBCLOSEAREA": WorkAreas.close_area,
+    "_PLYPPER_CLOSE_ALIAS": WorkAreas.close_alias,
     "DBCLOSEALL": WorkAreas.close_all,
     "DBCOMMITALL": WorkAreas.commit_all,
     "DBUNLOCKALL": WorkAreas.unlock_all,

@@ -51,7 +51,7 @@ const clipperLanguage: languages.IMonarchLanguage = {
 export class ClipperLanguageContribution implements FrontendApplicationContribution {
     initialize(): void {
         const id = 'clipper';
-        languages.register({ id, aliases: ['Clipper', 'clipper'], extensions: ['.prg', '.ch'] });
+        languages.register({ id, aliases: ['Clipper', 'clipper'], extensions: ['.prg', '.prc', '.ch'] });
         languages.setMonarchTokensProvider(id, clipperLanguage);
         languages.setLanguageConfiguration(id, {
             comments: { lineComment: '//', blockComment: ['/*', '*/'] },

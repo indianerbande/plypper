@@ -1,0 +1,12 @@
+343K available
+Compiling CHECK.PRG
+CHECK.PRG(23)  Warning C1003  Ambiguous reference: 'CODE'
+CHECK.PRG(24)  Warning C1003  Ambiguous reference: 'CODE'
+CHECK.PRG(25)  Warning C1003  Ambiguous reference: 'CODE'
+CHECK.PRG(26)  Warning C1003  Ambiguous reference: 'CODE'
+CHECK.PRG(26)  Warning C1003  Ambiguous reference: 'QTY'
+CHECK.PRG(29)  Warning C1003  Ambiguous reference: 'CODE'
+CHECK.PRG(29)  Warning C1003  Ambiguous reference: 'QTY'
+CHECK.PRG(29)  Warning C1003  Ambiguous reference: 'INFO'
+8 warnings                
+Code size 619, Symbols 368, Constants 245

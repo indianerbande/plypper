@@ -114,11 +114,12 @@ class Index:
     descending: bool = False
 
     @classmethod
-    def from_table(cls, path, table, key, unique=False, descending=False):
-        entries = [
-            (key.for_record(table, record, recno), recno)
-            for recno, record in enumerate(table.records, 1)
-        ]
+    def from_table(cls, path, table, key, unique=False, descending=False, progress=None):
+        entries = []
+        for recno, record in enumerate(table.records, 1):
+            entries.append((key.for_record(table, record, recno), recno))
+            if progress is not None and not progress(table, record, recno):
+                break
         entries.sort(key=descending_key if descending else None)
         if unique:
             entries = [next(group) for _, group in groupby(entries, key=itemgetter(0))]
@@ -130,8 +131,8 @@ class Index:
     def depends_on(self, field):
         return self.key.field in (None, field)
 
-    def rebuild(self, table):
-        return self.from_table(self.path, table, self.key, self.unique, self.descending)
+    def rebuild(self, table, progress=None):
+        return self.from_table(self.path, table, self.key, self.unique, self.descending, progress)
 
     def lower_bound(self, key, recno=0):
         if self.descending:

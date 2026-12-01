@@ -42,6 +42,20 @@ sequenceDiagram
 
 Das Ausgabefenster zeichnet je Zelle Hintergrund und Zeichen und legt den Cursor darüber. Es verwendet die VGA-Palette und Monospace-Schriften wie Consolas oder DejaVu Sans Mono. Beim Vergrößern bleibt eine Zelle doppelt so hoch wie breit. Blinkende Zeichen werden im Fenster umgeschaltet. **Text resolution** ändert das Raster, wenn das Programm als Nächstes auf Tastatureingabe wartet. Dabei bleiben die Zellen erhalten, die in beide Raster passen. Der Debugger übermittelt den Moduswechsel mit `plypperTextMode`. Der Menüpunkt **Debug → Debug Project** öffnet dasselbe Ausgabefenster. [Canvas-Darstellung](../ide/extension/src/browser/clipper-text-panel.ts)
 
+## Flipper-Grafik
+
+`GRAPHMODE(4)` mit `FSCREEN()` öffnet im IDE-Ausgabefenster eine Grafikfläche
+mit 640 × 480 Pixeln und 16 Palettenfarben. Das Profil umfasst die von Macapi
+verwendeten Aufrufe für Grafik, Palette, Füllmuster, Mauszeiger und Eingabe
+sowie das Zeichnen und Auslesen von Pixeln. `TEXTMODE()` kehrt zum Textraster zurück.
+
+Im Grafikmodus enthält der Bildschirmzustand zusätzlich `graphics` mit
+`width`, `height`, `palette` und `pixels`. Pro Pixel enthält `pixels` einen
+Palettenindex. Die Bytes stehen zeilenweise in Base64. Das IDE-Fenster sendet
+Mausereignisse als `{"pointer":{"x":20,"y":24,"buttons":0}}` mit Koordinaten
+auf der logischen Grafikfläche. Der Debugger verwendet dafür `plypperPointer`.
+Der Grafikmodus ist über die IDE und über `--text-panel` verfügbar.
+
 ## Ausgabe außerhalb der IDE
 
 | Startweg | Darstellung und Eingabe |

@@ -1,0 +1,148 @@
+"""Class construction and message dispatch for the SuperClass header API."""
+
+from dataclasses import dataclass, field
+
+
+@dataclass(frozen=True)
+class SuperMethod:
+    block: object
+    visibility: str
+
+
+@dataclass(eq=False)
+class SuperClass:
+    name: str
+    fields: dict = field(default_factory=dict)
+    methods: dict = field(default_factory=dict)
+    ancestors: set = field(default_factory=set)
+    field_visibility: str = "E"
+    method_visibility: str = "E"
+
+
+class SuperObject:
+    def __init__(self, definition):
+        self.definition = definition
+        self.values = dict.fromkeys(definition.fields)
+
+
+@dataclass(frozen=True)
+class SuperBlock:
+    method: SuperMethod
+
+
+class SuperClasses:
+    def __init__(self, evaluate):
+        self.evaluate = evaluate
+        self.building = []
+        self.definitions = {}
+        self.receivers = []
+
+    @property
+    def current(self):
+        if not self.building:
+            raise ValueError("No SuperClass definition in progress")
+        return self.building[-1]
+
+    def begin(self, name):
+        definition = SuperClass(name.upper())
+        self.building.append(definition)
+        return definition
+
+    def finish(self, name):
+        definition = self.current
+        if definition.name != name.upper():
+            raise ValueError(f"SuperClass definition mismatch: {name}")
+        self.building.pop()
+        self.definitions[definition.name] = definition
+        return definition
+
+    def field_visibility(self, visibility):
+        self.current.field_visibility = visibility.upper()
+
+    def method_visibility(self, visibility):
+        self.current.method_visibility = visibility.upper()
+
+    def add_field(self, name):
+        definition = self.current
+        definition.fields[name.upper()] = definition.field_visibility
+
+    def add_method(self, name, block):
+        definition = self.current
+        definition.methods[name.upper()] = SuperMethod(block, definition.method_visibility)
+
+    def inherit(self, parent):
+        if not isinstance(parent, SuperObject):
+            raise ValueError("CHYINHERIT expects a SuperClass instance")
+        definition = self.current
+        ancestor = parent.definition
+        definition.fields.update(ancestor.fields)
+        definition.methods.update(ancestor.methods)
+        definition.ancestors.update(ancestor.ancestors | {ancestor})
+
+    def rename_field(self, source, destination):
+        fields = self.current.fields
+        fields[destination.upper()] = fields.pop(source.upper())
+
+    def rename_method(self, source, destination):
+        methods = self.current.methods
+        methods[destination.upper()] = methods.pop(source.upper())
+
+    def delete_field(self, name):
+        self.current.fields.pop(name.upper(), None)
+
+    def delete_method(self, name):
+        self.current.methods.pop(name.upper(), None)
+
+    def super_block(self, class_name, message):
+        definition = self.definitions[class_name.upper()]
+        return SuperBlock(definition.methods[message.upper()])
+
+    def inside_method(self, instance):
+        if not self.receivers:
+            return False
+        caller = self.receivers[-1].definition
+        return instance.definition is caller or instance.definition in caller.ancestors
+
+    def call_method(self, instance, method, args):
+        self.receivers.append(instance)
+        try:
+            return self.evaluate(method.block, instance, *args)
+        finally:
+            self.receivers.pop()
+
+    def clone(self, instance):
+        if not isinstance(instance, SuperObject):
+            raise ValueError("OCLONE expects a SuperClass instance")
+        clone = SuperObject(instance.definition)
+        clone.values = instance.values.copy()
+        return clone
+
+    def new_object(self, definition):
+        if not isinstance(definition, SuperClass):
+            raise ValueError("NEWOBJECT expects a SuperClass definition")
+        return SuperObject(definition)
+
+
+SUPERCLASS_FUNCTIONS = {
+    "CHYCLASSDEF": SuperClasses.begin,
+    "CHYCLASSDE": SuperClasses.begin,
+    "NEWCLASSDEF": SuperClasses.finish,
+    "NEWCLASSDE": SuperClasses.finish,
+    "NEWOBJECT": SuperClasses.new_object,
+    "OCLONE": SuperClasses.clone,
+    "CHYVARTYPE": SuperClasses.field_visibility,
+    "CHYMESSTYPE": SuperClasses.method_visibility,
+    "CHYMESSTYP": SuperClasses.method_visibility,
+    "CHYINSTNAME": SuperClasses.add_field,
+    "CHYINSTNAM": SuperClasses.add_field,
+    "CHYMETHOD": SuperClasses.add_method,
+    "CHYINHERIT": SuperClasses.inherit,
+    "CHYRENAMEINST": SuperClasses.rename_field,
+    "CHYRENAMEI": SuperClasses.rename_field,
+    "CHYRENAMEMETH": SuperClasses.rename_method,
+    "CHYRENAMEM": SuperClasses.rename_method,
+    "CHYDELETEINST": SuperClasses.delete_field,
+    "CHYDELETEI": SuperClasses.delete_field,
+    "CHYDELETEMETH": SuperClasses.delete_method,
+    "CHYDELETEM": SuperClasses.delete_method,
+}

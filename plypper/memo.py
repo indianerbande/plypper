@@ -92,9 +92,12 @@ FPT_TEXT = 1
 
 class FptMemoFile(MemoFile):
     @classmethod
-    def create(cls, dbf):
-        data = bytearray(FPT_HEADER)
-        struct.pack_into(">I2xH", data, 0, FPT_HEADER // FPT_BLOCK, FPT_BLOCK)
+    def create(cls, dbf, block_size=None):
+        header_size = FPT_HEADER if block_size is None else FPT_HEADER * 2
+        block_size = FPT_BLOCK if block_size is None else block_size
+        first_block = (header_size + block_size - 1) // block_size
+        data = bytearray(first_block * block_size)
+        struct.pack_into(">I2xH", data, 0, first_block, block_size)
         return cls(data_path(dbf.with_suffix(".FPT"), ".FPT"), data, True)
 
     @classmethod

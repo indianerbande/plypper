@@ -1,0 +1,5 @@
+#ifndef _PLYPPER_LLIBG_CH
+#define _PLYPPER_LLIBG_CH
+#define LLG_VIDEO_TXT 3
+#define LLG_VIDEO_VGA_640_480_16 18
+#endif

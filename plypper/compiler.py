@@ -48,6 +48,7 @@ TRANSFER_CLAUSES = {
     for spelling in (name, name[:4])
 }
 TRANSFER_SCOPES = {"NEXT", "RECORD", "REST", "ALL"}
+RECORD_CLAUSES = TRANSFER_SCOPES | {"FOR", "WHILE"}
 
 
 @dataclass
@@ -59,6 +60,9 @@ class Routine:
     static: bool
     initializer: bool = False
     locations: dict[int, Location] = field(default_factory=dict)
+    lifecycle: str | None = None
+    announcement: str | None = None
+    dependencies: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -120,10 +124,36 @@ class RoutineCompiler:
             self.code.append(["PARAMETERS", parameters])
         else:
             self.executable_statement = True
-            if tokens.accept("PRIVATE"):
+            if tokens.accept("PRIVATE") or tokens.accept("DECLARE"):
                 self.declaration("PRIVATE", tokens)
             elif tokens.accept("PUBLIC"):
                 self.declaration("PUBLIC", tokens)
+            elif keyword == "STORE" and self.command_argument(tokens):
+                tokens.take()
+                self.store_statement(tokens)
+            elif keyword in ("ACCEPT", "INPUT") and self.command_argument(tokens):
+                tokens.take()
+                self.input_statement(tokens, evaluate=keyword == "INPUT")
+            elif keyword in ("DISPLAY", "LIST") and (len(tokens.items) == 1 or self.command_argument(tokens)):
+                tokens.take()
+                self.list_statement(tokens, display=keyword == "DISPLAY")
+            elif keyword in ("SAVE", "RESTORE") and len(tokens.items) > 1 and tokens.items[1].value in ("TO", "FROM"):
+                self.memory_statement(tokens)
+            elif keyword == "CALL" and self.command_argument(tokens):
+                tokens.take()
+                name = tokens.take("name")
+                if tokens.accept("("):
+                    tokens.expect(")")
+                count = self.do_arguments(tokens) if tokens.accept("WITH") else 0
+                self.code.extend((["CALL", name, count], ["POP"]))
+            elif keyword in ("RUN", "!") and self.command_argument(tokens):
+                tokens.take()
+                self.run_statement(tokens)
+            elif keyword in ("REPORT", "LABEL") and len(tokens.items) > 1 and tokens.items[1].value == "FORM":
+                self.print_form_statement(tokens)
+            elif keyword == "TEXT" and tokens.items[-1].kind == "text":
+                tokens.take()
+                self.text_statement(tokens)
             elif tokens.accept("RELEASE"):
                 while True:
                     self.code.append(["RELEASE", tokens.take("name")])
@@ -135,12 +165,30 @@ class RoutineCompiler:
                 self.control_statement(tokens)
             elif tokens.accept("SEEK"):
                 self.expression(tokens, self.code, self.locals)
+                soft = tokens.accept("SOFTSEEK")
+                last = tokens.accept("LAST")
+                if last and not soft:
+                    soft = tokens.accept("SOFTSEEK")
+                if last or soft:
+                    self.code.append(["CONST", True if soft else None])
+                if last:
+                    self.code.append(["CONST", True])
+                self.code.extend((["CALL", "DBSEEK", 3 if last else 2 if soft else 1], ["POP"]))
+            elif keyword == "FIND" and self.command_argument(tokens):
+                tokens.take()
+                self.file_argument(tokens, self.code)
                 self.code.extend((["CALL", "DBSEEK", 1], ["POP"]))
             elif keyword == "SET" and (len(tokens.items) < 2 or tokens.items[1].value != "("):
                 tokens.take()
                 self.set_statement(tokens)
             elif tokens.accept("CLS"):
                 self.code.append(["SCREEN_CLEAR"])
+            elif keyword == "CLEAR" and len(tokens.items) == 2 and tokens.items[1].value in ("GETS", "ALL"):
+                tokens.take()
+                if tokens.take() == "ALL":
+                    self.code.extend((["CALL", "_PLYPPER_CLEAR_ALL", 0], ["POP"]))
+                self.warn_getlist(location, reads=0, cleared=True)
+                self.code.append(["CLEAR_GETS"])
             elif tokens.accept("@"):
                 self.screen_statement(tokens)
             elif keyword == "MENU" and len(tokens.items) > 1 and tokens.items[1].value == "TO":
@@ -153,6 +201,9 @@ class RoutineCompiler:
                 self.code.append(["READ_GETS", save])
             elif tokens.accept("INDEX"):
                 self.index_statement(tokens)
+            elif keyword == "REINDEX" and len(tokens.items) > 1 and tokens.items[1].value in ("EVAL", "EVERY", "NOOPTIMIZE"):
+                tokens.take()
+                self.reindex_statement(tokens)
             elif tokens.accept("USE"):
                 self.use_statement(tokens)
             elif (keyword in ("COPY", "APPE", "APPEN", "APPEND")
@@ -160,7 +211,39 @@ class RoutineCompiler:
                 tokens.take()
                 self.transfer_statement(tokens, importing=keyword != "COPY")
             elif tokens.accept("REPLACE"):
-                self.replace_fields(tokens)
+                everything = tokens.accept("ALL")
+                action = []
+                self.replace_fields(tokens, action)
+                if everything or tokens.peek().kind != "end":
+                    self.scoped_action(tokens, action)
+                else:
+                    self.extend_expression(action)
+            elif keyword == "DELETE" and len(tokens.items) > 1 and tokens.items[1].value == "TAG":
+                tokens.take()
+                tokens.take()
+                self.delete_tags(tokens)
+            elif keyword in ("DELETE", "RECALL") and len(tokens.items) > 1 and tokens.items[1].value in RECORD_CLAUSES:
+                tokens.take()
+                self.scoped_action(tokens, [["CALL", "DBDELETE" if keyword == "DELETE" else "DBRECALL", 0], ["POP"]])
+            elif keyword in ("COUNT", "SUM", "AVERAGE") and self.command_argument(tokens):
+                tokens.take()
+                self.aggregate_statement(tokens, keyword)
+            elif keyword == "LOCATE" and (len(tokens.items) == 1 or tokens.items[1].value in RECORD_CLAUSES):
+                tokens.take()
+                self.emit_record_scope(self.record_scope(tokens, RECORD_CLAUSES))
+                self.code.extend((["CALL", "_PLYPPER_LOCATE", 5], ["POP"]))
+            elif keyword == "SORT" and len(tokens.items) > 1 and tokens.items[1].value in ("ON", "TO"):
+                tokens.take()
+                self.sort_statement(tokens)
+            elif keyword == "TOTAL" and len(tokens.items) > 1 and tokens.items[1].value in ("ON", "TO"):
+                tokens.take()
+                self.total_statement(tokens)
+            elif keyword == "JOIN" and len(tokens.items) > 1 and tokens.items[1].value == "WITH":
+                tokens.take()
+                self.join_statement(tokens)
+            elif keyword == "UPDATE" and len(tokens.items) > 1 and tokens.items[1].value == "FROM":
+                tokens.take()
+                self.update_statement(tokens)
             elif keyword in ("BEGIN", "RECOVER", "END", "ENDSEQUENCE"):
                 self.sequence_statement(tokens)
             elif tokens.accept("BREAK"):
@@ -191,6 +274,10 @@ class RoutineCompiler:
         tokens.finish()
         if len(self.code) > start and keyword not in ("CASE", "ELSEIF", "ELSE", "OTHERWISE", "END", "ENDDO"):
             self.routine.locations.setdefault(start, location)
+
+    @staticmethod
+    def command_argument(tokens):
+        return len(tokens.items) > 1 and tokens.items[1].value not in ("=", ":=")
 
     def sequence_statement(self, tokens):
         keyword = tokens.take()
@@ -233,6 +320,15 @@ class RoutineCompiler:
                     tokens.offset = len(tokens.items)
             self.code.extend((["CALL", "SET", 2], ["POP"]))
             return
+        if setting == "FORMAT":
+            tokens.expect("TO")
+            block = None
+            if tokens.peek().kind != "end":
+                name = tokens.take("name")
+                block = [["CALL", name, 0], ["RETURN"]]
+            self.code.extend((["CLOSURE", [], block] if block else ["CONST", None],
+                              ["CALL", "_PLYPPER_SET_FORMAT", 1], ["POP"]))
+            return
         value = tokens.take("name")
         if setting not in ("SOFTSEEK", "CONFIRM", "ESCAPE", "EXACT", "SCOREBOARD") or value not in ("ON", "OFF"):
             raise CompileError(tokens.location)
@@ -244,6 +340,9 @@ class RoutineCompiler:
             self.code.append(["SET_READ_OPTION", setting, value == "ON"])
 
     def file_argument(self, tokens, code, stop=(), *, single_name=False):
+        if tokens.accept("&"):
+            self.macro_source(tokens, code, self.locals)
+            return
         if tokens.peek().kind == "string" or tokens.peek().value == "(":
             self.expression(tokens, code, self.locals)
             return
@@ -283,14 +382,179 @@ class RoutineCompiler:
                 code.append(["CLOSURE", [], block])
             elif clause in ("NEXT", "RECORD", "VIA"):
                 self.expression(tokens, code, self.locals)
-            elif clause in ("SDF", "DELIMITED"):
-                raise CompileError(tokens.location, "Only DBF transfers are supported", "R2001")
+            elif clause == "DELIMITED" and tokens.accept("WITH"):
+                if tokens.accept("BLANK"):
+                    code.append(["CONST", None])
+                else:
+                    self.file_argument(tokens, code, TRANSFER_CLAUSES, single_name=True)
         if direction not in clauses:
             raise CompileError(tokens.location)
-        self.code.extend((["CONST", importing], *clauses[direction]))
+        formats = {"SDF", "DELIMITED"}.intersection(clauses)
+        if len(formats) > 1 or (formats and "VIA" in clauses):
+            raise CompileError(tokens.location)
+        format_name = next(iter(formats), None)
+        self.code.append(["CONST", importing])
+        self.extend_expression(clauses[direction])
         for clause in ("FIELDS", "FOR", "WHILE", "NEXT", "RECORD", "VIA"):
-            self.code.extend(clauses.get(clause, [["CONST", None]]))
-        self.code.extend((["CONST", "REST" in clauses], ["CALL", "_PLYPPER_DB_TRANSFER", 9], ["POP"]))
+            self.extend_expression(clauses.get(clause, [["CONST", None]]))
+        self.code.append(["CONST", "REST" in clauses])
+        if format_name:
+            self.code.append(["CONST", format_name])
+            self.extend_expression(clauses.get("DELIMITED") or [["CONST", '"']])
+        self.code.extend((["CALL", "_PLYPPER_DB_TRANSFER", 11 if format_name else 9], ["POP"]))
+
+    def sort_statement(self, tokens):
+        scope_names = {"FOR", "WHILE", "NEXT", "RECORD", "REST", "ALL"}
+        filename = []
+        name_first = tokens.accept("TO")
+        if name_first:
+            self.file_argument(tokens, filename, stop={"ON"}, single_name=True)
+        tokens.expect("ON")
+        fields = []
+        while True:
+            name = tokens.take("name")
+            flags = tokens.take("name") if tokens.accept("/") else ""
+            if flags not in ("", "A", "D", "C", "AC", "DC"):
+                raise CompileError(tokens.location)
+            fields.append([name, flags])
+            if not tokens.accept(","):
+                break
+        if not name_first:
+            tokens.expect("TO")
+            self.file_argument(tokens, filename, stop=scope_names, single_name=True)
+        scope = self.record_scope(tokens, scope_names)
+        self.extend_expression(filename)
+        self.code.append(["CONST", fields])
+        self.emit_record_scope(scope)
+        self.code.extend((["CALL", "_PLYPPER_DB_SORT", 7], ["POP"]))
+
+    def delete_tags(self, tokens):
+        while True:
+            self.file_argument(tokens, self.code, stop={"IN", ","}, single_name=True)
+            if tokens.accept("IN"):
+                self.file_argument(tokens, self.code, stop={","}, single_name=True)
+            else:
+                self.code.append(["CONST", None])
+            self.code.extend((["CALL", "ORDDESTROY", 2], ["POP"]))
+            if not tokens.accept(","):
+                return
+
+    def total_statement(self, tokens):
+        scope_names = {"FOR", "WHILE", "NEXT", "RECORD", "REST", "ALL"}
+        filename, key, fields = [], [], []
+        while tokens.peek().value in ("TO", "ON", "FIELDS"):
+            clause = tokens.take()
+            if clause == "TO" and not filename:
+                self.file_argument(tokens, filename, stop=scope_names | {"ON", "FIELDS"}, single_name=True)
+            elif clause == "ON" and not key:
+                self.expression(tokens, key, self.locals)
+            elif clause == "FIELDS" and not fields:
+                fields = [tokens.take("name")]
+                while tokens.accept(","):
+                    fields.append(tokens.take("name"))
+            else:
+                raise CompileError(tokens.location)
+        if not filename or not key:
+            raise CompileError(tokens.location)
+        scope = self.record_scope(tokens, scope_names)
+        self.extend_expression(filename)
+        self.code.extend((["CLOSURE", [], [*key, ["RETURN"]]], ["CONST", fields]))
+        self.emit_record_scope(scope)
+        self.code.extend((["CALL", "_PLYPPER_DBTOTAL", 8], ["POP"]))
+
+    def join_statement(self, tokens):
+        tokens.expect("WITH")
+        self.file_argument(tokens, self.code, stop={"TO"}, single_name=True)
+        tokens.expect("TO")
+        self.file_argument(tokens, self.code, stop={"FIELDS", "FOR"}, single_name=True)
+        fields, condition = [], []
+        while tokens.peek().value in ("FIELDS", "FOR"):
+            if tokens.accept("FIELDS") and not fields:
+                while True:
+                    name = tokens.take("name")
+                    fields.append([name, tokens.take("name")] if tokens.accept("->") else [None, name])
+                    if not tokens.accept(","):
+                        break
+            elif tokens.accept("FOR") and not condition:
+                self.expression(tokens, condition, self.locals)
+            else:
+                raise CompileError(tokens.location)
+        self.code.append(["CONST", fields])
+        self.code.append(["CLOSURE", [], [*condition, ["RETURN"]]] if condition else ["CONST", None])
+        self.code.extend((["CALL", "_PLYPPER_DBJOIN", 4], ["POP"]))
+
+    def update_statement(self, tokens):
+        tokens.expect("FROM")
+        self.file_argument(tokens, self.code, stop={"ON"}, single_name=True)
+        tokens.expect("ON")
+        key = []
+        self.expression(tokens, key, self.locals)
+        random = tokens.accept("RANDOM")
+        tokens.expect("REPLACE")
+        action = []
+        self.replace_fields(tokens, action)
+        if not random:
+            random = tokens.accept("RANDOM")
+        self.code.extend((["CLOSURE", [], [*key, ["RETURN"]]], ["CONST", random],
+                          ["CLOSURE", [], [*action, ["CONST", None], ["RETURN"]]],
+                          ["CALL", "_PLYPPER_DBUPDATE", 4], ["POP"]))
+
+    def record_scope(self, tokens, names, *, until=()):
+        clauses = {}
+        while tokens.peek().kind != "end" and tokens.peek().value not in until:
+            clause = tokens.take("name")
+            if (clause not in names or clause in clauses
+                    or (clause in TRANSFER_SCOPES and TRANSFER_SCOPES.intersection(clauses))):
+                raise CompileError(tokens.location)
+            code = clauses[clause] = []
+            if clause in ("FOR", "WHILE"):
+                block = []
+                self.expression(tokens, block, self.locals)
+                code.append(["CLOSURE", [], [*block, ["RETURN"]]])
+            elif clause in ("NEXT", "RECORD"):
+                self.expression(tokens, code, self.locals)
+        return clauses
+
+    def emit_record_scope(self, scope):
+        for clause in ("FOR", "WHILE", "NEXT", "RECORD"):
+            self.extend_expression(scope.get(clause, [["CONST", None]]))
+        self.code.append(["CONST", "REST" in scope])
+
+    def scoped_action(self, tokens, action):
+        scope = self.record_scope(tokens, RECORD_CLAUSES)
+        self.code.append(["CLOSURE", [], [*action, ["CONST", None], ["RETURN"]]])
+        self.emit_record_scope(scope)
+        self.code.extend((["CALL", "DBEVAL", 6], ["POP"]))
+
+    def aggregate_statement(self, tokens, mode):
+        early_scope = self.record_scope(tokens, RECORD_CLAUSES, until={"TO"}) if mode == "COUNT" else {}
+        expressions = 0
+        if mode != "COUNT":
+            while True:
+                block = []
+                self.expression(tokens, block, self.locals)
+                self.code.append(["CLOSURE", [], [*block, ["RETURN"]]])
+                expressions += 1
+                if not tokens.accept(","):
+                    break
+        self.code.append(["ARRAY", expressions])
+        tokens.expect("TO")
+        variables = 0
+        while True:
+            target = []
+            self.operand(tokens, target, self.locals)
+            self.extend_expression(self.reference_code(target, 0, tokens.location))
+            variables += 1
+            if not tokens.accept(","):
+                break
+        if variables != (expressions or 1):
+            raise CompileError(tokens.location, "Number of output variables does not match the expressions")
+        scope = self.record_scope(tokens, RECORD_CLAUSES)
+        if early_scope.keys() & scope.keys() or (TRANSFER_SCOPES & early_scope.keys() and TRANSFER_SCOPES & scope.keys()):
+            raise CompileError(tokens.location)
+        self.code.extend((["ARRAY", variables], ["CONST", mode]))
+        self.emit_record_scope(early_scope | scope)
+        self.code.extend((["CALL", "_PLYPPER_DB_AGGREGATE", 8], ["POP"]))
 
     def use_statement(self, tokens):
         if tokens.peek().kind == "end":
@@ -330,24 +594,26 @@ class RoutineCompiler:
         if indexes:
             self.code.extend((*indexes, ["CALL", "_PLYPPER_SET_INDEXES", count], ["POP"]))
 
-    def replace_fields(self, tokens):
+    def replace_fields(self, tokens, code=None):
+        if code is None:
+            code = self.code
         while True:
             dynamic = tokens.accept("&")
             if dynamic:
-                self.macro_source(tokens, self.code, self.locals)
-                self.code.append(["CALL", "FIELDPOS", 1])
+                self.macro_source(tokens, code, self.locals)
+                code.append(["CALL", "FIELDPOS", 1])
             else:
                 name = tokens.take("name")
                 alias = None
                 if tokens.accept("->"):
                     alias, name = name, tokens.take("name")
             tokens.expect("WITH")
-            self.expression(tokens, self.code, self.locals)
+            self.expression(tokens, code, self.locals)
             if dynamic:
-                self.code.append(["CALL", "FIELDPUT", 2])
+                code.append(["CALL", "FIELDPUT", 2])
             else:
-                self.code.extend((["REF_FIELD", alias, name], ["ASSIGN_REFERENCE"]))
-            self.code.append(["POP"])
+                code.extend((["REF_FIELD", alias, name], ["ASSIGN_REFERENCE"]))
+            code.append(["POP"])
             if not tokens.accept(","):
                 return
 
@@ -355,14 +621,27 @@ class RoutineCompiler:
         start = tokens.offset
         block = []
         self.expression(tokens, block, self.locals)
-        items = tokens.items[start:tokens.offset]
-        expression = spell(items[0])
-        for left, right in zip(items, items[1:]):
-            if right.column != left.column + len(spell(left)):
-                expression += " "
-            expression += spell(right)
+        expression = self.source_text(tokens.items[start:tokens.offset])
         block.append(["RETURN"])
         return expression, block
+
+    @staticmethod
+    def source_text(items):
+        text = spell(items[0])
+        for left, right in zip(items, items[1:]):
+            if right.column != left.column + len(spell(left)):
+                text += " "
+            text += spell(right)
+        return text
+
+    def run_statement(self, tokens):
+        if tokens.peek().value == "(":
+            self.expression(tokens, self.code, self.locals)
+        else:
+            command = self.source_text(tokens.items[tokens.offset:])
+            tokens.offset = len(tokens.items)
+            self.code.append(["CONST", command])
+        self.code.extend((["CALL", "_PLYPPER_RUN", 1], ["POP"]))
 
     def index_statement(self, tokens):
         tokens.expect("ON")
@@ -370,33 +649,49 @@ class RoutineCompiler:
         cdx = tokens.accept("TAG")
         if not cdx:
             tokens.expect("TO")
-        flags = {"UNIQUE", "ASCENDING", "DESCENDING"}
-        self.file_argument(tokens, self.code, flags | {"TO", "FOR"} if cdx else flags)
-        bag = [["CONST", None]]
-        if cdx and tokens.accept("TO"):
-            bag = []
-            self.file_argument(tokens, bag, flags | {"FOR"})
-        condition = [["CONST", ""], ["CONST", None]]
-        if cdx and tokens.accept("FOR"):
-            expr, predicate = self.index_expression(tokens)
-            condition = [["CONST", expr], ["CLOSURE", [], predicate]]
-        unique = True if tokens.accept("UNIQUE") else None
-        descending = tokens.accept("DESCENDING")
-        if not descending:
-            tokens.accept("ASCENDING")
-        if unique is None and tokens.accept("UNIQUE"):
-            unique = True
+        flags = {"UNIQUE", "ASCENDING", "DESCENDING", "EVAL", "EVERY", "NOOPTIMIZE"}
         if cdx:
-            self.code.extend((["CONST", expression], ["CLOSURE", [], block], ["CONST", unique],
-                              ["CONST", descending], *bag, *condition,
-                              ["CALL", "_PLYPPER_CREATE_TAG", 8], ["POP"]))
-            return
-        self.code.extend((
-            ["CONST", expression], ["CLOSURE", [], block], ["CONST", unique],
-        ))
-        if descending:
-            self.code.append(["CONST", True])
-        self.code.extend((["CALL", "DBCREATEINDEX", 5 if descending else 4], ["POP"]))
+            flags.update(("TO", "FOR"))
+        self.file_argument(tokens, self.code, flags)
+        bag = [["CONST", None]]
+        condition = [["CONST", ""], ["CONST", None]]
+        progress, every = [["CONST", None]], [["CONST", None]]
+        options = set()
+        while tokens.peek().kind != "end":
+            option = tokens.take("name")
+            if option not in flags or option in options:
+                raise CompileError(tokens.location)
+            options.add(option)
+            if option == "TO":
+                bag = []
+                self.file_argument(tokens, bag, flags)
+            elif option == "FOR":
+                expr, predicate = self.index_expression(tokens)
+                condition = [["CONST", expr], ["CLOSURE", [], predicate]]
+            elif option == "EVAL":
+                _, callback = self.index_expression(tokens)
+                progress = [["CLOSURE", [], callback]]
+            elif option == "EVERY":
+                every = []
+                self.expression(tokens, every, self.locals)
+        self.code.extend((["CONST", expression], ["CLOSURE", [], block], ["CONST", True if "UNIQUE" in options else None],
+                          ["CONST", "DESCENDING" in options]))
+        if cdx:
+            self.extend_expression(bag)
+            self.code.extend(condition)
+        self.code.extend(progress)
+        self.extend_expression(every)
+        self.code.extend((["CALL", "_PLYPPER_CREATE_TAG" if cdx else "DBCREATEINDEX", 10 if cdx else 7], ["POP"]))
+
+    def reindex_statement(self, tokens):
+        clauses = self.get_clauses(tokens, ("EVAL", "EVERY"))
+        tokens.accept("NOOPTIMIZE")
+        if "EVAL" in clauses:
+            self.code.append(["CLOSURE", [], [*clauses["EVAL"], ["RETURN"]]])
+        else:
+            self.code.append(["CONST", None])
+        self.extend_expression(clauses.get("EVERY", [["CONST", None]]))
+        self.code.extend((["CALL", "DBREINDEX", 2], ["POP"]))
 
     def screen_statement(self, tokens):
         self.expression(tokens, self.code, self.locals)
@@ -410,13 +705,20 @@ class RoutineCompiler:
             return
         if tokens.accept("PROMPT"):
             self.expression(tokens, self.code, self.locals)
-            self.code.append(["SCREEN_PROMPT"])
+            message = tokens.accept("MESSAGE")
+            if message:
+                block = []
+                self.expression(tokens, block, self.locals)
+                self.code.append(["CLOSURE", [], [*block, ["RETURN"]]])
+            self.code.append(["SCREEN_PROMPT", message])
             return
         if tokens.accept("SAY"):
             self.expression(tokens, self.code, self.locals)
-            colored = tokens.accept("COLOR")
-            if colored:
-                self.expression(tokens, self.code, self.locals)
+            clauses = self.get_clauses(tokens, ("PICTURE", "COLOR"))
+            if "PICTURE" in clauses:
+                self.code.extend((*clauses["PICTURE"], ["CALL", "TRANSFORM", 2]))
+            colored = "COLOR" in clauses
+            self.code.extend(clauses.get("COLOR", ()))
             has_get = tokens.accept("GET")
             self.code.append(["SCREEN_SAY", has_get, colored])
             if not has_get:
@@ -426,13 +728,18 @@ class RoutineCompiler:
 
         self.warn_getlist(tokens.location, reads=4)
         binding_name = self.get_binding(tokens)
-        if tokens.accept("PICTURE"):
-            self.expression(tokens, self.code, self.locals)
-        else:
-            self.code.append(["CONST", None])
-        checks = self.get_clauses(tokens, ("VALID", "WHEN"))
-        self.code.extend(checks)
-        self.code.append(["MAKE_BOUND_GET", binding_name])
+        if tokens.peek().value in ("CHECKBOX", "PUSHBUTTON"):
+            kind = tokens.take()
+            self.gui_get(tokens, kind, binding_name, 2)
+            return
+        clauses = self.get_clauses(tokens, ("PICTURE", "VALID", "WHEN", "COLOR"))
+        for clause in ("PICTURE", "VALID", "WHEN"):
+            self.code.extend(clauses.get(clause, [["CONST", None]]))
+        instruction = ["MAKE_BOUND_GET", binding_name]
+        if "COLOR" in clauses:
+            self.code.extend(clauses["COLOR"])
+            instruction.append(True)
+        self.code.append(instruction)
 
     def get_binding(self, tokens):
         binding_start = len(self.code)
@@ -460,7 +767,7 @@ class RoutineCompiler:
             if kind in ("VALID", "WHEN"):
                 body = [["CLOSURE", [], [*body, ["RETURN"]]]]
             clauses[kind] = body
-        return [instruction for kind in allowed for instruction in clauses.get(kind, [["CONST", None]])]
+        return clauses
 
     def listbox_statement(self, tokens):
         self.expression(tokens, self.code, self.locals)
@@ -469,10 +776,27 @@ class RoutineCompiler:
         tokens.expect("GET")
         self.warn_getlist(tokens.location, reads=3)
         binding_name = self.get_binding(tokens)
+        if tokens.peek().value in ("RADIOGROUP", "TBROWSE"):
+            kind = tokens.take()
+            self.gui_get(tokens, kind, binding_name, 4)
+            return
         tokens.expect("LISTBOX")
         self.expression(tokens, self.code, self.locals)
-        self.code.extend(self.get_clauses(tokens, ("VALID", "WHEN", "CAPTION", "COLOR")))
+        allowed = ("VALID", "WHEN", "CAPTION", "COLOR")
+        clauses = self.get_clauses(tokens, allowed)
+        for clause in allowed:
+            self.code.extend(clauses.get(clause, [["CONST", None]]))
         self.code.append(["MAKE_LISTBOX_GET", binding_name])
+
+    def gui_get(self, tokens, kind, name, coordinates):
+        if coordinates == 4:
+            self.expression(tokens, self.code, self.locals)
+        else:
+            self.code.append(["CONST", None])
+        clauses = self.get_clauses(tokens, ("CAPTION", "COLOR", "WHEN", "VALID", "FOCUS", "STATE", "STYLE", "MESSAGE"))
+        for value in clauses.values():
+            self.extend_expression(value)
+        self.code.append(["MAKE_GUI_GET", kind, name, coordinates, list(clauses)])
 
     def menu_statement(self, tokens):
         name = tokens.peek().value
@@ -508,9 +832,13 @@ class RoutineCompiler:
             if tokens.accept("CASE"):
                 self.controls.append(Control("CASE", tokens.location, len(self.code)))
             else:
-                name = tokens.take("name")
+                dynamic = tokens.accept("&")
+                if dynamic:
+                    self.macro_source(tokens, self.code, self.locals)
+                else:
+                    name = tokens.take("name")
                 count = self.do_arguments(tokens) if tokens.accept("WITH") else 0
-                self.code.extend((["CALL", name, count], ["POP"]))
+                self.code.extend((["CALL_DYNAMIC", count] if dynamic else ["CALL", name, count], ["POP"]))
         elif keyword == "IF":
             control = Control("IF", tokens.location, len(self.code))
             self.controls.append(control)
@@ -701,6 +1029,139 @@ class RoutineCompiler:
             if name not in self.declared_memvars:
                 self.warn(location, "C1004", f"Ambiguous reference, assuming memvar: '{name}'")
             self.code.append(["SET_MEMVAR", name])
+
+    def store_statement(self, tokens):
+        value = []
+        self.expression(tokens, value, self.locals)
+        tokens.expect("TO")
+        targets = []
+        while True:
+            target = []
+            self.operand(tokens, target, self.locals)
+            targets.append(self.reference_code(target, 0, tokens.location))
+            if not tokens.accept(","):
+                break
+        self.extend_expression(value)
+        for target in reversed(targets):
+            self.extend_expression(target)
+            self.code.append(["ASSIGN_REFERENCE"])
+        self.code.append(["POP"])
+
+    def text_statement(self, tokens):
+        text = tokens.items.pop().value
+        printer = False
+        target = [["CONST", None]]
+        if tokens.accept("TO"):
+            printer = tokens.accept("PRINTER")
+            if not printer:
+                tokens.expect("FILE")
+                target = []
+                self.file_argument(tokens, target, single_name=True)
+        self.code.extend((["CONST", text], ["CONST", printer]))
+        self.extend_expression(target)
+        self.code.extend((["CALL", "_PLYPPER_TEXT", 3], ["POP"]))
+
+    def memory_statement(self, tokens):
+        saving = tokens.take() == "SAVE"
+        tokens.expect("TO" if saving else "FROM")
+        self.file_argument(tokens, self.code, stop={"ALL", "ADDITIVE"}, single_name=True)
+        if saving:
+            tokens.accept("ALL")
+            exclude = tokens.accept("EXCEPT")
+            if exclude or tokens.accept("LIKE"):
+                self.file_argument(tokens, self.code, single_name=True)
+            else:
+                self.code.append(["CONST", "*"])
+            hidden = sorted(self.locals | self.module_statics)
+            self.code.extend((["CONST", exclude], ["CONST", hidden], ["CALL", "_PLYPPER_SAVE_MEMORY", 4]))
+        else:
+            self.code.extend((["CONST", tokens.accept("ADDITIVE")], ["CALL", "_PLYPPER_RESTORE_MEMORY", 2]))
+        self.code.append(["POP"])
+
+    def input_statement(self, tokens, *, evaluate):
+        if tokens.peek().value == "TO":
+            self.code.append(["CONST", None])
+        else:
+            self.expression(tokens, self.code, self.locals)
+        tokens.expect("TO")
+        self.code.append(["CALL", "_PLYPPER_ACCEPT", 1])
+        if evaluate:
+            self.code.extend((["DUP"], ["CALL", "EMPTY", 1]))
+            no_input = self.jump("JUMP_TRUE")
+            self.code.append(["MACRO_EVAL"])
+        target = []
+        self.operand(tokens, target, self.locals)
+        self.extend_expression(self.reference_code(target, 0, tokens.location))
+        self.code.append(["ASSIGN_REFERENCE"])
+        if evaluate:
+            self.patch(no_input)
+        self.code.append(["POP"])
+
+    def list_statement(self, tokens, *, display):
+        expressions = 0
+        if tokens.peek().kind != "end" and tokens.peek().value not in RECORD_CLAUSES | {"OFF", "TO"}:
+            while True:
+                block = []
+                self.expression(tokens, block, self.locals)
+                self.code.append(["CLOSURE", [], [*block, ["RETURN"]]])
+                expressions += 1
+                if not tokens.accept(","):
+                    break
+        self.code.append(["ARRAY", expressions])
+        printer, target, off = False, [["CONST", None]], False
+        scope = {}
+        while tokens.peek().kind != "end":
+            if tokens.accept("OFF"):
+                off = True
+            elif tokens.accept("TO"):
+                if tokens.accept("PRINTER"):
+                    printer = True
+                else:
+                    tokens.expect("FILE")
+                    target = []
+                    self.file_argument(tokens, target, RECORD_CLAUSES | {"OFF", "TO"}, single_name=True)
+            else:
+                clauses = self.record_scope(tokens, RECORD_CLAUSES, until={"OFF", "TO"})
+                if scope.keys() & clauses.keys() or (TRANSFER_SCOPES & scope.keys() and TRANSFER_SCOPES & clauses.keys()):
+                    raise CompileError(tokens.location)
+                scope.update(clauses)
+        if display and not scope:
+            scope["NEXT"] = [["CONST", 1]]
+        self.code.extend((["CONST", off], ["CONST", printer]))
+        self.extend_expression(target)
+        self.emit_record_scope(scope)
+        self.code.extend((["CALL", "_PLYPPER_DBLIST", 9], ["POP"]))
+
+    def print_form_statement(self, tokens):
+        kind = tokens.take()
+        tokens.expect("FORM")
+        scope_names = {"FOR", "WHILE", "NEXT", "RECORD", "REST", "ALL"}
+        flags = {"NOCONSOLE", "SAMPLE"} if kind == "LABEL" else {"NOCONSOLE", "NOEJECT", "SUMMARY", "PLAIN"}
+        options = scope_names | flags | {"TO", "HEADING"}
+        self.code.append(["CONST", kind])
+        self.file_argument(tokens, self.code, stop=options, single_name=True)
+        printer, target, heading, active = False, [], [], []
+        while tokens.peek().value not in scope_names and tokens.peek().kind != "end":
+            option = tokens.take("name")
+            if option == "TO":
+                if tokens.accept("PRINTER"):
+                    printer = True
+                else:
+                    tokens.expect("FILE")
+                    self.file_argument(tokens, target, options, single_name=True)
+            elif option == "HEADING" and kind == "REPORT":
+                self.expression(tokens, heading, self.locals)
+            elif option in flags and option not in active:
+                active.append(option)
+            else:
+                raise CompileError(tokens.location)
+        scope = self.record_scope(tokens, scope_names)
+        self.code.append(["CONST", printer])
+        self.extend_expression(target or [["CONST", None]])
+        self.extend_expression(heading or [["CONST", ""]])
+        self.code.append(["CONST", active])
+        self.emit_record_scope(scope)
+        self.code.extend((["CALL", "_PLYPPER_PRINT_FORM", 11], ["POP"]))
 
     def load(self, name, location, code, lexical):
         if name in lexical:
@@ -1055,14 +1516,38 @@ def compile_module(path, include_dirs, diagnostics, warnings):
     module_statics = set()
     preprocessor = Preprocessor(include_dirs)
     classy = None
-    for line in chain(preprocessor.read(STANDARD_HEADER), preprocessor.read(path)):
-        if current is None and line.accept("REQUEST"):
+    announcement = None
+    dependencies = []
+    procedure_files = [path.resolve()]
+
+    def sources():
+        for source in procedure_files:
+            yield from preprocessor.read(source)
+
+    for line in chain(preprocessor.read(STANDARD_HEADER), sources()):
+        if tuple(token.value for token in line.items[:3]) == ("SET", "PROCEDURE", "TO"):
+            line.offset = 3
+            if line.peek().kind != "end":
+                filename = "".join(spell(item) for item in line.items[3:]).strip("\"'")
+                if not Path(filename).suffix:
+                    filename += ".PRG"
+                source = preprocessor.find_include(filename, line.location).resolve()
+                if source not in procedure_files:
+                    procedure_files.append(source)
+            continue
+        if line.peek().value in ("REQUEST", "EXTERNAL") and (current is None or not current.executable_statement):
+            line.take()
             while True:
-                if line.take("name") not in ("DBFNTX", "DBFCDX", "_DBFCDX"):
-                    raise CompileError(line.location, "Unsupported REQUEST symbol", "R2002")
+                dependencies.append(line.take("name"))
                 if not line.accept(","):
                     break
             line.finish()
+            continue
+        if current is None and line.accept("ANNOUNCE"):
+            name = line.take("name")
+            line.finish()
+            if announcement is None:
+                announcement = name
             continue
         if classy is not None and classy.open:
             classy.member(line)
@@ -1091,6 +1576,10 @@ def compile_module(path, include_dirs, diagnostics, warnings):
                 current.code.append(["CALL_SUPER", target, count])
             line.finish()
             continue
+        lifecycle = None
+        if (len(line.items) >= 2 and line.items[0].value in ("INIT", "EXIT")
+                and line.items[1].value == "PROCEDURE"):
+            lifecycle = line.take()
         static = (line.peek().value == "STATIC" and len(line.items) >= 2
                   and line.items[1].value in ("PROCEDURE", "FUNCTION"))
         if static:
@@ -1114,6 +1603,7 @@ def compile_module(path, include_dirs, diagnostics, warnings):
             parameters = line.names(")") if line.accept("(") else []
             line.finish()
             current = RoutineCompiler(kind, name, parameters, module, static, diagnostics, warnings, module_statics)
+            current.routine.lifecycle = lifecycle
         elif current is not None:
             current.statement(line)
         else:
@@ -1126,6 +1616,11 @@ def compile_module(path, include_dirs, diagnostics, warnings):
         classy.finish()
     if initializer is not None:
         routines.insert(0, initializer.finish())
+    if not routines and (announcement or dependencies):
+        routines.append(Routine("@MODULE", [], [["CONST", None], ["RETURN"]], module, True, initializer=True))
+    if routines:
+        routines[0].announcement = announcement
+        routines[0].dependencies = dependencies
     return routines
 
 
@@ -1177,30 +1672,46 @@ def linked_code(code, symbols, known, missing, module_id):
 
 
 def link(routines, builtins, *, debug=False):
-    entry = next((routine for routine in routines if not routine.initializer), None)
+    entry = next((routine for routine in routines if not routine.initializer and routine.lifecycle is None), None)
     if entry is None:
         raise LinkError("No entry procedure or function")
     definitions = {}
     module_symbols = {}
     module_ids = {}
     initializers = []
+    start_procedures = []
+    exit_procedures = []
+    announcements = set()
+    routine_names = []
     for ordinal, routine in enumerate(routines):
         symbols = module_symbols.setdefault(routine.module, {})
         module_ids.setdefault(routine.module, len(module_ids))
-        name = f"@{ordinal}:{routine.name}" if routine.static else routine.name
-        if name in definitions or routine.name in symbols:
-            raise LinkError(f"Duplicate symbol: {routine.name}")
-        symbols[routine.name] = name
+        name = f"@{ordinal}:{routine.name}" if routine.static or routine.lifecycle else routine.name
+        routine_names.append(name)
+        if routine.lifecycle is None:
+            if name in definitions or routine.name in symbols:
+                raise LinkError(f"Duplicate symbol: {routine.name}")
+            symbols[routine.name] = name
+        elif routine.lifecycle == "INIT":
+            start_procedures.append(name)
+        else:
+            exit_procedures.append(name)
+        if routine.announcement is not None:
+            if routine.announcement in announcements:
+                raise LinkError(f"Duplicate module identifier: {routine.announcement}")
+            announcements.add(routine.announcement)
         definitions[name] = {"parameters": routine.parameters}
         if routine.initializer:
             initializers.append(name)
 
     known = definitions.keys() | builtins
+    dependencies = known | announcements | {"DBFNTX", "DBFCDX", "_DBFCDX"}
     version = 1
-    for routine in routines:
+    for routine, name in zip(routines, routine_names):
         symbols = module_symbols[routine.module]
-        missing = set()
-        definition = definitions[symbols[routine.name]]
+        missing = {dependency for dependency in routine.dependencies
+                   if symbols.get(dependency, dependency) not in dependencies}
+        definition = definitions[name]
         definition["code"] = linked_code(routine.code, symbols, known, missing, module_ids[routine.module])
         if debug and routine.locations:
             definition["debug"] = {
@@ -1223,5 +1734,7 @@ def link(routines, builtins, *, debug=False):
         "version": version,
         "entry": module_symbols[entry.module][entry.name],
         "initializers": initializers,
+        "init_procedures": start_procedures[::-1],
+        "exit_procedures": exit_procedures,
         "routines": definitions,
     }

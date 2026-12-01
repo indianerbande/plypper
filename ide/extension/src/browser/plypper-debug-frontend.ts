@@ -48,7 +48,8 @@ export class PlypperDebugFrontend implements FrontendApplicationContribution {
                 try {
                     this.panel.begin(key => session.sendCustomRequest('plypperKey', { key }),
                         mode => session.sendCustomRequest('plypperTextMode', { mode }),
-                        () => this.sessions.terminateSession(session), true);
+                        () => this.sessions.terminateSession(session), true,
+                        pointer => session.sendCustomRequest('plypperPointer', { pointer }));
                     started = true;
                     this.panel.setPaused(paused);
                 } catch (error) {

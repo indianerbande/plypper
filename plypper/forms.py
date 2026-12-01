@@ -7,9 +7,10 @@ from decimal import Decimal
 import re
 
 from .dates import ClipperDate, DATE_PARTS, DateSettings
+from .get_controls import ControlEditor
 from .listbox import ListBox, ListBoxEditor, listbox_colors
 from .numeric import NUMERIC_TYPES, number_text, rounded_number
-from .terminal import KEY_CODES
+from .terminal import KEY_CODES, color_attribute
 
 if TYPE_CHECKING:
     from .runtime import Accessor, Block, Cell
@@ -30,6 +31,8 @@ class Get:
     when: "Block | None" = None
     dates: DateSettings | None = None
     name: str = ""
+    normal_color: int | None = None
+    active_color: int | None = None
 
     def __post_init__(self):
         self.numeric = type(self.cell.value) in NUMERIC_TYPES
@@ -39,11 +42,22 @@ class Get:
         self.decimals = 0
         self.decimal_slot = None
         self.uppercase = self.picture == "@!"
-        if self.numeric and isinstance(self.picture, str) and re.fullmatch(r"9+(?:\.9+)?", self.picture):
-            self.width = len(self.picture)
-            if "." in self.picture:
-                self.mask = tuple(self.picture)
-                self.decimal_slot = self.picture.index(".")
+        self.visible_width = None
+        self.clear_on_type = False
+        picture = self.picture
+        if isinstance(picture, str):
+            if picture.upper().startswith("@K "):
+                self.clear_on_type = True
+                picture = picture[3:]
+            scrolling = re.fullmatch(r"@S([1-9][0-9]*)(?: +(.+))?", picture, re.IGNORECASE)
+            if scrolling and isinstance(self.cell.value, str):
+                self.visible_width = int(scrolling[1])
+                picture = scrolling[2]
+        if self.numeric and isinstance(picture, str) and re.fullmatch(r"9+(?:\.9+)?", picture):
+            self.width = len(picture)
+            if "." in picture:
+                self.mask = tuple(picture)
+                self.decimal_slot = picture.index(".")
                 self.decimals = self.width - self.decimal_slot - 1
                 self.editable = tuple(i for i, char in enumerate(self.mask) if char == "9")
         elif self.logical and self.picture in (None, "Y", "L"):
@@ -58,10 +72,10 @@ class Get:
                               for char, literal in zip(fixed, self.dates.format))
             self.editable = tuple(i for i, marker in enumerate(fixed) if marker is not None)
         elif isinstance(self.cell.value, str):
-            if self.picture in (None, "@!"):
+            if picture in (None, "@!"):
                 self.width = len(self.cell.value)
-            elif self.picture and not self.picture.startswith("@"):
-                self.mask = tuple(self.picture)
+            elif picture and not picture.startswith("@"):
+                self.mask = tuple(picture)
                 self.width = len(self.mask)
                 self.editable = tuple(i for i, char in enumerate(self.mask) if char in "9ANX!#")
             else:
@@ -72,6 +86,7 @@ class Get:
             self.editable = tuple(range(self.width))
         if not self.editable:
             raise ValueError("GET requires at least one editable position")
+        self.visible_width = min(self.width, self.visible_width or self.width)
 
     def display_value(self):
         if self.numeric:
@@ -122,16 +137,19 @@ def upper_char(char):
 
 
 class Editor:
-    def __init__(self, field):
+    def __init__(self, field, *, intensity=True):
         self.field = field
+        self.intensity = intensity
         self.original = field.cell.value
         self.reset()
 
     def reset(self):
         self.buffer = self.field.display_value()
         self.position = 0
+        self.offset = 0
         self.changed = False
         self.clear_on_digit = self.field.numeric
+        self.clear_on_type = self.field.clear_on_type and not self.field.numeric
 
     def start_numeric_edit(self):
         if not self.clear_on_digit:
@@ -145,8 +163,18 @@ class Editor:
 
     def paint(self, screen):
         field = self.field
-        screen.write(field.row, field.col, self.buffer)
-        screen.cursor(field.row, field.col + field.editable[self.position])
+        column = field.editable[self.position]
+        self.offset = max(0, min(self.offset, column), column - field.visible_width + 1)
+        color = field.active_color if self.intensity else field.normal_color
+        screen.write(field.row, field.col, self.buffer[self.offset:self.offset + field.visible_width], color)
+        screen.cursor(field.row, field.col + column - self.offset)
+
+    def close(self, screen):
+        field = self.field
+        if field.normal_color is not None or field.active_color is not None:
+            cursor = screen.row, screen.col
+            screen.write(field.row, field.col, field.display_value()[:field.visible_width], field.normal_color)
+            screen.cursor(*cursor)
 
     def erase(self, position):
         chars = list(self.buffer)
@@ -160,6 +188,7 @@ class Editor:
 
     def edit(self, key, *, insert=False):
         last = len(self.field.editable) - 1
+        clear_on_type, self.clear_on_type = self.clear_on_type, False
         if key == "left":
             self.position = max(0, self.position - 1)
             self.clear_on_digit = False
@@ -177,14 +206,24 @@ class Editor:
             self.erase(self.position)
         elif key == "delete":
             self.erase(self.position)
-        elif key == "." and self.field.decimal_slot is not None:
+        elif key in (".", ",") and self.field.decimal_slot is not None:
             self.start_numeric_edit()
-            self.position = self.field.decimal_slot
+            point = self.field.decimal_slot
+            integer = self.buffer[:point].replace(" ", "")
+            if any(char.isdigit() for char in integer):
+                sign = integer[:1] if integer.startswith(("+", "-")) else ""
+                digits = integer[len(sign):].lstrip("0") or "0"
+                self.buffer = (sign + digits).rjust(point) + self.buffer[point:]
+            self.position = point
         elif len(key) == 1 and key.isprintable():
             position = self.field.editable[self.position]
             key = self.field.input_char(key, position)
             if key is None:
                 return False
+            if clear_on_type:
+                editable = set(self.field.editable)
+                self.buffer = "".join(" " if index in editable else char
+                                      for index, char in enumerate(self.buffer))
             self.start_numeric_edit()
             full = self.position == last
             if insert:
@@ -230,6 +269,7 @@ class Form:
         self.key_binding = key_binding
         self.active_fields = None
         self.active_index = 0
+        self.read_killed = False
         self.dates = dates
         self.gets = []
         self.updated = False
@@ -237,14 +277,32 @@ class Form:
         self.escape = True
         self.insert = False
         self.scoreboard = True
+        self.bell = False
+        self.intensity = True
+        self.delimiters = False
+        self.delimiter_chars = "::"
+        self.message_row = 0
+        self.message_center = False
         self.prompts = []
         self.wrap_menu = False
 
-    def prompt(self, row, col, text):
+    def prompt(self, row, col, text, message=None):
         if not isinstance(text, str):
             raise ValueError("PROMPT requires character text")
         self.terminal.write(row, col, text)
-        self.prompts.append((row, col, text))
+        self.prompts.append((row, col, text, message))
+
+    def show_prompt(self, prompt, color, *, active=False):
+        row, col, title, message = prompt
+        screen = self.terminal
+        if active and 0 < self.message_row < screen.row_count:
+            if message is not None and not isinstance(message, str):
+                message = self.evaluate(message)
+            message = message if isinstance(message, str) else ""
+            message = message[:screen.column_count]
+            message = message.center(screen.column_count) if self.message_center else message.ljust(screen.column_count)
+            screen.write(self.message_row, 0, message)
+        screen.write(row, col, title, color)
 
     def menu(self, initial):
         prompts, self.prompts = self.prompts, []
@@ -254,7 +312,7 @@ class Form:
         count = len(prompts)
         selection = max(1, min(count, initial)) if type(initial) in NUMERIC_TYPES else 1
         position = int(selection) - 1
-        screen.write(*prompts[position], screen.enhanced)
+        self.show_prompt(prompts[position], screen.enhanced, active=True)
         try:
             for _, code in screen.events():
                 binding = self.key_binding(code) if self.key_binding is not None else None
@@ -272,19 +330,19 @@ class Form:
                     following = 0 if code == 1 else count - 1
                 elif 32 <= code <= 255:
                     key = bytes((code,)).decode("cp437").casefold()
-                    for index, (_, _, text) in enumerate(prompts, 1):
+                    for index, (_, _, text, _) in enumerate(prompts, 1):
                         if text.lstrip().casefold().startswith(key):
-                            screen.write(*prompts[position], screen.standard)
-                            screen.write(*prompts[index - 1], screen.enhanced)
+                            self.show_prompt(prompts[position], screen.standard)
+                            self.show_prompt(prompts[index - 1], screen.enhanced, active=True)
                             return index
                     continue
                 else:
                     continue
                 if following != position:
-                    screen.write(*prompts[position], screen.standard)
+                    self.show_prompt(prompts[position], screen.standard)
                     position = following
                     selection = position + 1
-                    screen.write(*prompts[position], screen.enhanced)
+                    self.show_prompt(prompts[position], screen.enhanced, active=True)
             return 0
         finally:
             screen.cursor(screen.row_count - 2, 0)
@@ -332,11 +390,22 @@ class Form:
         finally:
             screen.cursor(*previous_cursor)
 
-    def add(self, fields, row, col, cell, picture, valid, when=None, name=""):
-        field = Get(row, col, cell, picture, valid, when, copy(self.dates), name)
-        if not 0 < field.width <= self.terminal.column_count - col:
+    def add(self, fields, row, col, cell, picture, valid, when=None, name="", color=None):
+        normal = active = None
+        if color is not None:
+            if not isinstance(color, str):
+                raise ValueError("GET COLOR requires character text")
+            colors = color.split(",")
+            normal = color_attribute(colors[0]) if colors[0].strip() else None
+            active = color_attribute(colors[1]) if len(colors) > 1 and colors[1].strip() else normal
+        field_col = col + int(self.delimiters)
+        field = Get(row, field_col, cell, picture, valid, when, copy(self.dates), name, normal, active)
+        if not 0 < field.visible_width <= self.terminal.column_count - field_col:
             raise ValueError("GET field must fit on one screen row")
-        self.terminal.write(row, col, field.display_value())
+        text = field.display_value()[:field.visible_width]
+        if self.delimiters:
+            text = self.delimiter_chars[0] + text + self.delimiter_chars[1]
+        self.terminal.write(row, col, text, field.normal_color)
         fields.append(field)
 
     def add_listbox(self, fields, bounds, cell, items, valid, when, name, caption, color):
@@ -360,17 +429,32 @@ class Form:
         return None
 
     def read(self, fields, *, save=False):
-        previous = self.active_fields, self.active_index
+        previous = self.active_fields, self.active_index, self.read_killed
         self.active_fields, self.active_index = fields, 0
+        self.read_killed = False
         try:
             self.read_fields(fields, save)
         finally:
-            self.active_fields, self.active_index = previous
+            if self.read_killed and not save:
+                fields.clear()
+            self.active_fields, self.active_index, self.read_killed = previous
+
+    def kill_read(self, enabled=None):
+        previous = self.read_killed
+        if type(enabled) is bool:
+            self.read_killed = enabled
+        return previous
+
+    def clear_read(self):
+        self.active_fields = None
+        self.active_index = 0
 
     def read_fields(self, fields, save):
         self.updated = False
         has_listbox = any(isinstance(field, ListBox) for field in fields)
         position = self.eligible_field(fields, 0, 1)
+        if self.active_fields is None or self.read_killed:
+            return
         if position is None:
             if has_listbox:
                 self.terminal.cursor(self.terminal.row_count - 2, 0)
@@ -381,7 +465,11 @@ class Form:
         screen = self.terminal
 
         def open_editor(field):
-            return ListBoxEditor(field, screen) if isinstance(field, ListBox) else Editor(field)
+            if isinstance(field, ListBox):
+                return ListBoxEditor(field, screen)
+            if isinstance(field, Get):
+                return Editor(field, intensity=self.intensity)
+            return ControlEditor(field, screen)
 
         editor = open_editor(fields[position])
         try:
@@ -390,40 +478,59 @@ class Form:
                 binding = self.key_binding(code) if self.key_binding is not None else None
                 if binding is not None:
                     self.evaluate(binding)
+                    if self.active_fields is None or self.read_killed:
+                        return
                     editor.paint(screen)
                     continue
-                listbox = isinstance(editor, ListBoxEditor)
+                listbox = isinstance(editor, (ListBoxEditor, ControlEditor))
                 if key == "esc" and self.escape:
                     if listbox:
                         editor.assign()
                     else:
-                        editor.field.cell.value = editor.original
+                        if editor.changed or editor.field.cell.value != editor.original:
+                            editor.field.cell.value = editor.original
                         editor.reset()
                         editor.paint(screen)
                     break
-                finish = has_listbox and code in FINISH_CONTROL_READ
+                finish = code in FINISH_CONTROL_READ
                 if listbox:
+                    if key == "enter" and isinstance(editor, ControlEditor) and editor.field.kind == "PUSHBUTTON":
+                        editor.activate()
+                        if self.active_fields is None or self.read_killed:
+                            return
                     if not finish and key not in ("tab", "backtab", "enter"):
                         editor.edit(code)
+                        if self.active_fields is None or self.read_killed:
+                            return
                         editor.paint(screen)
                         continue
                     self.updated = editor.assign() or self.updated
-                    if not self.check_valid(editor.field):
+                    valid = self.check_valid(editor.field)
+                    if self.active_fields is None or self.read_killed:
+                        return
+                    if not valid:
                         editor.paint(screen)
                         continue
                 else:
                     if not finish and key not in (*NEXT_FIELD, *PREVIOUS_FIELD, "enter"):
                         full = self.edit(editor, key)
                         editor.paint(screen)
+                        if full and self.bell:
+                            screen.bell()
                         if not full or self.confirm:
                             continue
                         key = "enter"
-                    if not self.validate(editor):
+                    valid = self.validate(editor)
+                    if self.active_fields is None or self.read_killed:
+                        return
+                    if not valid:
                         continue
                 if finish:
                     break
                 step = -1 if key in PREVIOUS_FIELD else 1
                 candidate = self.eligible_field(fields, position + step, step)
+                if self.active_fields is None or self.read_killed:
+                    return
                 if candidate is not None:
                     position = candidate
                 elif key == "enter":
@@ -431,15 +538,13 @@ class Form:
                 elif listbox:
                     continue
                 self.active_index = position + 1
-                if listbox:
-                    editor.close(screen)
+                editor.close(screen)
                 editor = open_editor(fields[position])
                 editor.paint(screen)
             else:
                 raise ValueError("READ ended before Enter or Escape")
         finally:
-            if isinstance(editor, ListBoxEditor):
-                editor.close(screen)
+            editor.close(screen)
             if has_listbox:
                 screen.cursor(screen.row_count - 2, 0)
         if not save:

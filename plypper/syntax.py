@@ -50,7 +50,7 @@ LEXEME = re.compile(
 
 
 def tokenize(text, location, *, asterisk_comment=True):
-    if asterisk_comment and text.lstrip().startswith("*"):
+    if asterisk_comment and (text.lstrip().startswith("*") or re.match(r"^\s*NOTE(?:\s|$)", text, re.IGNORECASE)):
         return []
 
     tokens = []

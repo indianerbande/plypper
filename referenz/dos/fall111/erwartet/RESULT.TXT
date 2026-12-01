@@ -1,0 +1,5 @@
+stats 3 14 92 3.67
+seek 1
+locate 2
+continue 3
+end 4 T

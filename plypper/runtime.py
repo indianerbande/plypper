@@ -1,9 +1,13 @@
 """Stack bytecode execution and the first Clipper runtime functions."""
 
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal, DecimalException
+from fnmatch import fnmatchcase
 import operator
-from pathlib import PureWindowsPath
+from pathlib import Path, PureWindowsPath
+import re
+import subprocess
 from time import monotonic
 
 from .arrays import ARRAY_FUNCTIONS
@@ -14,7 +18,7 @@ from .classy import (ClassDefinition, ClassInstance, SuperReceiver, UnknownMessa
                      class_receiver, variable_storage)
 from .compiler import FORMAT, FORMAT_VERSION, compile_macro, macro_tokens
 from .database import DATABASE_FUNCTIONS, WORK_AREA_FUNCTIONS, TransferFileError, WorkAreas
-from .dbf import FieldTypeError
+from .dbf import FieldTypeError, is_dbf
 from .dbedit import dbedit
 from .dates import ClipperDate, DateSettings, date_name, date_part, today, weekday
 from .file_io import (
@@ -22,18 +26,27 @@ from .file_io import (
     file_exists, file_valid, integer_to_binary, move_file, set_file_attributes, set_file_datetime, true_name,
 )
 from .forms import Form
+from .get_controls import GetControl, RadioButton
+from .flipper import BIOS_MODE, FLIPPER_FUNCTIONS, Flipper, GraphicsScreen
 from .memoedit import memoedit
-from .numeric import FormattedNumber, NUMERIC_TYPES, number_text, parse_number, rounded_number
-from .terminal import Terminal, color_attribute
+from .memfile import decode_mem, encode_mem
+from .numeric import FormattedNumber, NUMERIC_TYPES, number_text, parse_number, picture_number, rounded_number
+from .oop import Decision, Desktop, Message, OopObject, OopSystem, PromptMenu, Window, input_box, yes_no
+from .printer import Printer
+from .print_forms import LabelLayout, ReportLayout
+from .terminal import GraphicsPointer, KEY_CODES, Terminal, color_attribute
 from .tool_drives import physical_disks
 from .tool_math import TRIGONOMETRY, ToolsRandom, Trigonometry
 from .tool_screen import SCREEN_FUNCTIONS, display_box, screen_file
 from .syntax import CompileError
+from .superclass import SUPERCLASS_FUNCTIONS, SuperBlock, SuperClasses, SuperObject
+from .storage import atomic_write
 from .tool_system import (
     SystemTools, change_disk, disk_capacity, disk_name, disk_type, drive_type, floppy_type,
     environment_text, file_handle_limit, get_country, get_environment, logical_disks, net_disk, os_version,
     volume_serial,
 )
+from .tpc import TPC_FUNCTIONS, file_select
 
 
 class RuntimeFault(Exception):
@@ -45,6 +58,10 @@ class OperandFault(RuntimeFault):
 
 
 class SequenceBreak(Exception):
+    pass
+
+
+class ProgramQuit(Exception):
     pass
 
 
@@ -188,7 +205,7 @@ def require_logical(value):
 
 
 def clipper_object(value):
-    if not isinstance(value, (TBrowse, ClipperError)):
+    if not isinstance(value, (TBrowse, TBColumn, ClipperError, OopObject)):
         raise RuntimeFault("Expected a Clipper object with messages")
     return value
 
@@ -204,19 +221,31 @@ TOOLS_PROFILE_DEFAULT = "000001100010100101000"
 
 
 class Runtime:
-    def __init__(self, program, terminal=None, *, debugger=None):
+    def __init__(self, program, terminal=None, *, debugger=None, program_path=None, program_arguments=()):
         if (not isinstance(program, dict) or program.get("format") != FORMAT
                 or program.get("version") not in (1, 2, FORMAT_VERSION)):
             raise RuntimeFault("Unsupported bytecode format or version")
         self.routines = program["routines"]
         self.debugger = debugger
         self.entry = program["entry"]
+        self.program_path = Path(program_path or self.entry)
+        self.program_arguments = program_arguments
+        self.cancel_enabled = True
+        self.printer = Printer(self.program_path)
+        self.printer_output = False
+        self.console_output = True
+        self.alternate_output = False
+        self.alternate_file = None
         self.initializers = program.get("initializers", ())
+        self.init_procedures = program.get("init_procedures", ())
+        self.exit_procedures = program.get("exit_procedures", ())
         self.private = []
+        self.argument_counts = []
         self.public = {}
         self.statics = {}
         self.classes = {}
         self.class_metaclass = ClassDefinition("Class", (), {}, {})
+        self.superclasses = SuperClasses(self.eval)
         self.files = FileHandles()
         self.file_search = FileSearch()
         self.file_copies = FileCopies()
@@ -225,6 +254,8 @@ class Runtime:
         self.errorlevel = 0
         self.error_handler = Block(["ERROR"], [["GET_LOCAL", "ERROR"], ["RAISE_ERROR"]], {})
         self.exact = False
+        self.fixed = False
+        self.optimize = True
         self.decimal_places = 2
         self.suppress_tool_return = False
         self.work_areas = WorkAreas(self.compile_index_expression)
@@ -237,17 +268,33 @@ class Runtime:
         self.tools_count = 0
         self.tools_profile = TOOLS_PROFILE_DEFAULT
         self.terminal = Terminal() if terminal is None else terminal
+        self.event_mask = 128
+        self.mouse_pointer = None
+        self.video_surface = None
+        self.flipper = None
         self.key_bindings = {}
         self.form = Form(self.terminal, self.eval, self.dates, self.key_bindings.get)
+        self.screen_buffer = None
+        self.format_procedure = None
 
     def run(self):
         try:
-            for routine in self.initializers:
-                self.invoke(routine, [])
             try:
-                self.invoke(self.entry, [])
-            except SequenceBreak:
+                for routine in self.initializers:
+                    self.invoke(routine, [])
+                for routine in self.init_procedures:
+                    self.invoke(routine, self.program_arguments)
+                try:
+                    self.invoke(self.entry, self.program_arguments)
+                except SequenceBreak:
+                    pass
+            except ProgramQuit:
                 pass
+            for routine in self.exit_procedures:
+                try:
+                    self.invoke(routine, [])
+                except ProgramQuit:
+                    continue
             self.work_areas.close_all()
             return self.errorlevel
         finally:
@@ -257,12 +304,23 @@ class Runtime:
                 self.files.close_all()
                 self.file_copies.close()
             finally:
-                self.directories.restore()
+                try:
+                    self.printer.close()
+                finally:
+                    try:
+                        self.set_alternate_file("")
+                    finally:
+                        self.directories.restore()
 
     def invoke(self, name, args):
         if name in self.routines:
             routine = self.routines[name]
-            return self.execute(routine["code"], routine["parameters"], args, {})
+            pending = len(self.superclasses.building)
+            try:
+                return self.execute(routine["code"], routine["parameters"], args, {})
+            except BaseException:
+                del self.superclasses.building[pending:]
+                raise
         values = [arg.value if isinstance(arg, Cell) else arg for arg in args]
         if name == "DATATYPE":
             argument = args[0] if args else None
@@ -286,8 +344,21 @@ class Runtime:
             if initialized:
                 cell.value = self.tokens.text
             return initialized
+        if name in SUPERCLASS_FUNCTIONS:
+            return SUPERCLASS_FUNCTIONS[name](self.superclasses, *values)
+        if name == "SUPERBLOCK":
+            block = self.superclasses.super_block(*values[:2])
+            if len(args) > 2 and isinstance(args[2], Cell):
+                args[2].value = block
+            return block
+        if name == "EVAL" and values and isinstance(values[0], SuperBlock):
+            return self.eval(values[0], *args[1:])
         if name in BUILTINS:
             return BUILTINS[name](self, *values)
+        if name in FLIPPER_FUNCTIONS:
+            if self.flipper is None:
+                self.flipper = Flipper(self.terminal)
+            return FLIPPER_FUNCTIONS[name](self.flipper, *values)
         if name in AREA_REQUIRED and self.work_areas.current.table is None:
             self.signal_error(name, 2001, description="Workarea not in use", gencode=35,
                               subsystem="DBCMD", substitute=False, default=True)
@@ -328,6 +399,30 @@ class Runtime:
                 del frame[name]
                 return
         self.public.pop(name, None)
+
+    def clear_memory(self):
+        for frame in self.private:
+            frame.clear()
+        for name in tuple(self.public):
+            if not name.startswith("@static:"):
+                del self.public[name]
+
+    def save_memory(self, name, pattern, exclude, hidden=()):
+        values = {key: cell.value for key, cell in self.public.items() if not key.startswith("@static:")}
+        for frame in self.private:
+            values.update((key, cell.value) for key, cell in frame.items())
+        hidden = set(hidden)
+        selected = {key: value for key, value in values.items()
+                    if key not in hidden and fnmatchcase(key, pattern.upper()) != exclude}
+        atomic_write(self.work_areas.paths.location(name, ".MEM"), encode_mem(selected))
+
+    def restore_memory(self, name, additive):
+        path = self.work_areas.paths.location(name, ".MEM", search=True)
+        values = decode_mem(path.read_bytes())
+        if not additive:
+            self.clear_memory()
+        for key, value in values.items():
+            self.set_memvar(key, value)
 
     def memvar(self, name):
         cell = self.find_memvar(name)
@@ -402,6 +497,14 @@ class Runtime:
             raise RuntimeFault("GETLIST must be an array")
         return cell.value
 
+    def clear_gets(self, locals_):
+        cell = locals_.get("GETLIST") or self.find_memvar("GETLIST")
+        if cell is None:
+            self.form.gets = []
+        else:
+            cell.value = []
+        self.form.clear_read()
+
     def execute(self, code, parameters, args, captured):
         locals_ = captured.copy()
         for index, name in enumerate(parameters):
@@ -410,9 +513,11 @@ class Runtime:
         private = {}
         self.private.append(private)
         frame = self.debugger.enter(code, locals_) if self.debugger else None
+        self.argument_counts.append(len(args))
         try:
             return self.execute_frame(code, locals_, private, args)
         finally:
+            self.argument_counts.pop()
             if self.debugger:
                 self.debugger.leave(frame)
             self.private.pop()
@@ -546,7 +651,7 @@ class Runtime:
                 case "CLOSURE":
                     parameters, body = operands
                     stack.append(Block(parameters, body, locals_.copy()))
-                case "ARRAY" | "CALL" | "CALL_MEMBER" | "CALL_SUPER":
+                case "ARRAY" | "CALL" | "CALL_DYNAMIC" | "CALL_MEMBER" | "CALL_SUPER":
                     count = operands[-1]
                     start = len(stack) - count
                     arguments = stack[start:]
@@ -555,6 +660,11 @@ class Runtime:
                         stack.append(arguments)
                     elif opcode == "CALL":
                         stack.append(self.invoke(operands[0], arguments))
+                    elif opcode == "CALL_DYNAMIC":
+                        name = stack.pop()
+                        if not isinstance(name, str):
+                            raise RuntimeFault("A dynamic procedure name requires a character value")
+                        stack.append(self.invoke(name.strip().upper(), arguments))
                     elif opcode == "CALL_SUPER":
                         self.call_super_method(locals_["SELF"].value, locals_["@CLASS"], operands[0], arguments)
                     else:
@@ -610,24 +720,33 @@ class Runtime:
                         raise RuntimeFault(f"Unknown READ setting: {setting}")
                 case "SCREEN_CLEAR":
                     self.terminal.clear()
+                case "CLEAR_GETS":
+                    self.clear_gets(locals_)
                 case "SCREEN_SAY":
                     attribute = color_attribute(stack.pop()) if len(operands) > 1 and operands[1] else None
                     text = self.display_value(stack.pop())
                     col = int(require_number(stack.pop()))
                     row = int(require_number(stack.pop()))
-                    self.terminal.write(row, col, text, attribute)
+                    if self.printer.device == "PRINTER":
+                        self.printer.put(row, col, text)
+                    else:
+                        self.terminal.write(row, col, text, attribute)
+                        if col + len(text) == self.terminal.column_count and row + 1 < self.terminal.row_count:
+                            self.terminal.cursor(row + 1, 0)
                     if operands[0]:
                         stack.extend((row, col + len(text) + 1))
                 case "SCREEN_PROMPT":
+                    message = stack.pop() if operands and operands[0] else None
                     text = stack.pop()
                     col = int(require_number(stack.pop()))
                     row = int(require_number(stack.pop()))
-                    self.form.prompt(row, col, text)
+                    self.form.prompt(row, col, text, message)
                 case "SCREEN_MENU":
                     target = stack.pop()
                     target.value = self.form.menu(target.value)
                 case "MAKE_GET" | "MAKE_BOUND_GET":
                     bound = opcode == "MAKE_BOUND_GET"
+                    color = stack.pop() if bound and len(operands) > 1 and operands[1] else None
                     when = stack.pop() if bound or (len(operands) > 1 and operands[1]) else None
                     valid = stack.pop()
                     picture = stack.pop()
@@ -635,7 +754,7 @@ class Runtime:
                     col = int(require_number(stack.pop()))
                     row = int(require_number(stack.pop()))
                     name = operands[0] if operands else ""
-                    self.form.add(self.get_list(locals_), row, col, target, picture, valid, when, name)
+                    self.form.add(self.get_list(locals_), row, col, target, picture, valid, when, name, color)
                 case "MAKE_LISTBOX_GET":
                     color, caption, when, valid, items, target = (stack.pop() for _ in range(6))
                     bounds = tuple(int(require_number(value)) for value in stack[-4:])
@@ -644,7 +763,18 @@ class Runtime:
                         self.array_get(items, 1)
                     self.form.add_listbox(self.get_list(locals_), bounds, target, items, valid, when,
                                           operands[0], caption, color)
+                case "MAKE_GUI_GET":
+                    kind, name, count, settings = operands
+                    values = [stack.pop() for _ in settings][::-1]
+                    data, target = stack.pop(), stack.pop()
+                    bounds = tuple(int(require_number(stack.pop())) for _ in range(count))[::-1]
+                    field = GetControl(kind, bounds, target, name, data, dict(zip(settings, values)), self.eval)
+                    if field.browse is None:
+                        field.paint(self.terminal, field.selected(target.value) if field.buttons else target.value)
+                    self.get_list(locals_).append(field)
                 case "READ_GETS":
+                    if self.format_procedure is not None:
+                        self.eval(self.format_procedure)
                     self.form.read(self.get_list(locals_), save=bool(operands and operands[0]))
                 case "JUMP_FALSE" | "JUMP_TRUE":
                     value = stack.pop()
@@ -670,6 +800,28 @@ class Runtime:
     def version(self):
         return "Clipper (R) 5.3 Intl."
 
+    def exe_name(self):
+        return str(self.program_path.resolve().with_suffix(".EXE")).replace("/", "\\")
+
+    def memo_read(self, name=None):
+        if isinstance(name, str) and name:
+            for path in self.work_areas.paths.candidates(name, ""):
+                try:
+                    return path.read_bytes().partition(b"\x1a")[0].decode("cp437")
+                except OSError:
+                    continue
+        return ""
+
+    def set_cancel(self, value=None):
+        previous = self.cancel_enabled
+        if type(value) is bool:
+            self.cancel_enabled = value
+        return previous
+
+    def seconds(self):
+        now = datetime.now()
+        return (now - now.replace(hour=0, minute=0, second=0, microsecond=0)).total_seconds()
+
     def set_errorlevel(self, value=None):
         previous = self.errorlevel
         if value is not None:
@@ -684,6 +836,25 @@ class Runtime:
 
     def break_sequence(self, value=None):
         raise SequenceBreak(value)
+
+    def quit(self):
+        raise ProgramQuit()
+
+    def clear_all(self):
+        self.work_areas.close_all()
+        self.set_alternate_file("")
+        self.alternate_output = False
+        self.format_procedure = None
+        self.clear_memory()
+
+    def set_format(self, procedure):
+        self.format_procedure = procedure
+
+    def input_box(self, *args):
+        if len(args) == 5 and isinstance(args[2], str) and type(args[3]) in NUMERIC_TYPES:
+            title, message, initial, width, picture = args
+            args = initial, picture, width, message, title
+        return input_box(self.terminal, Cell, *args)
 
     def fread(self, handle, buffer, count):
         if not isinstance(buffer, Cell) or not isinstance(buffer.value, str) or not 0 <= count <= len(buffer.value):
@@ -704,10 +875,53 @@ class Runtime:
     def strzero(self, number, width=None, decimals=None):
         return number_text(require_number(number), width, decimals, pad="0")
 
-    def set_option(self, option, value=None):
+    def set_option(self, option, value=None, append=False):
         if type(option) not in NUMERIC_TYPES:
             return None
         option = int(option)
+        if option in (17, 18):
+            name = "console_output" if option == 17 else "alternate_output"
+            previous = getattr(self, name)
+            if isinstance(value, str) and value.upper() in ("ON", "OFF"):
+                value = value.upper() == "ON"
+            if type(value) is bool:
+                setattr(self, name, value)
+            return previous
+        if option == 23:
+            previous = self.printer_output
+            if isinstance(value, str) and value.upper() in ("ON", "OFF"):
+                value = value.upper() == "ON"
+            if type(value) is bool:
+                self.printer_output = value
+            return previous
+        if option == 25:
+            previous = self.printer.margin
+            if type(value) in NUMERIC_TYPES:
+                self.printer.margin = max(0, int(value))
+            return previous
+        if option == 34:
+            previous = self.form.delimiter_chars
+            if isinstance(value, str):
+                self.form.delimiter_chars = value[:2].ljust(2)
+            return previous
+        if option == 36:
+            previous = self.form.message_row
+            if type(value) in NUMERIC_TYPES:
+                self.form.message_row = max(0, int(value))
+            return previous
+        if option == 39:
+            previous = self.event_mask
+            if type(value) in NUMERIC_TYPES:
+                self.event_mask = int(value) & 159
+            return previous
+        if option == 40:
+            return self.video_mode(value)
+        if option == 19:
+            return self.set_alternate_file(value, append)
+        if option == 20:
+            return self.printer.select(value)
+        if option == 24:
+            return self.printer.target(value, append)
         if option == 14:
             return self.terminal.set_typeahead(int(value) if type(value) in NUMERIC_TYPES else None)
         if option in (6, 7):
@@ -726,15 +940,21 @@ class Runtime:
         areas = self.work_areas
         logical = {
             1: (self.exact, lambda flag: setattr(self, "exact", flag)),
+            2: (self.fixed, lambda flag: setattr(self, "fixed", flag)),
             8: (bool(areas.exclusive), areas.set_exclusive),
             9: (areas.softseek, lambda flag: setattr(areas, "softseek", flag)),
             10: (areas.unique, areas.set_unique),
             11: (areas.hide_deleted, areas.set_deleted),
+            26: (self.form.bell, lambda flag: setattr(self.form, "bell", flag)),
             27: (self.form.confirm, lambda flag: setattr(self.form, "confirm", flag)),
             28: (self.form.escape, lambda flag: setattr(self.form, "escape", flag)),
             29: (self.form.insert, lambda flag: setattr(self.form, "insert", flag)),
+            31: (self.form.intensity, lambda flag: setattr(self.form, "intensity", flag)),
             32: (self.form.scoreboard, lambda flag: setattr(self.form, "scoreboard", flag)),
+            33: (self.form.delimiters, lambda flag: setattr(self.form, "delimiters", flag)),
             35: (self.form.wrap_menu, lambda flag: setattr(self.form, "wrap_menu", flag)),
+            37: (self.form.message_center, lambda flag: setattr(self.form, "message_center", flag)),
+            44: (self.optimize, lambda flag: setattr(self, "optimize", flag)),
         }
         if option not in logical:
             return None
@@ -804,8 +1024,9 @@ class Runtime:
         return self.signal_error("ABS", 1089, [value])
 
     def substr(self, value, start, length=None):
+        start = int(require_number(start))
         offset = start - 1 if start > 0 else max(0, len(value) + start)
-        return value[offset:] if length is None else value[offset:offset + max(0, length)]
+        return value[offset:] if length is None else value[offset:offset + max(0, int(require_number(length)))]
 
     def at(self, *args):
         search, target = (args + (None, None))[:2]
@@ -834,7 +1055,20 @@ class Runtime:
         return source[:offset] + source[offset:].replace(search, replacement, -1 if count < 0 else min(count, len(source)))
 
     def savescreen(self, top, left, bottom, right):
-        return self.terminal.save(top, left, bottom, right)
+        return self.terminal.capture_screen(top, left, bottom, right)
+
+    def save_full_screen(self, to_variable=False):
+        screen = self.terminal
+        snapshot = self.savescreen(0, 0, screen.row_count - 1, screen.column_count - 1)
+        if to_variable:
+            return snapshot
+        self.screen_buffer = snapshot
+
+    def restore_full_screen(self, snapshot=None):
+        screen = self.terminal
+        snapshot = self.screen_buffer if snapshot is None else snapshot
+        if snapshot is not None:
+            screen.restore_screen(0, 0, screen.row_count - 1, screen.column_count - 1, snapshot)
 
     def row(self):
         return self.terminal.row
@@ -850,6 +1084,19 @@ class Runtime:
 
     def setmode(self, rows, columns):
         return self.terminal.set_mode(rows, columns)
+
+    def video_mode(self, mode=None):
+        screen = self.terminal
+        previous = BIOS_MODE if screen.graphics is not None else 3
+        if mode == 3:
+            screen.set_graphics(None)
+        elif mode == BIOS_MODE:
+            if self.video_surface is None:
+                self.video_surface = GraphicsScreen(mouse_enabled=True, show_text=True)
+            screen.set_graphics(self.video_surface)
+        elif mode is not None:
+            raise RuntimeFault("SET VIDEOMODE supports text mode 3 and graphics mode 18")
+        return previous
 
     def center(self, text, width=None, fill=" ", both=False):
         if type(width) is not int:
@@ -867,7 +1114,7 @@ class Runtime:
     def valtype(self, value):
         if type(value) in NUMERIC_TYPES:
             return "N"
-        return {str: "C", bool: "L", type(None): "U", list: "A", Block: "B", ClipperDate: "D"}.get(type(value), "O")
+        return {str: "C", bool: "L", type(None): "U", list: "A", Block: "B", SuperBlock: "B", ClipperDate: "D"}.get(type(value), "O")
 
     def type_of_expression(self, expression):
         try:
@@ -886,11 +1133,103 @@ class Runtime:
         return 64
 
     def qout(self, *values):
-        self.terminal.next_line()
+        if self.console_output:
+            self.terminal.next_line()
+        if self.alternate_output and self.alternate_file is not None:
+            self.alternate_file.write(b"\r\n")
+        if self.printer_output:
+            self.printer.console_line()
         self.qqout(*values)
 
     def qqout(self, *values):
-        self.terminal.output(" ".join(self.display_value(value) for value in values))
+        text = " ".join(self.display_value(value) for value in values)
+        self.console_text(text)
+
+    def console_text(self, text, to_printer=False, target=None):
+        if self.console_output:
+            self.terminal.output(text)
+        if self.alternate_output and self.alternate_file is not None:
+            self.alternate_file.write(text.encode("cp437"))
+        if self.printer_output or to_printer:
+            self.printer.console_text(text)
+        if target is not None:
+            path = self.work_areas.paths.location(target, ".TXT")
+            atomic_write(path, text.encode("cp437") + b"\x1a")
+
+    def text_output(self, text, to_printer, target):
+        def substitute(match):
+            cell = self.find_memvar(match[1].upper())
+            return cell.value if cell is not None and isinstance(cell.value, str) else match[0]
+
+        text = re.sub(r"&([A-Za-z_][A-Za-z_0-9]*)\.?", substitute, text)
+        self.console_text(text, to_printer, target)
+
+    def type_file(self, name, to_printer=False, target=None):
+        path = self.work_areas.paths.location(name, ".TXT", search=True)
+        data = path.read_bytes()
+        self.console_text(data.partition(b"\x1a")[0].decode("cp437"), to_printer)
+        if target is not None:
+            atomic_write(self.work_areas.paths.location(target, ".TXT"), data)
+
+    def list_directory(self, files=None):
+        specification = files or "*.DBF"
+        paths = self.work_areas.paths
+        pattern = str(paths.native(paths.default) / specification) if not any(char in specification for char in "/\\:") else specification
+        for name, size, date, time, _ in self.file_search.directory(pattern):
+            if files is None:
+                path = paths.location(name, ".DBF")
+                with path.open("rb") as stream:
+                    header = stream.read(8)
+                if len(header) != 8 or header[0] not in (0x03, 0x83, 0xF5):
+                    continue
+                size = int.from_bytes(header[4:], "little")
+            self.qout(f"{name:12} {size:10d} {self.dates.render(date)} {time}")
+
+    def run_host_command(self, command):
+        if not isinstance(command, str) or not command.strip():
+            raise RuntimeFault("RUN requires a nonempty character command")
+        process = subprocess.run(command, shell=True, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                 stderr=subprocess.STDOUT, text=True, errors="replace", check=False)
+        if process.stdout:
+            text = process.stdout.encode("cp437", "replace").decode("cp437")
+            self.console_text(text.replace("\n", "\r\n"))
+        return process.returncode
+
+    def accept_line(self, prompt=None):
+        if prompt is not None:
+            self.qout(prompt)
+        line = []
+        screen = self.terminal
+        for key, code in screen.events():
+            if key == "enter":
+                break
+            if key == "backspace" and line:
+                character, row, col = line.pop()
+                if self.console_output:
+                    screen.write(row, col, " ")
+                    screen.cursor(row, col)
+            elif 32 <= code <= 255 and len(line) < 255:
+                character = bytes((code,)).decode("cp437")
+                line.append((character, screen.row, screen.col))
+                if self.console_output:
+                    screen.output(character)
+        return "".join(character for character, _, _ in line)
+
+    def set_alternate_file(self, name=None, append=False):
+        previous = self.alternate_file.name if self.alternate_file is not None else ""
+        if isinstance(name, str):
+            if self.alternate_file is not None:
+                self.alternate_file.write(b"\x1a")
+                self.alternate_file.close()
+                self.alternate_file = None
+            if name.strip():
+                path = self.work_areas.paths.location(name, ".TXT")
+                self.alternate_file = path.open("r+b" if append and path.exists() else "w+b")
+                if append and self.alternate_file.seek(0, 2):
+                    self.alternate_file.seek(-1, 2)
+                    if self.alternate_file.read(1) == b"\x1a":
+                        self.alternate_file.seek(-1, 2)
+        return previous
 
     def display_value(self, value):
         kind = type(value)
@@ -899,12 +1238,32 @@ class Runtime:
         if kind is bool:
             return ".T." if value else ".F."
         if kind in NUMERIC_TYPES:
+            if self.fixed:
+                return number_text(value, places=self.decimal_places)
             return self.str(value)
         if kind is ClipperDate:
             return self.dates.render(value)
         if value is None:
             return "NIL"
         raise RuntimeFault(f"Unsupported output type: {self.valtype(value)}")
+
+    def transform(self, value, picture):
+        if isinstance(picture, str):
+            if isinstance(value, ClipperDate) and set(picture) <= set("9.,/- "):
+                return self.dates.render(value)
+            if type(value) in NUMERIC_TYPES:
+                return picture_number(value, picture)
+            if isinstance(value, str) and picture and set(picture.upper()) <= {"X", "9"}:
+                return value[:len(picture)]
+        raise RuntimeFault(f"Unsupported TRANSFORM picture for type {self.valtype(value)}")
+
+    def copy_file(self, source, target):
+        paths = self.work_areas.paths
+        source = paths.location(source, "", search=True)
+        target = paths.location(target, "")
+        if source == target or (target.exists() and source.samefile(target)):
+            raise RuntimeFault("COPY FILE requires different source and destination files")
+        atomic_write(target, source.read_bytes())
 
     def empty(self, value):
         if isinstance(value, str):
@@ -1017,13 +1376,37 @@ class Runtime:
         prompt = prompt + " " if isinstance(prompt, str) and prompt else ""
         return self.form.read_text(Cell(initial), row, col, say is True, prompt, secret=secret)
 
-    def inkey(self, timeout):
-        if timeout != 0:
-            raise RuntimeFault("This INKEY profile requires a zero timeout")
-        event = next(self.terminal.events(), None)
-        if event is None:
-            raise RuntimeFault("INKEY reached the end of the keyboard input")
-        return event[1]
+    def inkey(self, timeout=None, mask=None):
+        if timeout not in (None, 0):
+            raise RuntimeFault("INKEY supports an omitted timeout or INKEY(0)")
+        mask = self.event_mask if mask is None else int(mask)
+        while True:
+            event = self.terminal.poll_event() if timeout is None else next(self.terminal.events(), None)
+            if event is None:
+                if timeout is None:
+                    return 0
+                raise RuntimeFault("INKEY reached the end of the keyboard input")
+            key, code = event
+            if isinstance(key, GraphicsPointer):
+                previous = self.mouse_pointer or GraphicsPointer(key.x, key.y, 0)
+                self.mouse_pointer = key
+                for button, down, up in ((1, 2, 4), (2, 8, 16)):
+                    if (key.buttons ^ previous.buttons) & button:
+                        changed = down if key.buttons & button else up
+                        if mask & changed:
+                            return 1001 + changed.bit_length() - 1
+                if mask & 1 and (previous.x, previous.y) != (key.x, key.y):
+                    return 1001
+            elif mask & 128:
+                return code
+
+    def set_function_key(self, number, text):
+        if type(number) not in NUMERIC_TYPES or not 1 <= int(number) <= 40 or not isinstance(text, str):
+            raise RuntimeFault("SET FUNCTION requires a number from 1 to 40 and character text")
+        number = int(number)
+        code = KEY_CODES[f"f{number}"] if number <= 10 else 1 - number
+        binding = Block([], [["CONST", text], ["CALL", "_PLYPPER_KEYBOARD", 1], ["RETURN"]], {}) if text else None
+        self.set_key(code, binding)
 
     def wait_for_key(self, prompt="Press any key to continue..."):
         self.qout(prompt)
@@ -1071,7 +1454,8 @@ class Runtime:
         area = self.work_areas.current
         number = self.work_areas.selected
         area.area()
-        return TBrowse(area, self.terminal, lambda block: self.eval_in_area(number, block), top, left, bottom, right)
+        return TBrowse(area, self.terminal, lambda block: self.eval_in_area(number, block),
+                       top, left, bottom, right, self.dates.render)
 
     def dbedit(self, *args):
         area = self.work_areas.current
@@ -1104,8 +1488,8 @@ class Runtime:
     def dbsetfilter(self, block, text=""):
         self.work_areas.current.set_filter(self.area_condition(block), text)
 
-    def locate(self, block=None):
-        self.work_areas.current.locate(self.area_condition(block))
+    def locate(self, block=None, stop=None, count=None, record=None, rest=False):
+        self.work_areas.current.locate(self.area_condition(block), self.area_condition(stop), count, record, rest)
 
     def dbsetrelation(self, child, block, text="", additive=True):
         if block is None:
@@ -1119,7 +1503,181 @@ class Runtime:
             self.area_action(block), self.area_condition(where), self.area_condition(stop), count, record, rest,
         )
 
-    def db_transfer(self, importing, name, fields, where, stop, count, record, driver, rest):
+    def db_sort(self, name, fields, where=None, stop=None, count=None, record=None, rest=False):
+        columns = [(field, "") if isinstance(field, str) else field for field in fields]
+        self.work_areas.sort_to(name, columns, self.area_condition(where), self.area_condition(stop), count, record, rest)
+
+    def db_total(self, name, key, fields, where, stop, count, record, rest):
+        self.work_areas.total_to(name, self.area_action(key), fields, self.area_condition(where),
+                                 self.area_condition(stop), count, record, rest)
+
+    def db_join(self, alias, name, fields, condition):
+        self.work_areas.join_to(alias, name, fields, self.area_condition(condition))
+
+    def db_update(self, alias, key, random, action):
+        areas = self.work_areas
+        source_number = areas.area_number(alias)
+        source, target = areas.areas[source_number], areas.current
+        target.writable_table()
+        if source is target or (target.shared and (target.locks.file_lease is None or target.locks.record_leases)):
+            raise ValueError("UPDATE requires a separate source work area and a locked destination table")
+        target_key = self.area_action(key)
+        update = self.area_action(action)
+        records = {}
+        if not random:
+            def remember_record():
+                value = target_key()
+                records.setdefault((type(value) is bool, value), target.recno())
+
+            target.evaluate_records(remember_record)
+
+        def copy_fields():
+            value = self.eval_in_area(source_number, key)
+            if random:
+                if not target.seek(value, soft=False):
+                    return
+            else:
+                recno = records.get((type(value) is bool, value))
+                if recno is None:
+                    return
+                target.go_to(recno)
+            update()
+
+        source.evaluate_records(copy_fields)
+
+    def db_list(self, expressions, off, to_printer, target, where, stop, count, record, rest):
+        area = self.work_areas.current
+        if not expressions:
+            expressions = [Block([], [["GET_FIELD", None, field.name], ["RETURN"]], {}) for field in area.area().fields]
+        output = [] if target is not None else None
+
+        def display_record():
+            prefix = "" if off else f"{area.recno():7d} "
+            text = "\r\n" + prefix + " " + "".join(self.list_value(expression) + " " for expression in expressions)
+            self.console_text(text, to_printer)
+            if output is not None:
+                output.append(text)
+
+        area.evaluate_records(display_record, self.area_condition(where), self.area_condition(stop), count, record, rest)
+        if output is not None:
+            path = self.work_areas.paths.location(target, ".TXT")
+            atomic_write(path, "".join(output).encode("cp437") + b"\x1a")
+
+    def list_value(self, expression):
+        value = self.eval(expression)
+        opcode, *arguments = expression.code[0]
+        if type(value) in NUMERIC_TYPES and len(expression.code) == 2 and opcode in ("GET_NAME", "GET_FIELD"):
+            alias, name = (None, arguments[0]) if opcode == "GET_NAME" else arguments
+            area = self.work_areas.field_area(alias)
+            if area.table is not None and (number := area.field_pos(name)):
+                field = area.table.field(number)
+                return self.str(value, field.length, field.decimals)
+        return self.display_value(value)
+
+    def print_form(self, kind, name, printer, target, heading, flags, where, stop, count, record, rest):
+        path = self.work_areas.paths.location(name, ".LBL" if kind == "LABEL" else ".FRM", search=True)
+        scope = (self.area_condition(where), self.area_condition(stop), count, record, rest)
+        if kind == "LABEL":
+            layout = LabelLayout.load(path.read_bytes())
+            content = self.label_lines(layout, scope, "SAMPLE" in flags)
+            text = "".join(line + "\r\n" for line in content)
+        else:
+            layout = ReportLayout.load(path.read_bytes())
+            content = self.report_lines(layout, scope, heading, flags, printer)
+            text = "\r\n" + "".join(line + "\r\n" for line in content)
+        previous = self.console_output
+        try:
+            if "NOCONSOLE" in flags:
+                self.console_output = False
+            self.console_text(text, printer, target)
+        finally:
+            self.console_output = previous
+
+    def label_lines(self, layout, scope, sample):
+        expressions = [Block([], compile_macro(expression), {}) for expression in layout.expressions if expression]
+        lines, labels = [], []
+        if sample:
+            examples = [["*" * layout.width] * layout.height] * layout.across
+            while True:
+                lines.extend(layout.band(examples, full=True))
+                self.terminal.output("Do you want more samples? (Y/N)")
+                if self.inkey(0) in (ord("N"), ord("n"), 27):
+                    break
+
+        def append_label():
+            label = []
+            for expression in expressions:
+                value = self.display_value(self.eval(expression)).rstrip()
+                if value:
+                    label.append(value[:layout.width])
+            labels.append(label + [""] * (layout.height - len(label)))
+            if len(labels) == layout.across:
+                lines.extend(layout.band(labels, full=True))
+                labels.clear()
+
+        self.work_areas.current.evaluate_records(append_label, *scope)
+        if labels:
+            lines.extend(layout.band(labels, full=False))
+        return lines
+
+    def report_lines(self, layout, scope, heading, flags, printer):
+        expressions = [Block([], compile_macro(column.expression), {}) for column in layout.columns]
+        groups = [Block([], compile_macro(expression), {}) for expression, _ in layout.groups]
+        plain, summary = bool(layout.options & 4) or "PLAIN" in flags, layout.summary or "SUMMARY" in flags
+        date = self.dates.render(today())
+        page = 1
+        lines = layout.header(page, date, heading, plain)
+        page_start = 0
+        group_values = None
+        totals = [0 if column.total else "" for column in layout.columns]
+        subtotals = [totals.copy() for _ in groups]
+
+        def emit(row):
+            nonlocal page, page_start
+            if len(lines) - page_start >= layout.page_lines and not plain:
+                page += 1
+                page_start = len(lines)
+                lines.extend(layout.header(page, date, heading, plain))
+            lines.append(row)
+
+        def record_row():
+            nonlocal group_values
+            current_groups = [self.eval(block) for block in groups]
+            if current_groups != group_values:
+                first = 0 if group_values is None else next(i for i, (new, old) in enumerate(zip(current_groups, group_values)) if new != old)
+                for i in reversed(range(first, len(groups))):
+                    if group_values is not None and any(column.total for column in layout.columns):
+                        emit(" " * layout.left + "** Subtotal **")
+                        for row in layout.row(subtotals[i], self.display_value):
+                            emit(row)
+                    subtotals[i] = [0 if column.total else "" for column in layout.columns]
+                for i in range(first, len(groups)):
+                    emit(" " * layout.left + layout.groups[i][1] + " " + self.display_value(current_groups[i]).strip())
+                group_values = current_groups
+            values = [self.eval(block) for block in expressions]
+            for index, (column, value) in enumerate(zip(layout.columns, values)):
+                if column.total and type(value) in NUMERIC_TYPES:
+                    totals[index] += value
+                    for subtotal in subtotals:
+                        subtotal[index] += value
+            if not summary:
+                for row in layout.row(values, self.display_value):
+                    emit(row)
+
+        self.work_areas.current.evaluate_records(record_row, *scope)
+        if any(column.total for column in layout.columns):
+            for subtotal in reversed(subtotals):
+                emit(" " * layout.left + "** Subtotal **")
+                for row in layout.row(subtotal, self.display_value):
+                    emit(row)
+            emit(" " * layout.left + "*** Total ***")
+            for row in layout.row(totals, self.display_value):
+                emit(row)
+        if printer and "NOEJECT" not in flags and layout.options & 2:
+            lines.append("\x0c")
+        return lines
+
+    def db_transfer(self, importing, name, fields, where, stop, count, record, driver, rest, format_name=None, quote='"'):
         area = self.work_areas.current
         if area.table is None:
             operation = "APPEND FROM" if importing else "COPY TO"
@@ -1129,7 +1687,10 @@ class Runtime:
         while True:
             try:
                 if importing:
-                    self.db_append_from(area, name, fields, where, stop, count, record, driver, rest)
+                    self.db_append_from(area, name, fields, where, stop, count, record, driver, rest, format_name, quote)
+                elif format_name:
+                    self.work_areas.copy_to_text(name, fields, format_name, quote, self.area_condition(where),
+                                                 self.area_condition(stop), count, record, rest)
                 else:
                     self.work_areas.copy_to(name, fields, driver, self.area_condition(where),
                                             self.area_condition(stop), count, record, rest)
@@ -1138,13 +1699,19 @@ class Runtime:
                 return self.signal_error("", 1020, description="Data type error", gencode=33,
                                          subsystem=area.driver, substitute=False)
             except TransferFileError as error:
-                if not self.db_file_error(name, error.path, ".DBF", 1001 if importing else 1004,
+                extension = ".TXT" if format_name else ".DBF"
+                if not self.db_file_error(name, error.path, extension, 1001 if importing else 1004,
                                           create=not importing):
                     return None
 
-    def db_append_from(self, area, name, fields, where, stop, count, record, driver, rest):
+    def db_append_from(self, area, name, fields, where, stop, count, record, driver, rest, format_name, quote):
         target = area.writable_table()
-        with self.work_areas.transfer_source(name, driver) as source:
+        if format_name:
+            source_area = self.work_areas.text_transfer_source(name, fields, format_name, quote)
+            count, record, rest = None, None, False
+        else:
+            source_area = self.work_areas.transfer_source(name, driver)
+        with source_area as source:
             pairs = target.transfer_fields(source.area(), fields)
             # A shared source can be the destination. Do not re-read rows we append.
             limit = source.lastrec()
@@ -1176,10 +1743,45 @@ class Runtime:
             return Decimal(total) / Decimal(count)
         return total
 
-    def tbcolumn_new(self, heading, block):
+    def scoped_aggregate(self, expressions, targets, mode, where, stop, count, record, rest):
+        actions = [self.area_action(expression) for expression in expressions]
+        for target in targets:
+            target.value = 0
+        records = 0
+
+        def accumulate():
+            nonlocal records
+            records += 1
+            if mode == "COUNT":
+                targets[0].value += 1
+            else:
+                for target, action in zip(targets, actions):
+                    target.value += require_number(action())
+
+        self.work_areas.current.evaluate_records(accumulate, self.area_condition(where),
+                                                 self.area_condition(stop), count, record, rest)
+        if mode == "AVERAGE" and records:
+            for target in targets:
+                target.value = Decimal(target.value) / Decimal(records)
+
+    def tbcolumn_new(self, heading, block, picture=None):
         if not isinstance(heading, str) or not isinstance(block, Block):
             raise RuntimeFault("TBCOLUMNNEW requires a character heading and a codeblock")
+        if picture is not None:
+            raise RuntimeFault("TBCOLUMNNEW PICTURE is outside the supported profile")
         return TBColumn(heading, block)
+
+    def make_oop_system(self):
+        current = self.find_memvar("OSYSTEM")
+        if current is None or current.value is None:
+            self.public["OSYSTEM"] = Cell(OopSystem(self.terminal))
+            self.form.confirm = True
+
+    def oop_wait_for_key(self, *args):
+        Message(self.terminal).configure(*args).show()
+
+    def unsupported_command(self, command):
+        raise RuntimeFault(f"Unsupported Clipper operation: {command}")
 
     def signal_error(self, operation, subcode, args=None, *, description="Argument error", gencode=1,
                      substitute=True, subsystem="BASE", filename="", oscode=0, default=False, retry=False):
@@ -1395,6 +1997,14 @@ class Runtime:
         return instance
 
     def member_reference(self, owner, name, scope):
+        if isinstance(owner, SuperObject):
+            visibility = owner.definition.fields.get(name)
+            inside = self.superclasses.inside_method(owner)
+            if visibility is None:
+                raise RuntimeFault(f"No assignable SuperClass variable: {name}")
+            if visibility != "E" and not inside:
+                return ReadOnlyFieldReference(lambda: self.get_member(owner, name), lambda value: "protected")
+            return Accessor(lambda: owner.values[name], lambda value: owner.values.__setitem__(name, value))
         if isinstance(owner, (ClassDefinition, ClassInstance, SuperReceiver)):
             instance, start = class_receiver(owner)
             try:
@@ -1440,22 +2050,88 @@ class Runtime:
                 return self.class_member(owner, name, args, scope.value if scope is not None else None)
             except UnknownMessage:
                 pass
-        elif isinstance(owner, (TBrowse, ClipperError)):
+        elif isinstance(owner, SuperObject):
+            definition = owner.definition
+            inside = self.superclasses.inside_method(owner)
+            if name in definition.fields:
+                return "protected" if definition.fields[name] == "P" and not inside else owner.values[name]
+            method = definition.methods.get(name)
+            if method is not None and (method.visibility == "E" or inside):
+                return self.superclasses.call_method(owner, method, args or ())
+        elif isinstance(owner, (TBrowse, TBColumn, ClipperError, OopObject)):
             try:
-                return owner.get(name) if args is None else owner.send(name, args)
+                if args is None:
+                    return owner.get(name)
+                if isinstance(owner, OopObject):
+                    args = [arg.value if isinstance(arg, Cell) else arg for arg in args]
+                return owner.send(name, args)
             except KeyError:
                 pass
         return self.signal_error(name[:10], 1004, [owner, *(args or ())],
                                  description="No exported method", gencode=13)
 
     def eval(self, block, *args):
+        if isinstance(block, SuperBlock) and args and isinstance(args[0], SuperObject):
+            return self.superclasses.call_method(args[0], block.method, args[1:])
         if not isinstance(block, Block):
             return self.signal_error("EVAL", 1004, [block, *args], description="No exported method", gencode=13)
         return self.execute(block.code, block.parameters, args, block.locals)
 
 # The linker and VM use the same names.
 BUILTINS = {
+    "_PLYPPER_CLEAR_MEMORY": Runtime.clear_memory,
+    "_PLYPPER_CLEAR_ALL": Runtime.clear_all,
+    "_PLYPPER_SAVE_MEMORY": Runtime.save_memory,
+    "_PLYPPER_RESTORE_MEMORY": Runtime.restore_memory,
+    "_PLYPPER_SET_FORMAT": Runtime.set_format,
+    "_PLYPPER_SAVE_SCREEN": Runtime.save_full_screen,
+    "_PLYPPER_RESTORE_SCREEN": Runtime.restore_full_screen,
+    "_PLYPPER_EJECT": lambda vm: vm.printer.eject(),
+    "_PLYPPER_TEXT": Runtime.text_output,
+    "_PLYPPER_TYPE": Runtime.type_file,
+    "_PLYPPER_ACCEPT": Runtime.accept_line,
+    "_PLYPPER_DIR": Runtime.list_directory,
+    "_PLYPPER_RUN": Runtime.run_host_command,
+    "GMODE": Runtime.video_mode,
+    "READKILL": lambda vm, enabled=None: vm.form.kill_read(enabled),
+    "RADIOBUTTO": lambda vm, row, col, caption, value=None, *_: RadioButton(int(row), int(col), caption, value),
+    "RADIOBUTTON": lambda vm, row, col, caption, value=None, *_: RadioButton(int(row), int(col), caption, value),
+    "_PLYPPER_SET_FUNCTION": Runtime.set_function_key,
+    "_PLYPPER_MEMO_BLOCK": lambda vm, size: vm.work_areas.set_memo_block(size),
+    **TPC_FUNCTIONS,
     "DBEDIT": Runtime.dbedit,
+    "DESKTOP": lambda vm: Desktop(vm.terminal),
+    "PROMPTMENU": lambda vm: PromptMenu(vm.terminal),
+    "MAKESYSTEM": Runtime.make_oop_system,
+    "JANEIN": lambda vm, *args: yes_no(vm.terminal, *args),
+    "EINGABE": Runtime.input_box,
+    "WAITFORKEY": Runtime.oop_wait_for_key,
+    "WINDOW": lambda vm: Window(vm.terminal),
+    "MESSAGE": lambda vm: Message(vm.terminal),
+    "DECISION": lambda vm: Decision(vm.terminal),
+    "FILESELECT": file_select,
+    "_PLYPPER_UNSUPPORTED_COMMAND": Runtime.unsupported_command,
+    "DOSPARAM": lambda vm: " ".join(vm.program_arguments),
+    "EXENAME": Runtime.exe_name,
+    "MEMOREAD": Runtime.memo_read,
+    "SECONDS": Runtime.seconds,
+    "TIME": lambda vm: datetime.now().strftime("%H:%M:%S"),
+    "SETCANCEL": Runtime.set_cancel,
+    "GETSCRMODE": lambda vm: vm.terminal.get_dos_mode(),
+    "SETSCRMODE": lambda vm, mode=None: vm.terminal.set_dos_mode(mode),
+    "SHOWTIME": lambda vm, *args: vm.terminal.show_time(*args),
+    "DEVPOS": lambda vm, row, col: (vm.printer.position(row, col) if vm.printer.device == "PRINTER"
+                                    else vm.terminal.cursor(int(row), int(col))),
+    "SETPRC": lambda vm, row, col: vm.printer.position(row, col),
+    "SCROLL": lambda vm, *args: vm.terminal.scroll_rectangle(*map(int, args)),
+    # The DOS NetWare detection path always reports a local, offline session.
+    "NNETWORK": lambda vm: False,
+    "NNETWHOAMI": lambda vm: "",
+    "NNETSTAID": lambda vm: "",
+    "NNETSTANUM": lambda vm: 0,
+    "DELEXT": lambda vm, name: name.partition(".")[0],
+    "ISDBF": lambda vm, name=None: is_dbf(name),
+    "RESTSCREEN": lambda vm, *args: vm.terminal.restore_screen(*args),
     "MEMOEDIT": lambda vm, *args: memoedit(vm.form, vm.invoke, *args),
     "ACHOICE": lambda vm, *args: achoice(vm.terminal, vm.evaluate_macro, vm.invoke, *args),
     **ARRAY_FUNCTIONS,
@@ -1470,6 +2146,7 @@ BUILTINS = {
     "FIELDGET": Runtime.get_db_field,
     "FIELDPUT": Runtime.put_db_field,
     "BREAK": Runtime.break_sequence,
+    "_PLYPPER_QUIT": Runtime.quit,
     "FCREATE": lambda vm, *args: vm.files.create(*args),
     "FOPEN": lambda vm, *args: vm.files.open(*args),
     "FWRITE": lambda vm, *args: vm.files.write(*args),
@@ -1479,6 +2156,7 @@ BUILTINS = {
     "FERASE": lambda vm, name: vm.files.erase(name),
     "FRENAME": lambda vm, *args: vm.files.rename(*args),
     "FERROR": lambda vm: vm.files.error,
+    "_PLYPPER_COPY_FILE": Runtime.copy_file,
     "FILE": lambda vm, name: (isinstance(name, str) and bool(name)
                               and any(file_exists(path) for path in vm.work_areas.paths.candidates(name, ""))),
     "SET": Runtime.set_option,
@@ -1557,12 +2235,21 @@ BUILTINS = {
     "DBSETRELATION": Runtime.dbsetrelation,
     "DBEVAL": Runtime.db_eval,
     "_PLYPPER_DB_TRANSFER": Runtime.db_transfer,
+    "_PLYPPER_DB_SORT": Runtime.db_sort,
+    "_PLYPPER_DB_AGGREGATE": Runtime.scoped_aggregate,
+    "_PLYPPER_DBTOTAL": Runtime.db_total,
+    "_PLYPPER_DBJOIN": Runtime.db_join,
+    "_PLYPPER_DBUPDATE": Runtime.db_update,
+    "_PLYPPER_DBLIST": Runtime.db_list,
+    "_PLYPPER_PRINT_FORM": Runtime.print_form,
     "_PLYPPER_COUNT": lambda vm, condition=None: vm.db_aggregate("COUNT", condition=condition),
     "_PLYPPER_SUM": lambda vm, *args: vm.db_aggregate("SUM", *args),
     "_PLYPPER_AVERAGE": lambda vm, *args: vm.db_aggregate("AVERAGE", *args),
     "_PLYPPER_LOCATE": Runtime.locate,
     "CENTER": Runtime.center,
     "VALTYPE": Runtime.valtype,
+    "TRANSFORM": Runtime.transform,
+    "PCOUNT": lambda vm: vm.argument_counts[-1] if vm.argument_counts else 0,
     "TYPE": Runtime.type_of_expression,
     "DATE": lambda vm: today(),
     "CTOD": lambda vm, value: vm.dates.parse(value),
@@ -1588,9 +2275,9 @@ BUILTINS = {
     "ALLTRIM": lambda vm, text: text.strip(" "),
     "UPPER": lambda vm, text: vm.case_text(text, True),
     "LOWER": lambda vm, text: vm.case_text(text, False),
-    "LEFT": lambda vm, text, length: text[:max(0, length)],
-    "RIGHT": lambda vm, text, length: text[-length:] if length > 0 else "",
-    "REPLICATE": lambda vm, text, count: text * count,
+    "LEFT": lambda vm, text, length: text[:max(0, int(require_number(length)))],
+    "RIGHT": lambda vm, text, length: text[max(0, len(text) - max(0, int(require_number(length)))):],
+    "REPLICATE": lambda vm, text, count: text * int(require_number(count)),
     "CSETALL": Runtime.tools_all,
     "CSETDATE": lambda vm, *args: vm.tools_date_format(),
     "CSETDECI": lambda vm, *args: vm.decimal_places,
@@ -1669,4 +2356,5 @@ BUILTINS = {
 }
 
 BUILTIN_NAMES = (BUILTINS.keys() | {"FREAD", "STRSWAP", "TOKENINIT", "DATATYPE"} | DATABASE_FUNCTIONS.keys() | WORK_AREA_FUNCTIONS.keys()
-                 | TOOLS_FUNCTIONS.keys() | SEARCH_FUNCTIONS.keys() | SCREEN_FUNCTIONS.keys() | TRIGONOMETRY.keys())
+                 | TOOLS_FUNCTIONS.keys() | SEARCH_FUNCTIONS.keys() | SCREEN_FUNCTIONS.keys() | TRIGONOMETRY.keys()
+                 | SUPERCLASS_FUNCTIONS.keys() | FLIPPER_FUNCTIONS.keys() | {"SUPERBLOCK"})

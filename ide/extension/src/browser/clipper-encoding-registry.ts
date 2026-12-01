@@ -6,7 +6,7 @@ import { clipperEncoding } from '../common/cp437-encoding-service.js';
 @injectable()
 export class ClipperEncodingRegistry extends EncodingRegistry {
     protected override getEncodingOverride(resource: URI): string | undefined {
-        if (resource.scheme === 'file' && /^(\.prg|\.ch)$/i.test(resource.path.ext)) {
+        if (resource.scheme === 'file' && /^\.(?:prg|prc|ch|clp)$/i.test(resource.path.ext)) {
             return clipperEncoding;
         }
         return super.getEncodingOverride(resource);

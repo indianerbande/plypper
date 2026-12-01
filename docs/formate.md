@@ -7,18 +7,37 @@
 | Feld | Typ | Bedeutung |
 | --- | --- | --- |
 | `version` | Ganzzahl | Pflichtfeld mit dem Wert `1`. |
-| `sourceEncoding` | Zeichenkette | `cp437` für PRG- und CH-Quellen. Standard ist `cp437`. |
-| `build.sources` | Liste von Pfaden | Pflichtfeld mit mindestens einer PRG-Datei. Die erste Quelle bestimmt den Programmeinstieg. |
-| `build.output` | Pfad | Pflichtfeld mit dem Ausgabeziel. Übliche Endung ist `.ply`. `run --project` verwendet dieselbe Datei. |
+| `sourceEncoding` | Zeichenkette | `cp437` für PRG-, PRC- und CH-Quellen. Standard ist `cp437`. |
+| `build.sources` | Liste von Pfaden | Mindestens eine Clipper-Quelldatei, etwa `.PRG` oder `.PRC`. Die erste Quelle bestimmt den Programmeinstieg. |
+| `build.clp` | Pfad | Alternative zu `build.sources`. Liest die Quelldateien in der dort angegebenen Reihenfolge. |
+| `build.output` | Pfad | Ausgabeziel für den Build. Bei `build.clp` ist der Standard `build/<CLP-Dateiname>.ply` neben der CLP-Datei. Für `build.sources` ist das Feld Pflicht. |
 | `build.includeDirectories` | Liste von Pfaden | Zusätzliche Include-Verzeichnisse in Suchreihenfolge. Standard ist die leere Liste. |
 | `build.workingDirectory` | Pfad | Arbeitsverzeichnis des Compilers. Standard ist der Projektordner. |
 | `build.warnings` | Boolesch | Aktiviert Compilerwarnungen. Standard ist `false`. |
 | `run.workingDirectory` | Pfad | Arbeitsverzeichnis der Runtime. Standard ist der Projektordner. Relative Pfade für Anwendungsdaten beziehen sich beim Start auf dieses Verzeichnis. |
 | `run.textMode` | Zeichenkette | Logisches Raster in Spalten × Zeilen. Standard ist `80x25`. Weitere Werte sind `80x43`, `80x50`, `132x25`, `132x43` und `132x50`. |
+| `run.arguments` | Liste von Zeichenketten | Startparameter für `DOSPARAM()`, beispielsweise `["/T:NO"]`. Standard ist eine leere Liste. |
 
 `build` ist ein Pflichtobjekt. `run` ist optional. [Projektloader](../plypper/project.py)
 
+## CLP-Kompilierlisten
+
+Eine CP437-kodierte `.CLP` enthält einen Quellpfad pro Zeile. Relative Pfade beziehen sich auf den Ordner der Liste. Plypper verarbeitet die Dateien in der angegebenen Reihenfolge und bestimmt daraus auch den Programmeinstieg. Leere Zeilen, DOS-Pfadtrenner und das DOS-Dateiendezeichen werden unterstützt.
+
+```sh
+python -m plypper compile --clp Altprojekt.CLP
+python -m plypper run --clp Altprojekt.CLP
+```
+
+Standardmäßig entsteht `build/Altprojekt.ply` neben der CLP und das Programm läuft im Ordner der CLP. Eine dort liegende `plypper.project.json` liefert zusätzliche Include-Pfade, Warnungen und Arbeitsverzeichnisse. Wenn die Projektdatei dieselbe Liste in `build.clp` angibt, gilt auch ihr `build.output`. So hat bei mehreren CLP-Dateien im selben Ordner jede Liste ihr eigenes Standardziel.
+
+## Druck- und Textdateien
+
+`SET DEVICE TO PRINTER` leitet positionierte `@ … SAY`-Ausgaben in eine CP437-Datei um. Standardziel ist `<Programmname>.PRN` im Laufverzeichnis. `SET PRINTER TO` kann den Dateipfad setzen. Ausgaben behalten Seitenumbrüche und die von der Anwendung gelieferten Steuerzeichen. `SET ALTERNATE TO` und `SET ALTERNATE ON` schreiben die Ausgabe von `?` und `??` in eine Textdatei, wie es Clipper-Programme beispielsweise für INI-Dateien verwenden.
+
 ## Kompilierte Programme
+
+Der Explorer-Befehl **Run** verwendet `python -m plypper run --artifact <Datei.ply>`. Für das Ausgabeziel einer Projektdatei übernimmt er deren Laufverzeichnis, Textmodus und Startparameter. Liegt neben dem Ordner `build` eine gleichnamige CLP-Liste, gelten deren Projekteinstellungen oder der Ordner der Liste. Eine eigenständige `.ply` startet aus ihrem eigenen Ordner.
 
 Eine `.ply`-Datei enthält ein JSON-Objekt. Der Compiler schreibt es als ASCII und maskiert darin Zeichen außerhalb von ASCII mit JSON-Escapes.
 

@@ -46,3 +46,23 @@ def number_text(number, width=None, places=None, *, pad=" "):
     if len(text) > width:
         return "*" * width
     return text.zfill(width) if pad == "0" else text.rjust(width)
+
+
+def picture_number(number, picture):
+    if re.fullmatch(r"9+(?:,9+)*(?:\.9+)?", picture) is None:
+        raise ValueError(f"Unsupported numeric PICTURE: {picture}")
+    integer_mask, separator, decimals = picture.partition(".")
+    if isinstance(number, Decimal):
+        number = Decimal.from_float(float(number))
+    text = format(rounded_number(number, len(decimals)), "f")
+    integer, _, fraction = text.partition(".")
+    chars = list(integer)
+    output = []
+    for marker in reversed(integer_mask):
+        if marker == "," and chars and chars[-1] != "-":
+            output.append(",")
+        else:
+            output.append(chars.pop() if chars else " ")
+    if chars:
+        return "*" * len(picture)
+    return "".join(reversed(output)) + separator + fraction

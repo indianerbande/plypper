@@ -1,6 +1,6 @@
 import { Event } from '@theia/core/lib/common/event.js';
 import { inject, injectable } from '@theia/core/shared/inversify/index.js';
-import { ClipperScreen, ClipperTextMode, PlypperToolchain, RunResult, clipperTextModes } from '../common/plypper-toolchain.js';
+import { ClipperGraphics, ClipperPointer, ClipperScreen, ClipperTextMode, PlypperToolchain, RunResult, clipperTextModes } from '../common/plypper-toolchain.js';
 import '../../style/clipper-text-panel.css';
 
 export const onClipperScreen = Symbol('onClipperScreen');
@@ -17,22 +17,28 @@ const clipperControlKeys = new Map([
     ['ArrowLeft', 'ctrl-left'], ['ArrowRight', 'ctrl-right'],
 ]);
 
+interface ClipperTextView {
+    readonly viewport: HTMLDivElement;
+    readonly canvas: HTMLCanvasElement;
+    readonly status: HTMLSpanElement;
+    readonly stopButton: HTMLButtonElement;
+    readonly resolution: HTMLSelectElement;
+}
+
 @injectable()
 export class ClipperTextPanel {
-    private readonly content = document.createElement('div');
-    private readonly viewport = document.createElement('div');
-    private readonly canvas = document.createElement('canvas');
-    private readonly status = document.createElement('span');
-    private readonly stopButton = document.createElement('button');
-    private readonly resolution = document.createElement('select');
     private outputWindow?: Window;
+    private view?: ClipperTextView;
+    private statusText = '';
     private framePending = false;
     private screen?: ClipperScreen;
     private attributes = new Uint8Array();
     private running = false;
+    private stopping = false;
     private debug = false;
     private paused = false;
     private input?: (key: string) => Promise<unknown>;
+    private pointer?: (position: ClipperPointer) => Promise<unknown>;
     private changeResolution?: (mode: ClipperTextMode) => Promise<unknown>;
     private cancel?: () => Promise<unknown>;
     private blinkVisible = true;
@@ -41,37 +47,6 @@ export class ClipperTextPanel {
         @inject(PlypperToolchain) private readonly toolchain: PlypperToolchain,
         @inject(onClipperScreen) screens: Event<ClipperScreen>,
     ) {
-        this.content.className = 'plypper-text-panel';
-        const controls = document.createElement('div');
-        controls.className = 'plypper-text-controls';
-        this.status.setAttribute('role', 'status');
-        this.status.textContent = 'Run a Plypper project to open its screen.';
-        this.stopButton.textContent = 'Stop';
-        this.stopButton.disabled = true;
-        this.stopButton.addEventListener('click', () => this.stop());
-        const resolutionLabel = document.createElement('label');
-        resolutionLabel.textContent = 'Text resolution ';
-        this.resolution.disabled = true;
-        this.resolution.append(new Option('Project default', ''));
-        for (const mode of clipperTextModes) {
-            this.resolution.append(new Option(mode.replace('x', ' × '), mode));
-        }
-        this.resolution.addEventListener('change', () => {
-            const mode = clipperTextModes.find(candidate => candidate === this.resolution.value);
-            if (mode && this.changeResolution) {
-                void this.changeResolution(mode).catch(() => { this.status.textContent = 'Text resolution could not be changed'; });
-                this.canvas.focus();
-            }
-        });
-        resolutionLabel.append(this.resolution);
-        controls.append(this.status, resolutionLabel, this.stopButton);
-        this.viewport.className = 'plypper-text-viewport';
-        this.canvas.tabIndex = 0;
-        this.canvas.hidden = true;
-        this.canvas.setAttribute('aria-label', 'Clipper text screen');
-        this.canvas.addEventListener('keydown', event => this.sendKey(event));
-        this.viewport.append(this.canvas);
-        this.content.append(controls, this.viewport);
         screens(screen => {
             if (this.running && !this.debug) {
                 this.showScreen(screen);
@@ -84,7 +59,8 @@ export class ClipperTextPanel {
     }
 
     async run(projectUri: string): Promise<RunResult> {
-        this.begin(key => this.toolchain.notifyKey(key), mode => this.toolchain.setTextMode(mode), () => this.toolchain.stop(), false);
+        this.begin(key => this.toolchain.notifyKey(key), mode => this.toolchain.setTextMode(mode),
+            () => this.toolchain.stop(), false, position => this.toolchain.notifyPointer(position));
         try {
             const result = await this.toolchain.run(projectUri);
             this.finish(result.stopped ? 'Stopped' : `Exit status ${result.exitCode}`);
@@ -96,51 +72,48 @@ export class ClipperTextPanel {
     }
 
     begin(input: (key: string) => Promise<unknown>, changeResolution: (mode: ClipperTextMode) => Promise<unknown>,
-        cancel: () => Promise<unknown>, debug: boolean): void {
+        cancel: () => Promise<unknown>, debug: boolean, pointer?: (position: ClipperPointer) => Promise<unknown>): void {
         if (this.running) {
             throw new Error('Stop the running Clipper program before starting another.');
         }
         this.openWindow();
         this.running = true;
+        this.stopping = false;
         this.debug = debug;
         this.paused = false;
         this.input = input;
+        this.pointer = pointer;
         this.changeResolution = changeResolution;
         this.cancel = cancel;
         this.screen = undefined;
-        this.status.textContent = debug ? 'Debugging' : 'Running';
-        this.stopButton.disabled = false;
-        this.resolution.disabled = true;
-        this.resolution.value = '';
-        this.canvas.hidden = false;
-        this.canvas.focus();
+        this.setStatus(debug ? 'Debugging' : 'Running');
+        this.view?.canvas.focus();
         this.update();
     }
 
     showScreen(screen: ClipperScreen): void {
         this.screen = screen;
-        this.attributes = Uint8Array.from(atob(screen.attributes), byte => byte.charCodeAt(0));
-        this.resolution.value = `${screen.columns}x${screen.lines.length}`;
-        this.resolution.disabled = !this.running || this.paused || this.stopButton.disabled;
+        this.attributes = screen.graphics && !screen.graphics.showText
+            ? new Uint8Array() : Uint8Array.from(atob(screen.attributes), byte => byte.charCodeAt(0));
+        this.updateControls();
         this.update();
     }
 
     setPaused(paused: boolean): void {
         this.paused = paused;
-        if (this.running && !this.stopButton.disabled) {
-            this.status.textContent = paused ? 'Paused' : 'Debugging';
-            this.resolution.disabled = paused || !this.screen;
+        if (this.running && !this.stopping) {
+            this.setStatus(paused ? 'Paused' : 'Debugging');
         }
     }
 
     finish(status: string): void {
         this.running = false;
+        this.stopping = false;
         this.input = undefined;
+        this.pointer = undefined;
         this.changeResolution = undefined;
         this.cancel = undefined;
-        this.status.textContent = status;
-        this.stopButton.disabled = true;
-        this.resolution.disabled = true;
+        this.setStatus(status);
         this.update();
     }
 
@@ -161,6 +134,9 @@ export class ClipperTextPanel {
             return true;
         });
         output.addEventListener('load', () => {
+            if (this.outputWindow !== output) {
+                return;
+            }
             const doc = output.document;
             doc.title = 'Clipper Text';
             const css = doc.createElement('link');
@@ -169,10 +145,11 @@ export class ClipperTextPanel {
             css.addEventListener('load', () => this.update(), { once: true });
             doc.head.append(css);
             doc.body.classList.add('plypper-text-window');
-            doc.body.replaceChildren(this.content);
+            this.view = this.createView(doc);
+            this.updateControls();
             window.electronTheiaCore.setMenuBarVisible(false, name);
             window.electronTheiaCore.focusWindow(name);
-            this.canvas.focus();
+            this.view.canvas.focus();
             output.addEventListener('resize', () => this.update());
             const blinkTimer = output.setInterval(() => {
                 this.blinkVisible = !this.blinkVisible;
@@ -184,6 +161,7 @@ export class ClipperTextPanel {
                 output.clearInterval(blinkTimer);
                 if (this.outputWindow === output) {
                     this.outputWindow = undefined;
+                    this.view = undefined;
                     this.framePending = false;
                 }
             }, { once: true });
@@ -191,44 +169,126 @@ export class ClipperTextPanel {
         }, { once: true });
     }
 
+    private createView(doc: Document): ClipperTextView {
+        // The secondary document owns its drawing context and DOM event listeners.
+        const content = doc.createElement('div');
+        content.className = 'plypper-text-panel';
+        const controls = doc.createElement('div');
+        controls.className = 'plypper-text-controls';
+        const status = doc.createElement('span');
+        status.setAttribute('role', 'status');
+        const stopButton = doc.createElement('button');
+        stopButton.textContent = 'Stop';
+        stopButton.addEventListener('click', () => this.stop());
+        const resolutionLabel = doc.createElement('label');
+        resolutionLabel.textContent = 'Text resolution ';
+        const resolution = doc.createElement('select');
+        for (const mode of ['', ...clipperTextModes]) {
+            const option = doc.createElement('option');
+            option.value = mode;
+            option.textContent = mode ? mode.replace('x', ' × ') : 'Project default';
+            resolution.append(option);
+        }
+        resolutionLabel.append(resolution);
+        controls.append(status, resolutionLabel, stopButton);
+
+        const viewport = doc.createElement('div');
+        viewport.className = 'plypper-text-viewport';
+        const canvas = doc.createElement('canvas');
+        canvas.tabIndex = 0;
+        canvas.setAttribute('aria-label', 'Clipper screen');
+        canvas.addEventListener('keydown', event => this.sendKey(event));
+        canvas.addEventListener('pointermove', event => this.sendPointer(event));
+        canvas.addEventListener('pointerdown', event => this.sendPointer(event));
+        canvas.addEventListener('pointerup', event => this.sendPointer(event));
+        canvas.addEventListener('contextmenu', event => {
+            if (this.screen?.graphics?.mouse) {
+                event.preventDefault();
+            }
+        });
+        canvas.addEventListener('contextrestored', () => this.update());
+        resolution.addEventListener('change', () => {
+            const mode = clipperTextModes.find(candidate => candidate === resolution.value);
+            if (mode && this.changeResolution) {
+                void this.changeResolution(mode).catch(() => this.setStatus('Text resolution could not be changed'));
+                canvas.focus();
+            }
+        });
+        viewport.append(canvas);
+        content.append(controls, viewport);
+        doc.body.replaceChildren(content);
+        return { viewport, canvas, status, stopButton, resolution };
+    }
+
+    private setStatus(status: string): void {
+        this.statusText = status;
+        this.updateControls();
+    }
+
+    private updateControls(): void {
+        if (!this.view) {
+            return;
+        }
+        const { status, stopButton, resolution } = this.view;
+        status.textContent = this.statusText;
+        stopButton.disabled = !this.running || this.stopping;
+        resolution.disabled = stopButton.disabled || this.paused || !this.screen || !!this.screen.graphics;
+        resolution.value = this.screen ? `${this.screen.columns}x${this.screen.lines.length}` : '';
+    }
+
     private update(): void {
         const output = this.outputWindow;
-        if (!output || this.content.ownerDocument !== output.document || this.framePending) {
+        if (!output || this.view?.canvas.ownerDocument !== output.document || this.framePending) {
             return;
         }
         this.framePending = true;
         output.requestAnimationFrame(() => {
+            if (this.outputWindow !== output) {
+                return;
+            }
             this.framePending = false;
             this.draw(output.devicePixelRatio);
         });
     }
 
     private draw(scale: number): void {
-        const ctx = this.canvas.getContext('2d');
+        const view = this.view;
+        if (!view) {
+            return;
+        }
+        const { canvas, viewport } = view;
+        const ctx = canvas.getContext('2d');
         const screen = this.screen;
-        if (!ctx || !this.viewport.clientWidth || !this.viewport.clientHeight) {
+        if (!ctx || ctx.isContextLost() || !viewport.clientWidth || !viewport.clientHeight) {
             return;
         }
         if (!screen) {
-            ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+            canvas.style.cursor = '';
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
             return;
         }
+        if (screen.graphics && !screen.graphics.showText) {
+            this.drawGraphics(view, ctx, screen.graphics);
+            return;
+        }
+        canvas.style.cursor = '';
+        canvas.style.imageRendering = '';
 
         const cellWidth = Math.max(4, Math.floor(Math.min(
-            this.viewport.clientWidth / screen.columns, this.viewport.clientHeight / (2 * screen.lines.length),
+            viewport.clientWidth / screen.columns, viewport.clientHeight / (2 * screen.lines.length),
         )));
         const cellHeight = 2 * cellWidth;
         const width = cellWidth * screen.columns;
         const height = cellHeight * screen.lines.length;
-        this.canvas.style.width = `${width}px`;
-        this.canvas.style.height = `${height}px`;
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
         const pixelWidth = Math.round(width * scale);
         const pixelHeight = Math.round(height * scale);
-        if (this.canvas.width !== pixelWidth || this.canvas.height !== pixelHeight) {
-            this.canvas.width = pixelWidth;
-            this.canvas.height = pixelHeight;
+        if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+            canvas.width = pixelWidth;
+            canvas.height = pixelHeight;
         }
-        ctx.setTransform(this.canvas.width / width, 0, 0, this.canvas.height / height, 0, 0);
+        ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
         ctx.font = `${cellHeight}px Consolas, 'DejaVu Sans Mono', monospace`;
         ctx.textBaseline = 'middle';
         ctx.textAlign = 'center';
@@ -256,8 +316,54 @@ export class ClipperTextPanel {
         }
     }
 
+    private drawGraphics(view: ClipperTextView, ctx: CanvasRenderingContext2D, screen: ClipperGraphics): void {
+        const { width, height, pixels, palette } = screen;
+        const { canvas, viewport } = view;
+        const scale = Math.min(viewport.clientWidth / width, viewport.clientHeight / height);
+        canvas.style.width = `${Math.floor(width * scale)}px`;
+        canvas.style.height = `${Math.floor(height * scale)}px`;
+        canvas.style.imageRendering = 'pixelated';
+        canvas.style.cursor = screen.cursorVisible && this.running ? 'none' : '';
+        if (canvas.width !== width || canvas.height !== height) {
+            canvas.width = width;
+            canvas.height = height;
+        }
+        const image = ctx.createImageData(width, height);
+        const indexed = atob(pixels);
+        const colors = palette.map(color => Number.parseInt(color.slice(1), 16));
+        for (let pixel = 0, offset = 0; pixel < indexed.length; pixel++, offset += 4) {
+            const color = colors[indexed.charCodeAt(pixel)];
+            image.data[offset] = color >>> 16;
+            image.data[offset + 1] = (color >>> 8) & 255;
+            image.data[offset + 2] = color & 255;
+            image.data[offset + 3] = 255;
+        }
+        ctx.putImageData(image, 0, 0);
+    }
+
+    private sendPointer(event: PointerEvent): void {
+        const graphics = this.screen?.graphics;
+        const canvas = this.view?.canvas;
+        if (!canvas || !graphics?.mouse || !this.pointer || this.paused || this.stopping) {
+            return;
+        }
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) {
+            return;
+        }
+        const x = Math.floor((event.clientX - rect.left) * graphics.width / rect.width);
+        const y = Math.floor((event.clientY - rect.top) * graphics.height / rect.height);
+        if (x >= 0 && x < graphics.width && y >= 0 && y < graphics.height) {
+            if (event.type === 'pointerdown') {
+                canvas.focus();
+            }
+            void this.pointer({ x, y, buttons: event.buttons & 7 })
+                .catch(() => this.setStatus('Mouse disconnected'));
+        }
+    }
+
     private sendKey(event: KeyboardEvent): void {
-        if (!this.input || this.paused || this.stopButton.disabled || event.isComposing || event.metaKey) {
+        if (!this.input || this.paused || this.stopping || event.isComposing || event.metaKey) {
             return;
         }
         let key: string | undefined;
@@ -274,16 +380,15 @@ export class ClipperTextPanel {
         if (key !== undefined) {
             event.preventDefault();
             event.stopPropagation();
-            void this.input(key).catch(() => { this.status.textContent = 'Keyboard disconnected'; });
+            void this.input(key).catch(() => this.setStatus('Keyboard disconnected'));
         }
     }
 
     private stop(): void {
-        if (this.cancel && !this.stopButton.disabled) {
-            this.stopButton.disabled = true;
-            this.resolution.disabled = true;
-            this.status.textContent = 'Stopping…';
-            void this.cancel().catch(() => { this.status.textContent = 'Stop failed'; });
+        if (this.cancel && !this.stopping) {
+            this.stopping = true;
+            this.setStatus('Stopping…');
+            void this.cancel().catch(() => this.setStatus('Stop failed'));
         }
     }
 }

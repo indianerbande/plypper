@@ -1,4 +1,4 @@
-"""Test the control statement spellings used by the original Class(y) sample."""
+"""Test alternate spellings of Clipper control statements."""
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -34,4 +34,14 @@ class ControlAliasesTest(unittest.TestCase):
             diagnostics = []
             actual = compile_module(source, [], diagnostics, warnings=True)
         self.assertEqual(diagnostics, [])
+        self.assertEqual(actual, expected)
+
+    def test_next_uses_the_counter_from_for(self):
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / "CHECK.PRG"
+            body = "PROCEDURE Main\nLOCAL nI\nFOR nI := 1 TO 2\n"
+            source.write_text(body + "NEXT\nRETURN\n", encoding="ascii")
+            expected = compile_module(source, [], [], warnings=True)
+            source.write_text(body + "NEXT I\nRETURN\n", encoding="ascii")
+            actual = compile_module(source, [], [], warnings=True)
         self.assertEqual(actual, expected)

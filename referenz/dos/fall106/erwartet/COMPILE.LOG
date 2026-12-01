@@ -1,0 +1,7 @@
+343K available
+Compiling CHECK.PRG
+CHECK.PRG(9)   Warning C1004  Ambiguous reference, assuming memvar: 'CFORMAT'
+CHECK.PRG(38)  Warning C1003  Ambiguous reference: 'CFORMAT'
+Compiling FORMAT.FMT
+2 warnings                
+Code size 958, Symbols 448, Constants 242

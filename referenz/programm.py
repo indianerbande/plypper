@@ -26,7 +26,10 @@ SOURCES = {
     "fall78": (), "fall79": (), "fall80": (), "fall81": (), "fall83": (),
     "fall84": ("BASE.PRG", "CHILD.PRG"), "fall85": ("BASE.PRG", "CHILD.PRG", "EMPTY.PRG"), "fall86": (), "fall87": (), "fall88": (), "fall89": (), "fall90": (),
     "fall91": (), "fall92": (), "fall93": (), "fall94": (), "fall95": (), "fall96": (),
-    "fall97": (), "fall98": (),
+    "fall97": (), "fall98": (), "fall99": (), "fall100": (),
+    "fall101": (), "fall102": (), "fall103": (),
+    "fall104": (), "fall105": (), "fall106": ("FORMAT.FMT",), "fall107": (), "fall108": (), "fall109": (),
+    "fall110": (), "fall111": (), "fall112": (), "fall113": (),
 }
 TABLES = {
     "fall07": ("STOCK.DBF", "FLAGS.DBF"), "fall08": ("ITEMS.DBF",), "fall09": ("ITEMS.DBF",),
@@ -39,7 +42,18 @@ TABLES = {
     "fall97": ("SOURCE.DBF", "TARGET.DBF", "FULL.DBF", "PICK.DBF", "NEXTS.DBF", "STOPS.DBF", "SINGLE.DBF",
                "VISIBLE.DBF", "HIDDEN.DBF", "START.DBF", "TAIL.DBF"),
     "fall98": ("INPUT.DBF", "FILE.DBF", "BACK.DBF", "DEST.DBF", "WRONG.DBF", "OTHER.DBF"),
+    "fall100": ("LAYOUT.DBF", "SORTED.DBF", "SCOPED.DBF", "INBACK.DBF"),
+    "fall104": ("MAIN.DBF", "TOTALS.DBF", "JOINED.DBF"), "fall106": ("NOTES.DBF",), "fall111": ("T.DBF",),
 }
+INPUT_FILES = {"fall112": ("TEST.FRM", "TEST.LBL")}
+OUTPUT_FILES = {
+    "fall100": ("FIXED.TXT", "PLAIN.TXT", "QUOTED.TXT"),
+    "fall101": ("BLOCK.TXT", "TYPED.TXT", "PRINTED.PRN"),
+    "fall102": ("DISPA.TXT", "DISPB.TXT", "LISTA.TXT", "LISTB.TXT"),
+    "fall106": ("NUMBERS.TXT",), "fall112": ("REPORT.TXT", "LABELS.TXT"),
+}
+MEM_FILES = {"fall105": ("ALLVARS.MEM", "EXCEPT.MEM", "LIKEVAR.MEM", "NOVARS.MEM", "SELECTED.MEM")}
+FPT_HEADERS = {"fall106": ("NOTES.FPT",)}
 EXCHANGES = {
     "fall09": ("ITEMS.DBF", "ITEMS.NTX"),
     "fall11": ("NOTES.DBF", "NOTES.DBT"),
@@ -67,6 +81,23 @@ def dbf_layout(path):
         name = data[offset:offset + 11].split(b"\0", 1)[0]
         fields.append((name, data[offset + 11], data[offset + 16:offset + 18]))
     return data[0], count, header, record, fields, data[header:]
+
+
+def mem_variables(path):
+    data = path.read_bytes()
+    variables = []
+    position = 0
+    while position < len(data) and data[position] != 0x1a:
+        header = data[position:position + 32]
+        name = header[:11].split(b"\0", 1)[0]
+        kind = chr(header[11] & 0x7f)
+        size = int.from_bytes(header[16:18], "little") if kind == "C" else 1 if kind == "L" else 8
+        start = position + 32
+        position = start + size
+        variables.append((name, kind, header[17] if kind == "N" else None, data[start:position]))
+    if data[position:] != b"\x1a":
+        raise ValueError(f"Invalid MEM end marker in {path}")
+    return sorted(variables)
 
 
 def copy_classy_tools(work):
@@ -98,6 +129,8 @@ def run_original(case, emulator, *, read_from=None):
     print(f"DOS-Lauf {work}", flush=True)
     if read_from is None:
         copy_sources(case, work, ("CHECK.PRG", *SOURCES.get(case.name, ())))
+        for name in INPUT_FILES.get(case.name, ()):
+            copyfile(case / name, work / name)
     else:
         copy_sources(case, work, ("READ.PRG",))
         (work / "READ.PRG").rename(work / "CHECK.PRG")
@@ -114,6 +147,14 @@ def run_original(case, emulator, *, read_from=None):
         copy_classy_tools(work)
         copy_sources(case, work, ("CLASSY.BAT",))
         run_dos(work, emulator, "CLASSY.BAT", timeout=30)
+    elif (case / "SUPERCLS.BAT").is_file():
+        supercls = Path(os.environ.get("SUPERCLASS_ROOT", LOCAL / "superclass"))
+        for name in ("BIN/CLIPPER.EXE", "ETC/BLINKER.EXE", "LIB/SUPERCLS.LIB"):
+            if not (supercls / name).is_file():
+                raise SystemExit(f"SuperClass-Referenzwerkzeug fehlt: {supercls / name}. "
+                                 "SUPERCLASS_ROOT kann den Pfad festlegen.")
+        copy_sources(case, work, ("SUPERCLS.BAT",))
+        run_dos(work, emulator, "SUPERCLS.BAT", timeout=30, drive_c=supercls.resolve(), read_only=True)
     elif (case / "FATPROG.BAT").is_file():
         copy_sources(case, work, ("FATPROG.BAT",))
         run_dos(work, emulator, "FATPROG.BAT", timeout=60, fat_image=work / "WORK.IMG")
@@ -121,7 +162,10 @@ def run_original(case, emulator, *, read_from=None):
         fat_image = work / "WORK.IMG" if case.name == "fall80" else None
         run_dos(work, emulator, "PROGRAMM.BAT", timeout=30, fat_image=fat_image)
     require_dos_pass(work)
-    compare("Blinker-Link", b"BLINKER : link was successful" in (work / "LINK.LOG").read_bytes(), True)
+    link_log = (work / "LINK.LOG").read_bytes()
+    compare("Blinker-Link", any(message in link_log for message in (
+        b"BLINKER : link was successful", b"BLINKER : Linken war erfolgreich",
+    )), True)
     return work
 
 
@@ -156,6 +200,8 @@ def check_execution(work, bytecode, reference, label, *, expected_result=None):
 def check_program(work, case, reference, emulator=None):
     source = case / "CHECK.PRG"
     bytecode = compile_plypper(work, source, reference)
+    for name in INPUT_FILES.get(case.name, ()):
+        copyfile(case / name, work / name)
     expected = case / "erwartet" / "PLYPPER.TXT"
     known_difference = expected.is_file()
     if known_difference:
@@ -165,8 +211,14 @@ def check_program(work, case, reference, emulator=None):
                              expected_result=expected if known_difference else None)
     for name in TABLES.get(case.name, ()):
         compare(f"{case.name} DBF-Felder und Datensätze in {name}", dbf_layout(work / name), dbf_layout(reference / name))
+    for name in OUTPUT_FILES.get(case.name, ()):
+        compare(f"{case.name} Datei {name}", (work / name).read_bytes(), (reference / name).read_bytes())
+    for name in MEM_FILES.get(case.name, ()):
+        compare(f"{case.name} Variablen in {name}", mem_variables(work / name), mem_variables(reference / name))
+    for name in FPT_HEADERS.get(case.name, ()):
+        compare(f"{case.name} Blockgröße und Zeiger in {name}", (work / name).read_bytes()[:8], (reference / name).read_bytes()[:8])
     output = "Ausgabezeilen gemäß getrennten Sollwerten" if known_difference else "Ausgabezeilen bytegleich"
-    print(f"Fall {case.name[-2:]} bestanden. {len(result.splitlines())} {output}, Diagnosen und Status identisch.")
+    print(f"Fall {case.name.removeprefix('fall')} bestanden. {len(result.splitlines())} {output}, Diagnosen und Status identisch.")
     if case.name in EXCHANGES:
         check_exchange(work, case, reference, emulator)
 

@@ -30,11 +30,14 @@ def copy_sources(source, work, names):
         (work / name).write_bytes(b"\r\n".join(contents.splitlines()) + b"\r\n")
 
 
-def run_dos(work, emulator, batch="RUN.BAT", timeout=90, *, drive_c=None, floppy=None, fat_image=None):
+def run_dos(work, emulator, batch="RUN.BAT", timeout=90, *, drive_c=None, read_only=False,
+            floppy=None, fat_image=None):
     emulator = emulator.expanduser().resolve()
     if not emulator.is_file():
         raise SystemExit(f"DOSBox-X fehlt: {emulator}")
-    c_mount = f'mount c "{LOCAL / "c"}" -ro' if drive_c is None else f'mount c "{drive_c}"'
+    c_mount = f'mount c "{drive_c or LOCAL / "c"}"'
+    if drive_c is None or read_only:
+        c_mount += " -ro"
     floppy_mount = ["-c", f'mount a "{floppy}" -t floppy'] if floppy is not None else []
     if fat_image is not None:
         floppy_mount = ["-c", f'imgmake "{fat_image}" -t fd_1440',

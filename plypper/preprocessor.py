@@ -12,6 +12,7 @@ DELIMITERS = {"(": ")", "{": "}", "[": "]"}
 CONDITIONAL = {"IFDEF", "IFNDEF", "ELSE", "ENDIF"}
 DIRECTIVE = re.compile(r"^\s*#\s*(\w+)")
 COMMENTS = re.compile(r""""[^"\n]*"|'[^'\n]*'|//[^\n]*|&&[^\n]*|/\*.*?\*/""", re.DOTALL)
+END_TEXT = re.compile(r"^\s*ENDTEXT\s*(?://.*|&&.*)?$", re.IGNORECASE)
 
 
 def literal_set_path(items):
@@ -40,6 +41,30 @@ def delimiters_end(items, start):
                 return
         if not stack:
             yield index + 1
+
+
+def expression_ends(items, start, *, allow_list=False):
+    atoms = {"name", "string", "integer", "decimal", "logical"}
+    for end in delimiters_end(items, start):
+        previous = items[end - 1]
+        if not allow_list and previous.value == ",":
+            return
+        yield end
+        if end == len(items):
+            return
+        if items[end].kind in atoms and (previous.kind in atoms or previous.value in DELIMITERS.values()):
+            return
+
+
+def repeated_expressions(items, start):
+    values = []
+    while ends := list(expression_ends(items, start)):
+        end = ends[-1]
+        values.append(items[start:end])
+        yield end, Repeated(tuple(values))
+        if end == len(items) or items[end].value != ",":
+            break
+        start = end + 1
 
 
 def smart_strings(items):
@@ -72,6 +97,17 @@ class Optional:
     items: tuple
 
 
+@dataclass(frozen=True)
+class Repeated:
+    values: tuple
+
+    def tokens(self):
+        for index, value in enumerate(self.values):
+            if index:
+                yield Token("symbol", ",")
+            yield from value
+
+
 @dataclass
 class Macro:
     parameters: list | None
@@ -100,20 +136,26 @@ class Rule:
                 yield from advance((*head.items, *tail), index, captured)
                 yield from advance(tail, index, captured)
             elif isinstance(head, Marker):
-                if head.choices:
-                    ends = [index + 1] if index < len(items) and any(
-                        self.accepts(choice, items[index]) for choice in head.choices
-                    ) else []
-                else:
-                    ends = list(delimiters_end(items, index))
-                for end in ends if full else reversed(ends):
-                    value = items[index:end]
+                matches = self.capture_options(head, items, index)
+                for end, value in matches if full else reversed(matches):
                     if head.name not in captured or captured[head.name] == value:
                         yield from advance(tail, end, {**captured, head.name: value})
             elif index < len(items) and self.accepts(head, items[index]):
                 yield from advance(tail, index + 1, captured)
 
         return next(advance(self.pattern, start, {}), None)
+
+    def capture_options(self, marker, items, start):
+        if marker.choices:
+            if start < len(items) and any(self.accepts(choice, items[start]) for choice in marker.choices):
+                return [(start + 1, items[start:start + 1])]
+            return []
+        if marker.mode == "wild":
+            return [(len(items), items[start:])] if start < len(items) else []
+        if marker.mode == "repeat":
+            return list(repeated_expressions(items, start))
+        return [(end, items[start:end])
+                for end in expression_ends(items, start, allow_list=marker.mode == "list")]
 
     def substitute(self, captured):
         def markers(items):
@@ -123,30 +165,47 @@ class Rule:
                 elif isinstance(item, Marker):
                     yield item.name
 
-        def render(items):
+        def render(items, captures):
             for item in items:
                 if isinstance(item, Optional):
-                    if all(name in captured for name in markers(item.items)):
-                        yield from render(item.items)
+                    names = set(markers(item.items))
+                    if names <= captures.keys():
+                        repeated = {name: captures[name].values for name in names
+                                    if isinstance(captures[name], Repeated)}
+                        if repeated:
+                            for values in zip(*repeated.values()):
+                                yield from render(item.items, captures | dict(zip(repeated, values)))
+                        else:
+                            yield from render(item.items, captures)
                 elif isinstance(item, Marker):
-                    value = captured.get(item.name, [])
+                    value = captures.get(item.name, [])
+                    if isinstance(value, Repeated):
+                        value = list(value.tokens())
                     if item.mode == "present":
                         yield Token("logical", ".T." if value else ".F.")
                     elif item.mode == "block":
-                        yield from (Token("symbol", part) for part in ("{", "|", "|"))
-                        yield from value
-                        yield Token("symbol", "}")
+                        if (tuple(token.value for token in value[:2]) == ("{", "|")
+                                and next(delimiters_end(value, 0), 0) == len(value)):
+                            yield from value
+                        else:
+                            yield from (Token("symbol", part) for part in ("{", "|", "|"))
+                            yield from value
+                            yield Token("symbol", "}")
                     elif item.mode == "smart":
                         yield from smart_strings(value)
                     elif item.mode == "quote" and value:
                         text = " ".join(map(spell, value))
                         yield Token("string", f'"{text}"')
+                    elif item.mode == "dump":
+                        text = " ".join(map(spell, value))
+                        quote = "'" if '"' in text else '"'
+                        yield Token("string", f"{quote}{text}{quote}")
                     else:
                         yield from value
                 else:
                     yield item
 
-        return list(render(self.replacement))
+        return list(render(self.replacement, captured))
 
 
 class Preprocessor:
@@ -168,8 +227,8 @@ class Preprocessor:
             )
             branches = []
             continued = []
-            lines = zip(source.splitlines(), text.splitlines())
-            for number, (original, line) in enumerate(lines, 1):
+            lines = enumerate(zip(source.splitlines(), text.splitlines()), 1)
+            for number, (original, line) in lines:
                 location = Location(path, number)
                 enabled = not branches or branches[-1][0]
                 directive = DIRECTIVE.match(line)
@@ -202,7 +261,19 @@ class Preprocessor:
                     else:
                         self.directive(name, tokens)
                 else:
-                    yield from self.statements(items, start)
+                    for statement in self.statements(items, start):
+                        if statement.items and statement.items[0].value == "TEXT" and (
+                            len(statement.items) == 1 or statement.items[1].value == "TO"
+                        ):
+                            body = []
+                            for _, (original, _) in lines:
+                                if END_TEXT.fullmatch(original):
+                                    break
+                                body.append(original)
+                            else:
+                                raise CompileError(start, "TEXT without ENDTEXT")
+                            statement.items.append(Token("text", "".join("\r\n" + line for line in body)))
+                        yield statement
             if continued or branches:
                 raise CompileError(location if text else Location(path, 1))
         finally:
@@ -251,13 +322,36 @@ class Preprocessor:
         parts = []
         while tokens.peek().kind != "end" and tokens.peek().value != stop:
             if tokens.accept("["):
-                parts.append(Optional(self.rule_parts(tokens, "]", pattern)))
+                optional = self.rule_parts(tokens, "]", pattern)
+                if (pattern and len(optional) == 2 and optional[0] == Token("symbol", ",")
+                        and isinstance(optional[1], Marker) and not optional[1].mode and not optional[1].choices):
+                    optional = optional[0], Marker(optional[1].name, "repeat")
+                parts.append(Optional(optional))
+            elif (not pattern
+                  and [token.value for token in tokens.items[tokens.offset:tokens.offset + 2]] == ["#", "<"]):
+                tokens.take()
+                tokens.take()
+                parts.append(Marker(tokens.take("name"), "dump"))
+                tokens.expect(">")
             elif tokens.peek().value == "<":
                 index = tokens.offset
                 tokens.take()
                 if pattern:
+                    wildcard = tokens.accept("*")
+                    extended = not wildcard and tokens.accept("(")
                     name = tokens.take("name")
+                    if extended:
+                        tokens.expect(")")
+                        tokens.expect(">")
+                        parts.append(Marker(name))
+                        continue
+                    if wildcard:
+                        tokens.expect("*")
+                        tokens.expect(">")
+                        parts.append(Marker(name, "wild"))
+                        continue
                     choices = []
+                    mode = ""
                     if tokens.accept(":"):
                         while True:
                             choices.append(tokens.peek())
@@ -265,10 +359,11 @@ class Preprocessor:
                             if not tokens.accept(","):
                                 break
                     elif tokens.accept(","):
+                        mode = "list"
                         for _ in range(3):
                             tokens.expect(".")
                     tokens.expect(">")
-                    parts.append(Marker(name, choices=tuple(choices)))
+                    parts.append(Marker(name, mode, tuple(choices)))
                 else:
                     marker = self.result_marker(tokens)
                     if marker is None:
@@ -345,6 +440,8 @@ class Preprocessor:
     def expand(self, items, location):
         seen = set()
         for _ in range(256):
+            if any(token.value == ";" for token in items) and not literal_set_path(items):
+                return items
             if len(items) > 16384:
                 break
             key = expansion_key(items)
@@ -393,6 +490,10 @@ class Preprocessor:
             yield from self.expand_statement(items[start:], location, depth)
 
     def expand_statement(self, items, location, depth):
+        tokens = Tokens(items, location)
+        if tokens.accept("#"):
+            self.directive(tokens.take("name"), tokens)
+            return
         expanded = self.expand(items, location)
         if any(token.value == ";" for token in expanded) and not literal_set_path(expanded):
             yield from self.statements(expanded, location, depth + 1)

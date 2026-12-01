@@ -1,0 +1,5 @@
+343K available
+Compiling CHECK.PRG
+CHECK.PRG(3)   Warning C1004  Ambiguous reference, assuming memvar: 'CNAME'
+1 warning                 
+Code size 441, Symbols 352, Constants 215

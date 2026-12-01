@@ -1,0 +1,26 @@
+PROCEDURE Main
+   LOCAL cText, nValue, hLog := FCreate("RESULT.TXT")
+   SET CONSOLE OFF
+   KEYBOARD "  a b " + Chr(13)
+   ACCEPT "Name: " TO cText
+   KEYBOARD "5+2" + Chr(13)
+   INPUT "Number: " TO nValue
+   FWrite(hLog, "<" + cText + "> " + LTrim(Str(nValue)) + Chr(13) + Chr(10))
+   DbCreate("T", {{"NAME","C",4,0},{"QTY","N",3,0}})
+   USE T
+   APPEND BLANK
+   REPLACE NAME WITH "Z", QTY WITH 4
+   APPEND BLANK
+   REPLACE NAME WITH "A", QTY WITH 12
+   APPEND BLANK
+   REPLACE NAME WITH "A", QTY WITH 7
+   GO TOP
+   DISPLAY NAME, QTY TO FILE DISPA.TXT
+   LIST NAME, QTY TO FILE LISTA.TXT
+   LIST NAME, QTY TO FILE LISTB.TXT OFF FOR QTY > 4
+   INDEX ON NAME TO TN
+   GO TOP
+   DISPLAY NAME, QTY TO FILE DISPB.TXT NEXT 2
+   FClose(hLog)
+   ErrorLevel(7)
+   RETURN

@@ -2,20 +2,23 @@
 
 from base64 import b64encode
 from contextlib import contextmanager
-from time import monotonic
+from time import monotonic, sleep
 
-from .terminal import KEY_CODES, TEXT_MODES, VGA_PALETTE, Terminal
+from .terminal import GraphicsPointer, KEY_CODES, TEXT_MODES, VGA_PALETTE, Terminal
 
 
 class TextPanelClosed(Exception):
     """The IDE closed the keyboard stream."""
 
+NO_KEY = object()
+
 
 class TextPanelTerminal(Terminal):
-    def __init__(self, mode, read_key, show_screen):
+    def __init__(self, mode, read_key, show_screen, poll_key=None):
         super().__init__(mode)
         self.display = False
         self.read_key = read_key
+        self.poll_key = poll_key
         self.show_screen = show_screen
         self.next_frame = 0
 
@@ -36,6 +39,18 @@ class TextPanelTerminal(Terminal):
             "palette": VGA_PALETTE,
             "cursor": cursor,
         }
+        if self.graphics is not None:
+            surface = self.graphics
+            frame["graphics"] = {
+                "width": surface.width,
+                "height": surface.height,
+                "pixels": b64encode(surface.image(show_cursor=not finished)).decode("ascii"),
+                "palette": surface.palette.copy(),
+                "mouse": surface.mouse_enabled and not finished,
+                "cursorVisible": surface.cursor_visible and surface.cursor_mask is not None and not finished,
+            }
+            if surface.show_text:
+                frame["graphics"]["showText"] = True
         self.show_screen(frame)
         self.next_frame = now + 1 / 30
 
@@ -47,6 +62,14 @@ class TextPanelTerminal(Terminal):
 
     def render_text(self, row, col, text, attribute):
         self.present()
+
+    def set_graphics(self, screen):
+        self.graphics = screen
+        self.present(immediate=True)
+
+    def render_graphics(self):
+        if self.graphics is not None:
+            self.present()
 
     def pause(self, milliseconds):
         self.present(immediate=True)
@@ -62,15 +85,44 @@ class TextPanelTerminal(Terminal):
     def panel_keys(self):
         while True:
             self.present(immediate=True)
-            key = self.read_key()
-            if key is None:
-                raise TextPanelClosed
-            if isinstance(key, dict):
-                mode = key.get("textMode")
-                if isinstance(mode, str) and mode in TEXT_MODES:
-                    self.resize_panel(*TEXT_MODES[mode])
-            if isinstance(key, str) and (key in KEY_CODES or len(key) == 1):
+            raw = self.read_key() if self.clock is None or self.poll_key is None else self.poll_key()
+            if raw is NO_KEY:
+                sleep(0.05)
+            elif (key := self.panel_key(raw)) is not None:
                 yield key
+
+    def panel_key(self, raw):
+        if raw is None:
+            raise TextPanelClosed
+        if isinstance(raw, dict):
+            mode = raw.get("textMode")
+            if isinstance(mode, str) and mode in TEXT_MODES:
+                self.resize_panel(*TEXT_MODES[mode])
+            return self.graphics_pointer(raw.get("pointer"))
+        if isinstance(raw, str) and (raw in KEY_CODES or len(raw) == 1):
+            return raw
+        return None
+
+    def poll_event(self):
+        if self.injected_keys:
+            return super().poll_event()
+        self.present()
+        if self.poll_key is not None:
+            while (raw := self.poll_key()) is not NO_KEY:
+                key = self.panel_key(raw)
+                if key is not None:
+                    return next(self.read_events(iter((key,))), None)
+        return None
+
+    def graphics_pointer(self, pointer):
+        screen = self.graphics
+        if screen is None or not screen.mouse_enabled or not isinstance(pointer, dict):
+            return None
+        x, y, buttons = (pointer.get(name) for name in ("x", "y", "buttons"))
+        if (all(type(value) is int for value in (x, y, buttons))
+                and 0 <= x < screen.width and 0 <= y < screen.height and 0 <= buttons <= 7):
+            return GraphicsPointer(x, y, buttons)
+        return None
 
     def resize_panel(self, rows, columns):
         """Change the host's grid, preserving the intersecting cells and open text windows."""

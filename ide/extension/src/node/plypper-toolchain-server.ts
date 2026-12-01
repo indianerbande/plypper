@@ -1,9 +1,9 @@
 import { ChildProcessWithoutNullStreams, execFile, spawn } from 'node:child_process';
-import { basename, dirname } from 'node:path';
+import { basename, dirname, extname } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { FileUri } from '@theia/core/lib/common/file-uri.js';
-import { BuildDiagnostic, BuildResult, ClipperScreen, ClipperTextMode, PlypperToolchain, PlypperToolchainClient, RunResult, clipperTextModes, projectFileName } from '../common/plypper-toolchain.js';
+import { BuildDiagnostic, BuildResult, ClipperPointer, ClipperScreen, ClipperTextMode, PlypperToolchain, PlypperToolchainClient, RunResult, clipperTextModes, projectFileName } from '../common/plypper-toolchain.js';
 import { plypperCommand } from './plypper-command.js';
 
 interface CliDiagnostic extends Omit<BuildDiagnostic, 'uri'> {
@@ -96,6 +96,13 @@ export class PlypperToolchainServer implements PlypperToolchain {
         }
     }
 
+    async notifyPointer(pointer: ClipperPointer): Promise<void> {
+        if (this.running && !this.running.stopTimer && pointer
+            && [pointer.x, pointer.y, pointer.buttons].every(Number.isInteger)) {
+            this.running.child.stdin.write(JSON.stringify({ pointer }) + '\n');
+        }
+    }
+
     async setTextMode(mode: ClipperTextMode): Promise<void> {
         if (this.running && !this.running.stopTimer && clipperTextModes.includes(mode)) {
             this.running.child.stdin.write(JSON.stringify({ textMode: mode }) + '\n');
@@ -113,12 +120,17 @@ export class PlypperToolchainServer implements PlypperToolchain {
     }
 
     private invocation(projectUri: string, command: 'compile' | 'run', options: string[]) {
-        const project = fileURLToPath(projectUri);
-        if (basename(project) !== projectFileName) {
-            throw new Error(`Expected ${projectFileName}.`);
+        const target = fileURLToPath(projectUri);
+        const extension = extname(target).toLowerCase();
+        const option = extension === '.clp' ? '--clp'
+            : extension === '.ply' && command === 'run' ? '--artifact'
+            : basename(target) === projectFileName ? '--project' : undefined;
+        if (!option) {
+            throw new Error(command === 'run' ? `Expected ${projectFileName}, a .CLP file, or a .ply file.`
+                : `Expected ${projectFileName} or a .CLP file.`);
         }
-        const { command: executable, args } = plypperCommand(command, '--project', project, ...options);
-        return { executable, args, cwd: dirname(project) };
+        const { command: executable, args } = plypperCommand(command, option, target, ...options);
+        return { executable, args, cwd: dirname(target) };
     }
 
     private commandError(code: string | null | undefined, message: string): Error {

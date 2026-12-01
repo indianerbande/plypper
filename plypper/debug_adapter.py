@@ -12,7 +12,7 @@ from .project import load_project
 from .runtime import BUILTIN_NAMES, Runtime
 from .syntax import CompileError
 from .terminal import TEXT_MODES
-from .text_panel import TextPanelClosed, TextPanelTerminal
+from .text_panel import NO_KEY, TextPanelClosed, TextPanelTerminal
 
 
 STEP_REQUESTS = {"continue", "next", "stepIn", "stepOut"}
@@ -130,6 +130,11 @@ class DebugAdapter:
             if isinstance(key, str) and len(key) <= 16 and not self.debugger.paused:
                 self.keys.put(key)
             return None
+        if command == "plypperPointer":
+            pointer = args.get("pointer")
+            if isinstance(pointer, dict) and not self.debugger.paused:
+                self.keys.put({"pointer": pointer})
+            return None
         if command == "plypperTextMode":
             mode = args.get("mode")
             if not isinstance(mode, str) or mode not in TEXT_MODES:
@@ -158,6 +163,7 @@ class DebugAdapter:
         self.debugger = Debugger(program, self.on_stop, stop_on_entry=args.get("stopOnEntry", False),
                                  enabled=not args.get("noDebug", False))
         self.program = program
+        self.program_path = build.output
         self.run_settings = project.run
 
     def diagnostic(self, item):
@@ -178,14 +184,22 @@ class DebugAdapter:
                 pass
         return None
 
+    def poll_key(self):
+        self.debugger.check_waiting()
+        try:
+            return self.keys.get_nowait()
+        except Empty:
+            return NO_KEY
+
     def run(self):
         self.terminal = None
         status = 1
         try:
             os.chdir(self.run_settings.working_directory)
             self.terminal = TextPanelTerminal(TEXT_MODES[self.run_settings.text_mode], self.read_key,
-                                              lambda frame: self.event("plypperScreen", frame))
-            status = Runtime(self.program, self.terminal, debugger=self.debugger).run()
+                                              lambda frame: self.event("plypperScreen", frame), self.poll_key)
+            status = Runtime(self.program, self.terminal, debugger=self.debugger, program_path=self.program_path,
+                             program_arguments=self.run_settings.arguments).run()
         except (DebugStopped, TextPanelClosed):
             status = 0
         except Exception as error:

@@ -40,7 +40,7 @@ class DBEdit(TBrowse):
     def __init__(self, database, terminal, evaluate, dates, rectangle, expressions,
                  pictures, headers, head_sep, col_sep, foot_sep, footings):
         self.hidden_start = None
-        super().__init__(database, terminal, evaluate, *rectangle)
+        super().__init__(database, terminal, evaluate, *rectangle, dates.render)
         self.dates = dates
         self.first_column = 0
         self.selected_column = 0

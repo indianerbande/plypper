@@ -1,16 +1,17 @@
 # Clipper-Syntax und Kompatibilität
 
-Plypper übersetzt PRG-Quellen für CA-Clipper 5.3 und unterstützt ausgewählte Funktionen von Clipper Tools 3 und Class(y) 2.4b. Die folgenden Profile beschreiben den Umfang, den die verlinkten Referenzfälle prüfen. Für weitere Varianten gibt es die Handbücher zu [CA-Clipper 5.3](https://harbour.github.io/doc/clc53.html) und [Clipper Tools 3](https://harbour.github.io/doc/clct3.html).
+Plypper übersetzt PRG-Quellen für CA-Clipper 5.3 und unterstützt ausgewählte Funktionen von Clipper Tools 3, Class(y) 2.4b und SuperClass. Die folgenden Profile beschreiben den Umfang, den die verlinkten Referenzfälle prüfen. Für weitere Varianten gibt es die Handbücher zu [CA-Clipper 5.3](https://harbour.github.io/doc/clc53.html) und [Clipper Tools 3](https://harbour.github.io/doc/clct3.html).
 
 ## Schnellübersicht zur Syntax
 
 | Bereich | Unterstützte Schreibweisen |
 | --- | --- |
-| Routinen und Sichtbarkeit | `PROCEDURE Name(...)`, `FUNCTION Name(...)`, `RETURN [Wert]`, `LOCAL`, `STATIC`, `PRIVATE`, `PUBLIC`, `MEMVAR` |
+| Routinen und Sichtbarkeit | `PROCEDURE Name(...)`, `FUNCTION Name(...)`, `INIT PROCEDURE`, `EXIT PROCEDURE`, `RETURN [Wert]`, `LOCAL`, `STATIC`, `PRIVATE`, `PUBLIC`, `MEMVAR`, `ANNOUNCE`, `REQUEST`, `EXTERNAL` |
 | Kontrollfluss | `IF ... ELSEIF ... ELSE ... ENDIF`, `DO CASE ... ENDCASE`, `FOR ... NEXT`, `DO WHILE ... ENDDO`, `BEGIN SEQUENCE ... RECOVER USING ... END SEQUENCE` |
 | Ausdrücke | `:=`, einsbasierte Arrayindizes, `{\|x\| Ausdruck}` als Codeblock, `@Variable` als Referenzargument, Laufzeitmakros mit `&` |
-| Datenbank | `USE`, `SELECT`, `APPEND BLANK`, `APPEND FROM`, `REPLACE ... WITH`, `INDEX ON ... TO`, `SEEK`, `SET FILTER TO`, `COPY STRUCTURE TO`, `COPY TO` |
-| Textoberfläche | `? / ??`, `@ ... SAY`, `@ ... GET`, `READ`, `@ ... BOX`, `@ ... PROMPT` und `MENU TO` |
+| Datenbank | `USE`, `SELECT`, `APPEND BLANK`, `APPEND FROM`, `REPLACE ... WITH`, `INDEX ON ... TO`, `SEEK`, `SET FILTER TO`, `COPY STRUCTURE`, `COPY TO`, `SORT`, `TOTAL`, `JOIN`, `UPDATE` |
+| Textoberfläche | `? / ??`, `@ ... SAY`, `@ ... GET`, `READ`, `@ ... BOX`, `@ ... TO`, `@ ... PROMPT`, `MENU TO`, `SAVE SCREEN`, `RESTORE SCREEN` |
+| Ausgabe und Dateiaustausch | `LIST`, `DISPLAY`, `TEXT ... ENDTEXT`, `TYPE`, `SAVE ... ALL LIKE/EXCEPT`, `RESTORE ... ADDITIVE`, `REPORT FORM`, `LABEL FORM` |
 
 Das [Einstiegsprojekt](../beispiele/einstieg/main.prg) zeigt einen Funktionsaufruf über zwei PRG-Module. Die [Syntaxregeln im Standardheader](../plypper/include/STD.CH) zeigen die unterstützten Befehlsvarianten und ihre optionalen Klauseln. Weitere Beispiele gibt es für [Kontrollfluss und Fehlerbehandlung](../referenz/dos/fall36/CHECK.PRG), [Codeblöcke](../referenz/dos/fall46), [Datenbankbefehle](../referenz/dos/fall95) und [Formulare](../referenz/dos/fall93).
 
@@ -18,9 +19,11 @@ Das [Einstiegsprojekt](../beispiele/einstieg/main.prg) zeigt einen Funktionsaufr
 
 | Bereich | Offen oder abweichend |
 | --- | --- |
-| CA-Clipper 5.3 | `APPEND FROM` und `COPY TO` unterstützen DBF. Die Textformate `SDF` und `DELIMITED`, `COPY STRUCTURE EXTENDED`, `ORDSCOPE()`, `DBRLOCKLIST()` und die Präprozessor-Direktiven `#error` und `#stdout` fehlen. Die geprüfte `LISTBOX` ist eine ständig sichtbare Textliste mit Tastaturnavigation. |
+| CA-Clipper 5.3 | `APPEND FROM` und `COPY TO` unterstützen DBF, `SDF` und `DELIMITED` in den geprüften Varianten. Für die Datensatzauswahl beim Indexaufbau, die Grafik- und Objektklauseln der GET-Steuerelemente, `DBRLOCKLIST()` sowie die Direktiven `#error` und `#stdout` bestehen weiterhin Lücken. Die geprüfte `LISTBOX` ist eine ständig sichtbare Textliste mit Tastaturnavigation. |
 | Clipper Tools 3 | Unter anderem fehlen `WSETMOVE()`, `WSTEP()`, `DSETNOLINE()` und `SETBELL()`. Direkter DOS-Hardwarezugriff und historische Netzwerk-APIs liegen außerhalb des Umfangs. |
 | Class(y) 2.4b | Varianten wie `MESSAGE ... IS` und die Vererbung von `Get` sind eingeschränkt. `SHARED` verwendet bei Plypper einen gemeinsamen Wert. Der gemessene DOS-Lauf liefert nach der Zuweisung weiter `NIL`. [Fall 63](../referenz/dos/fall63) |
+
+`CALL` bindet ein in Plypper verfügbares Ziel ein. Für Aufrufe von DOS-Assembler wird dessen Funktionalität als Plypper-Routine oder Laufzeitfunktion bereitgestellt. `RUN` verwendet die Shell des Hostsystems. `SET VIDEOMODE` schaltet die IDE-Ausgabe zwischen Textmodus 3 und der Grafikfläche für Modus 18 um. Die Grafikfläche stellt vorhandenen Text mit der IDE-Schrift dar.
 
 ## Unterstützte Profile
 
@@ -48,6 +51,38 @@ Zuweisungen `NIL`. `METACLASS` unterstützt benutzerdefinierte Eigenschaften
 und Methoden auf dem Klassenobjekt. [SHARED-Klassenvariablen](../referenz/dos/fall63) · [Metaklassen](../referenz/dos/fall65)
 
 [Instanzen und Nachrichten](../referenz/dos/fall60) · [Klassenvariablen](../referenz/dos/fall61) · [Mehrfachvererbung](../referenz/dos/fall62) · [READONLY](../referenz/dos/fall84)
+
+### SuperClass
+
+Quellen mit `#include "SUPERCLS.CH"` laden den vorhandenen SuperClass-Header
+über das Include-Verzeichnis. In der IDE und bei `compile --project` steht es
+in `build.includeDirectories` der Projektdatei. Für direkte Compileraufrufe
+gibt es `-I /pfad/zu/INCLUDE`. Die Runtime stellt die vom Header verwendeten
+Funktionen zur Klassen- und Objektbildung bereit. Geprüft sind getrennte
+Instanzen, geschützte und schreibgeschützte Felder, Nachrichten mit
+Referenzparametern, Vererbung, `SuperBlock()`, `OClone()` und das Umbenennen
+und Entfernen geerbter Mitglieder. Eine gesperrte Feldzuweisung liefert im
+geprüften Profil `"protected"` und lässt den Feldwert erhalten.
+
+Der optionale DOS-Vergleich verwendet eine lokal bereitgestellte
+SuperClass-Installation. Die Fehlerpfade beim externen Aufruf geschützter und
+privater Methoden sind offen. [SuperClass-Referenz](../referenz/dos/fall99)
+
+### OOP-Textoberfläche
+
+Für Projekte mit dem lokal bereitgestellten `OOP.CH` kann Plypper den Textdesktop,
+Popup-Menüs und die Ja/Nein-Entscheidung im 80×25-Raster ausführen. Die
+Kompatibilität umfasst die Menüauswahl per Tastatur, die Anzeige des Filterdialogs
+und die Rückkehr aus der Artikelliste zum Hauptmenü. `TBrowse`
+unterstützt dafür auch numerische DBF-Spalten, `ColorSpec`, `DefColor` und
+horizontales Verschieben. Der Abgleich verwendet CP437-Zeichen und VGA-Farbattribute.
+Bearbeitungsmasken können Dezimalpreise direkt in DBF-Feldern ändern. OOP
+aktiviert beim Start `SET CONFIRM`. Strg+Ende übernimmt die Eingabe im aktiven
+Feld und beendet `READ`. Esc verwirft die Eingabe im aktiven Feld.
+`TBrowse:RefreshAll()` behält nach dem Anlegen eines Artikels oder nach
+`DELETE` und `PACK` die markierte Bildschirmzeile bei, soweit die verbleibenden
+Datensätze sie füllen.
+Dateiauswahl und die Druck- und Protokollbefehle sind außerhalb dieses Profils.
 
 ### CA-Clipper 5.3
 

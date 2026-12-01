@@ -1,0 +1,13 @@
+all: AB BA BB CA DB
+scope: BA BB CA
+direct 1 valid
+skip 2 valid
+soft 2 missing
+scoped desc: CA BB BA
+desc: DB CA BB BA AB
+new desc scope: CA BB BA
+top C: CA DB
+other tag: AB BA BB CA DB
+remembered scope: CA DB
+order 0 QQ
+file F

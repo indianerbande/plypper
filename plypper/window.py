@@ -186,6 +186,12 @@ class WindowTerminal(Terminal):
                 self.root.wait_variable(self.wake)
         raise WindowClosed
 
+    def key_available(self):
+        self.root.update()
+        if self.closed:
+            raise WindowClosed
+        return bool(self.queue)
+
     def request_close(self):
         self.closed = True
         self.root.withdraw()

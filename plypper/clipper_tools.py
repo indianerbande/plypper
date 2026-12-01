@@ -492,6 +492,8 @@ class TokenEnvironment:
         self.separator_before = self.separator_after = ""
 
     def select_token(self, text, separators=None, occurrence=None, skip=None):
+        if type(separators) in NUMERIC_TYPES and occurrence is None:
+            separators, occurrence = None, int(separators)
         span = select_occurrence(list(token_spans(text, separators, skip)), occurrence)
         if span is None:
             self.separator_before = self.separator_after = ""
