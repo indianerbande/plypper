@@ -1,4 +1,4 @@
-# Plypper
+<h1><img src="docs/assets/plypper-logo.png" alt="Plypper" width="600"></h1>
 
 Plypper bringt CA-Clipper-5.3-Programme auf heutige Rechner. Der Compiler übersetzt PRG-Quellen zu plattformunabhängigem Bytecode. Die Runtime führt ihn aus, öffnet DBF-Dateien und bildet Clipper-Textoberflächen nach. Die optionale Desktop-IDE bietet Projektbuilds, ein Ausgabefenster und einen Debugger.
 
