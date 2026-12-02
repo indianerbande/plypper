@@ -1,18 +1,33 @@
-# Entwicklung und Veröffentlichung
+# Zu Plypper beitragen
 
-Dieses Repository ist der gemeinsame Entwicklungsstand von Plypper. Änderungen an Code, Tests und Dokumentation werden hier entwickelt, geprüft und als Git-Commits festgehalten.
+Ein kleines PRG, das sich in Plypper anders verhält als im Original, ist bereits ein guter Beitrag. Du kannst auch ein How-to ergänzen, eine Referenz präzisieren oder eine weitere Variante eines Befehls umsetzen. [Issue melden](https://github.com/indianerbande/plypper/issues/new/choose) · [Dokumentation](docs/README.md)
 
-Das bisherige private Repository dient als Archiv für die frühere Git-Historie, die Originalmedien und die internen Analysen. Die portablen Referenztests gehören zum Entwicklungsrepo. Frische DOS-Vergleiche verwenden separat bereitgestellte lokale Werkzeuge aus dem Archiv oder einer eigenen Installation. [DOS-Referenzumgebung und lokale Pfade](referenz/dos/README.md#lokale-dos-werkzeuge-einrichten)
+## Eine Kompatibilitätslücke beschreiben
 
-## Änderungen prüfen
+- Nenne die Plypper-Version oder den Commit, das Betriebssystem, die Python-Version und gegebenenfalls die Clipper- oder Bibliotheksversion.
+- Gib das kleinste selbst geschriebene PRG an, das den Unterschied zeigt. Bei Datenbankproblemen helfen eine kleine künstliche DBF und die Schritte zu ihrer Erzeugung.
+- Zeige den erwarteten und den beobachteten Ablauf. Wenn ein DOS-Vergleich vorliegt, nenne die verwendete Variante und die Ausgabe.
+- Für Originalprogramme, Handbücher und Installationsmedien genügt eine Quellenangabe. Veröffentliche nur Dateien, die du weitergeben darfst.
 
-Vom Projektstamm aus die portablen Referenzfälle und die Zusatztests starten.
+## Code und Doku gemeinsam ändern
+
+Wenn du einen Befehl, eine Funktion oder eine Syntaxvariante implementierst oder ihr Verhalten änderst, aktualisiere die zugehörige [Referenz](docs/README.md) im selben Pull Request. Beschreibe die tatsächlich unterstützte Syntax, Parameter, Rückgabewerte und sichtbare Grenzen. Verlinke einen Referenzfall oder ein lauffähiges Beispiel für das neue Verhalten. Ergänze ein passendes [How-to](README.md#referenz-und-how-tos), wenn sich der darin gezeigte Ablauf ändert oder ein neues Rezept sinnvoll ist.
+
+Schreibe die Erläuterungen und Beispiele für Plypper selbst. Halte PRG-Dateien in CP437 und Markdown in UTF-8. Wenn bisher nur der Compilerlauf geprüft ist, beschreibe den Nachweis entsprechend. Für eine Aussage über DOS-Kompatibilität gib an, was mit welcher Originalversion verglichen wurde.
+
+## Änderungen lokal prüfen
+
+Führe die Prüfungen im Projektstamm mit Python 3.10 oder neuer aus.
 
 ```sh
-python referenz/plattform.py
 python -m unittest discover -s tests -v
+python referenz/plattform.py
 ```
 
-## Veröffentlichen
+Der Paketierungstest verwendet optional PyInstaller. Die portablen Referenztests verwenden gespeicherte DOS-Sollwerte. Ein einzelner Fall lässt sich etwa mit `python referenz/programm.py fall99` prüfen. Bei Fall 56 kann das Host-Dateisystem eine andere Reihenfolge als DOS liefern. Für frische Vergleiche bleiben die Originalwerkzeuge in deiner lokalen Installation. [DOS-Tests und Einrichtung](referenz/dos/README.md) · [Tools-Dateisuche](docs/referenz/clipper-tools.md#dateien-und-verzeichnisse)
 
-Sobald das öffentliche GitHub-Repo eingerichtet ist, werden die geprüften Commits direkt aus diesem Entwicklungsrepo veröffentlicht. Ein Wheel oder ein IDE-Setup kann bei Bedarf aus dem jeweiligen geprüften Stand gebaut werden. [Installation und Paketierung](README.md)
+Baue und starte geänderte Beispielprogramme zusätzlich über den im How-to dokumentierten Einstieg. Für Änderungen an der IDE stehen die Build-Schritte im [README](README.md#desktop-ide).
+
+## Einen Pull Request eröffnen
+
+Beschreibe kurz das neue Verhalten und die geprüften Varianten. Gib auch bekannte Abweichungen und die verwendeten Testbefehle an. Ein Wheel und ein Windows-Setup können aus dem geprüften Stand gebaut werden. [Installation und Paketierung](README.md#toolchain-installieren-und-verwenden)

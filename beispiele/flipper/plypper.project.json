@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "build": {
+    "sources": ["palette.prg"],
+    "output": "palette.ply"
+  }
+}

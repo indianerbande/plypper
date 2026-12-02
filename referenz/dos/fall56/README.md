@@ -4,7 +4,10 @@ Der Ablauf speichert und reaktiviert die laufende Token- und Dateisuche.
 Er prüft die unmittelbar angrenzenden Trenner von `TOKEN()` sowie
 `STRSWAP()` mit einem oder zwei Referenzparametern. Alle 42
 Ausgabezeilen stimmen mit CA-Clipper 5.3 Intl. und Tools 3.0 US/Canada
-überein.
+überein, sofern das Host-Dateisystem dieselbe Suchreihenfolge liefert.
+`FILESEEK()` übernimmt die Aufzählungsreihenfolge des Hosts. Auf einem
+anderen Dateisystem kann dieser Vergleich daher bei den Dateinamen und
+deren Metadaten abweichen.
 
 `SAVETOKEN()` liefert 15 Byte und `SAVEFSEEK()` 45 Byte. Die
 Schnappschüsse enthalten in Clipper laufzeitgebundene Informationen.

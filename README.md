@@ -1,17 +1,33 @@
 # Plypper
 
-Plypper kompiliert CA-Clipper-5.3-Quelltexte zu plattformunabhängigem Bytecode und führt sie in einer eigenen Runtime aus. Die Toolchain benötigt Python 3.10 oder neuer. Sie unterstützt ausgewählte Funktionen von CA-Clipper, Clipper Tools 3, Class(y) 2.4b und SuperClass. Die [Syntax- und Kompatibilitätsübersicht](docs/clipper-syntax.md) beschreibt die geprüften Varianten und bekannten Lücken.
+Plypper bringt CA-Clipper-5.3-Programme auf heutige Rechner. Der Compiler übersetzt PRG-Quellen zu plattformunabhängigem Bytecode. Die Runtime führt ihn aus, öffnet DBF-Dateien und bildet Clipper-Textoberflächen nach. Die optionale Desktop-IDE bietet Projektbuilds, ein Ausgabefenster und einen Debugger.
+
+Das Projekt ist in aktiver Entwicklung. Unterstützt sind dokumentierte Teile von CA-Clipper 5.3, Clipper Tools 3, Class(y) 2.4b, SuperClass und Flipper 5.0. Wenn du ein altes Programm wieder zum Laufen bringst, helfen uns kleine Beispiele für noch fehlende Befehle und Abweichungen. [Kompatibilitätsprofile](docs/clipper-syntax.md) · [MIT-Lizenz](LICENSE)
+
+[Dokumentation](docs/README.md) · [How-tos](#referenz-und-how-tos) · [Mitwirken](CONTRIBUTING.md) · [Issue melden](https://github.com/indianerbande/plypper/issues/new/choose)
 
 ## Erstes Projekt ausführen
 
-Im Projektstamm ausführen.
+Du brauchst Python 3.10 oder neuer. Klonen, bauen und starten geht direkt im Terminal.
 
 ```sh
+git clone https://github.com/indianerbande/plypper.git
+cd plypper
 python -m plypper compile --project beispiele/einstieg/plypper.project.json
 python -m plypper run --project beispiele/einstieg/plypper.project.json
 ```
 
 Das Programm berechnet den Bestellwert von drei Artikeln zu je 12,50. Im Terminal erscheint `Bestellwert: 37.50`. Die Hauptprozedur ruft eine Funktion aus einem zweiten PRG-Modul auf. Die Projektdatei gibt die Reihenfolge der Quellen und den Pfad zur Ausgabe `einstieg.ply` vor. [Hauptprozedur](beispiele/einstieg/main.prg) · [Bestellfunktion](beispiele/einstieg/bestellung.prg) · [Projektdatei](beispiele/einstieg/plypper.project.json)
+
+## Referenz und How-tos
+
+| Bereich | Referenz | Beispiel zum Nachbauen |
+| --- | --- | --- |
+| CA-Clipper 5.3 | [Befehle](docs/referenz/clipper-befehle.md) · [Funktionen](docs/referenz/clipper-funktionen.md) | [Eine DBF anlegen, indizieren und exportieren](docs/howtos/clipper-dbf.md) |
+| Clipper Tools 3 | [Befehle und Funktionen](docs/referenz/clipper-tools.md) | [Eine Teileliste aufbereiten](docs/howtos/tools-text.md) |
+| Flipper 5.0 | [VGA, Palette und Eingabe](docs/referenz/flipper.md) | [Ein VGA-Muster zeichnen](docs/howtos/flipper-vga.md) |
+| Class(y) 2.4b | [Klassen und Nachrichten](docs/referenz/classy.md) | [Einen Zähler mit Unterklasse schreiben](docs/howtos/classy-zaehler.md) |
+| SuperClass | [Headerbefehle und Laufzeit](docs/referenz/superclass.md) | [Ein Konto und eine Bonusklasse bauen](docs/howtos/superclass-konto.md) |
 
 ## Toolchain installieren und verwenden
 
@@ -70,8 +86,8 @@ python referenz/plattform.py
 python -m unittest discover -s tests -v
 ```
 
-Der erste Befehl führt die portablen Referenzfälle gegen gespeicherte DOS-Sollwerte aus. Der zweite prüft unter anderem Mehrbenutzerzugriff, Wiederanlauf, Textfenster und Debugging. Unter Linux kann der Fenstertest mit `xvfb-run -a python -m unittest discover -s tests -v` laufen.
+Der erste Befehl vergleicht mit gespeicherten DOS-Sollwerten. Auf manchen Host-Dateisystemen kann die Suchreihenfolge in Fall 56 abweichen. Der zweite prüft unter anderem Mehrbenutzerzugriff, Wiederanlauf, Textfenster und Debugging. Unter Linux kann der Fenstertest mit `xvfb-run -a python -m unittest discover -s tests -v` laufen.
 
 Frische Vergleiche gegen das Original sind optional und verwenden separat bereitgestellte lokale DOS-Werkzeuge. [DOS-Referenzfälle und Einrichtung](referenz/dos/README.md)
 
-[Entwicklung und Veröffentlichung](CONTRIBUTING.md)
+[Beiträge zur Toolchain, zu Referenzfällen und Dokumentation](CONTRIBUTING.md)

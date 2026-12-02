@@ -2,6 +2,8 @@
 
 Plypper übersetzt PRG-Quellen für CA-Clipper 5.3 und unterstützt ausgewählte Funktionen von Clipper Tools 3, Class(y) 2.4b und SuperClass. Die folgenden Profile beschreiben den Umfang, den die verlinkten Referenzfälle prüfen. Für weitere Varianten gibt es die Handbücher zu [CA-Clipper 5.3](https://harbour.github.io/doc/clc53.html) und [Clipper Tools 3](https://harbour.github.io/doc/clct3.html).
 
+Für Syntax, Argumente und lauffähige Beispiele siehe die [Befehlsreferenzen und How-tos](README.md).
+
 ## Schnellübersicht zur Syntax
 
 | Bereich | Unterstützte Schreibweisen |
@@ -50,7 +52,7 @@ und ihre Unterklassen. Im getesteten Class(y)-DOS-Lauf blieben sie nach
 Zuweisungen `NIL`. `METACLASS` unterstützt benutzerdefinierte Eigenschaften
 und Methoden auf dem Klassenobjekt. [SHARED-Klassenvariablen](../referenz/dos/fall63) · [Metaklassen](../referenz/dos/fall65)
 
-[Instanzen und Nachrichten](../referenz/dos/fall60) · [Klassenvariablen](../referenz/dos/fall61) · [Mehrfachvererbung](../referenz/dos/fall62) · [READONLY](../referenz/dos/fall84)
+[Instanzen und Nachrichten](../referenz/dos/fall60) · [Klassenvariablen](../referenz/dos/fall61) · [Mehrfachvererbung](../referenz/dos/fall62) · [READONLY](../referenz/dos/fall84) · [Class(y)-Referenz](referenz/classy.md) · [Zähler-How-to](howtos/classy-zaehler.md)
 
 ### SuperClass
 
@@ -66,7 +68,7 @@ geprüften Profil `"protected"` und lässt den Feldwert erhalten.
 
 Der optionale DOS-Vergleich verwendet eine lokal bereitgestellte
 SuperClass-Installation. Die Fehlerpfade beim externen Aufruf geschützter und
-privater Methoden sind offen. [SuperClass-Referenz](../referenz/dos/fall99)
+privater Methoden sind offen. [SuperClass-Referenz](referenz/superclass.md) · [Konto-How-to](howtos/superclass-konto.md) · [DOS-Vergleich](../referenz/dos/fall99)
 
 ### OOP-Textoberfläche
 
@@ -138,26 +140,8 @@ Argument- und Bereichsfehler bei den geprüften Operatoren, Arrayzugriffen und L
 
 ### Clipper Tools 3
 
-Die Referenzfälle und Originalbeispiele prüfen die folgenden Tools-Funktionen in den dokumentierten Varianten. Referenzübergabe mit `CSETREF()` ist unter anderem für `POSCHAR()`, `CHARSORT()`, `JUSTLEFT()`, `REPLALL()`, `WORDREPL()` und `CHARRELREP()` abgenommen. [Handbuch zu CA-Clipper Tools 3](https://harbour.github.io/doc/clct3.html)
+Die [Tools-Referenz](referenz/clipper-tools.md) beschreibt verfügbare Zeichen-, Datei-, Mathematik- und Bildschirmfunktionen sowie die Host-Abbildung für Laufwerke. Referenzübergabe mit `CSETREF()` ist unter anderem für `POSCHAR()`, `CHARSORT()`, `JUSTLEFT()`, `REPLALL()`, `WORDREPL()` und `CHARRELREP()` geprüft. [Teilelisten-How-to](howtos/tools-text.md)
 
-| Bereich | Funktionen |
-| --- | --- |
-| Zeichen und Byteoperationen | `ADDASCII`, `ASCPOS`, `VALPOS`, `CHARADD`, `CHARAND`, `CHAREVEN`, `CHARLIST`, `CHARMIRR`, `CHARMIX`, `CHARNOLIST`, `CHARNOT`, `CHARODD`, `CHARONE`, `CHARONLY`, `CHAROR`, `CHARREM`, `CHARREPL`, `CHARSWAP`, `CHARXOR` |
-| Segmentieren und suchen | `AFTERATNUM`, `ATADJUST`, `ATNUM`, `ATREPL`, `ATTOKEN`, `BEFORATNUM`, `CSETATMUPA`, `LIKE`, `NUMAT`, `NUMTOKEN`, `POSALPHA`, `POSLOWER`, `POSRANGE`, `POSUPPER`, `SETATLIKE`, `STRDIFF`, `TOKEN`, `TOKENAT`, `TOKENEND`, `TOKENINIT`, `TOKENLOWER`, `TOKENNEXT`, `TOKENSEP`, `TOKENUPPER`, `SAVETOKEN`, `RESTTOKEN`, `STRSWAP`, `WORDONE`, `WORDONLY`, `WORDSWAP`, `WORDTOCHAR` |
-| Füllen, kürzen, ersetzen und sortieren | `CENTER`, `CHARSORT`, `COUNTLEFT`, `COUNTRIGHT`, `CSETREF`, `PADLEFT`, `PADRIGHT`, `POSCHAR`, `POSDEL`, `POSDIFF`, `POSEQUAL`, `POSINS`, `POSREPL`, `RANGEREM`, `RANGEREPL`, `REMALL`, `REMLEFT`, `REMRIGHT` |
-| Zahlen und Bits | `CTON`, `NTOC`, `NUMAND`, `NUMNOT`, `NUMOR`, `NUMXOR`, `NUMLOW`, `NUMHIGH`, `NUMROL`, `NUMMIRR`, `NUMCOUNT`, `SETBIT`, `CLEARBIT`, `ISBIT`, `ASCIISUM` |
-| Datenbankinformationen | `DATATYPE`, `DBFDSKSIZE`, `DBFSIZE`, `FIELDDECI`, `FIELDNUM`, `FIELDSIZE`, `FIELDTYPE` |
-| Finanzmathematik | `FACT`, `FV`, `PAYMENT`, `PERIODS`, `PV`, `RATE` |
-| Mathematik | `ACOS`, `ACOT`, `ASIN`, `ATAN`, `ATN2`, `CEILING`, `CELSIUS`, `COS`, `COT`, `DTOR`, `EXPONENT`, `FAHRENHEIT`, `FLOOR`, `GETPREC`, `LOG10`, `MANTISSA`, `PI`, `RTOD`, `SETPREC`, `SIGN`, `SIN`, `TAN` |
-| Kalender | `ADDMONTH`, `BOM`, `EOM`, `BOQ`, `EOQ`, `BOY`, `EOY`, `CTODOW`, `CTOMONTH`, `DMY`, `DOY`, `ISLEAP`, `LASTDAYOM`, `MDY`, `NTOCDOW`, `NTOCMONTH`, `QUARTER`, `WEEK`, `WOM` |
-| Zeit | `TIMETOSEC`, `SECTOTIME`, `TIMEVALID` |
-| Dateiwerkzeuge | `TEMPFILE`, `TRUENAME`, `FILESEEK`, `SAVEFSEEK`, `RESTFSEEK`, `FILENAME`, `FILEATTR`, `FILESIZE`, `FILEDATE`, `FILETIME`, `FILESTR`, `FILECOPY`, `FILECOPEN`, `FILECCLOSE`, `FILECCONT`, `FILECDATI`, `FILEAPPEND`, `FILEMOVE`, `FILECHECK`, `STRFILE`, `FILEDELETE`, `SETFCREATE`, `CSETSAFETY` |
-| Zeichenrelationen und Ausrichtung | `CHARRELA`, `CHARRELREP`, `CHARSPREAD`, `EXPAND`, `JUSTLEFT`, `JUSTRIGHT`, `REPLALL`, `REPLLEFT`, `REPLRIGHT`, `TABEXPAND`, `TABPACK`, `WORDREPL` |
-| Packformate | `CHARPACK`, `CHARUNPACK` | [Fall 45](../referenz/dos/fall45) |
-| System und Laufwerke | `DISKNAME`, `DISKCHANGE`, `DISKFREE`, `DISKTOTAL`, `DISKREADY`, `DISKREADYW`, `DISKSTAT`, `DRIVETYPE`, `DISKTYPE`, `FLOPPYTYPE`, `NETDISK`, `NUMDISKL`, `NUMDISKF`, `NUMDISKH`, `VOLSERIAL`, `NUMFILES`, `FILESMAX`, `FILESFREE`, `GETCOUNTRY`, `OSVER`, `ENVPARAM`, `GETENV`, `SSETBREAK`, `SSETVERIFY` | [Fall 80](../referenz/dos/fall80) |
-| Verzeichnisse und Metadaten | `DIRCHANGE`, `DIRMAKE`, `DIRNAME`, `DIRREMOVE`, `FILEVALID`, `SETFATTR`, `SETFDATI` | [Fall 48](../referenz/dos/fall48) |
-| Prüfwerte und Konvertierung | `BITTOC`, `CHECKSUM`, `CTOBIT`, `CTOF`, `FTOC`, `HEXTOSTR`, `LTOC`, `LTON`, `STRTOHEX`, `XTOC` |
-| Laufzeitprofile | `CSETDATE`, `CSETDECI`, `CSETDEFA`, `CSETKEY`, `CSETPATH`, `CSETALL`, `CSETCENT`, `CSETCONF`, `CSETDELE`, `CSETESCA`, `CSETEXAC`, `CSETEXCL`, `CSETSOFT`, `CSETUNIQ` |
-| Eingabe | `COUNTGETS`, `CURRENTGET`, `CSETCURS`, `DSETTYPE`, `GETFLDCOL`, `GETFLDROW`, `GETFLDVAR`, `KEYREAD`, `KEYSEND`, `NUMFKEY`, `SETLASTKEY` |
-| Allgemeine Funktionen | `BLANK`, `COMPLEMENT`, `MILLISEC`, `NUL`, `RAND`, `RANDOM`, `TOOLVER` |
-| Textspeicher und Farbe | `CHARWIN`, `CLEARSLOW`, `CLEARWIN`, `GETCLEARA`, `GETCLEARB`, `SCREENMARK`, `SETCLEARA`, `SETCLEARB`, `INVERTATTR`, `INVERTWIN`, `SAYDOWN`, `SAYMOVEIN`, `SAYSPREAD`, `CLEAREOL`, `COLORREPL`, `COLORTON`, `COLORWIN`, `FILESCREEN`, `NTOCOLOR`, `NUMCOL`, `SAYSCREEN`, `SCREENATTR`, `SCREENFILE`, `SCREENMIX`, `SCREENSTR`, `STRSCREEN` |
+### Flipper 5.0
+
+Das VGA-Profil bietet 640 × 480 Pixel mit 16 Farben im IDE-Textpanel. Es enthält die geprüften Grafik-, Paletten- und Eingabeaufrufe und den Rückweg in den Textmodus. [Flipper-Referenz](referenz/flipper.md) · [VGA-How-to](howtos/flipper-vga.md)
