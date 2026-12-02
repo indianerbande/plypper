@@ -1,19 +1,10 @@
-# Fall 53 – Dateiprüfsummen und Kopierzustand
+# Case 53 — File checksums and copy state
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Der FAT12-Lauf vergleicht `FILECHECK()` und `CHECKSUM()` bei leeren
-und binären Daten, kleinen und langen Dateien sowie bei einem Platzhalter.
-Die Probe über 64 KiB prüft auch den Überlauf des Längenfelds der
-Dateiprüfsumme. Die Kopierfunktionen prüfen, ob Zeitstempel übernommen
-werden und wann ein Kopiervorgang abgeschlossen ist.
+The FAT12 run compares `FILECHECK()` and `CHECKSUM()` on empty and binary data, small and large files, and a wildcard. The test over 64 KiB also checks overflow of the file checksum's length field. The copy functions check timestamp preservation and when a copy is considered complete.
 
-In einer zusätzlichen Originalmessung füllte `FILECOPY(..., .T.)` eine
-160-KiB-Diskette mit 160.256 Bytes. `FILECCONT()` schrieb die
-fehlenden 31.744 Bytes auf den zweiten Datenträger. Der Python-Zusatztest
-simuliert die gemessene Kapazitätsgrenze und vergleicht beide
-Dateiabschnitte vollständig mit der Eingabe. Die belegte Kapazität des
-Hostlaufwerks spielt dabei keine Rolle.
+In a separate measurement with the original, `FILECOPY(..., .T.)` filled a 160 KiB disk with 160,256 bytes. `FILECCONT()` wrote the remaining 31,744 bytes to the second volume. The additional Python test simulates the measured capacity limit and compares both complete file segments with the input. The amount of disk space in use on the host does not affect it.
 
 ```sh
 python3 referenz/programm.py fall53

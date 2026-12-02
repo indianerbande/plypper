@@ -1,8 +1,8 @@
-# Mit SuperClass ein Konto und eine Bonusklasse bauen
+# Build an account and a bonus subclass with SuperClass
 
-[English](superclass-konto.en.md)
+[Deutsch](superclass-konto.de.md)
 
-Das Beispiel enthält ein Konto mit einem von außen lesbaren Saldo, eine davon abgeleitete Bonusvariante und eine Kopie. Es verwendet die SuperClass-Laufzeitfunktionen von Plypper und läuft direkt aus dem öffentlichen Checkout. [Vollständiger Quelltext](../../beispiele/superclass/main.prg)
+The example has an account whose balance is readable from outside, a derived bonus account, and a clone. It uses Plypper's SuperClass runtime functions and runs directly from the public checkout. [Complete source](../../beispiele/superclass/main.prg)
 
 ```sh
 python -m plypper compile -w -o superclass.ply beispiele/superclass/main.prg
@@ -17,24 +17,24 @@ Original: 13
 Kopie: 14
 ```
 
-## Eine Klasse definieren und Instanzen erzeugen
+## Define a class and create instances
 
-1. `Konto()` hält die Definition in `STATIC hKlasse`. Beim ersten Aufruf öffnet `ChyClassDef("Konto")` die Definition.
-2. `ChyVarType("R")` markiert die folgenden Felder als schreibgeschützt. `ChyInstName("nStand")` legt das Feld an.
-3. `ChyMethod()` registriert `Init` und `Buchen` als Nachrichten. Das Objekt steht im Block an erster Stelle. Der Block reicht es zusammen mit den Nachrichtenargumenten an die eigentliche Funktion weiter.
-4. `NewClassDef("Konto")` schließt die Definition ab. `NewObject(hKlasse)` erzeugt bei jedem Aufruf ein Objekt mit eigenen Feldwerten. `Konto():Init(10)` setzt den Anfangsstand.
+1. `Konto()` stores the definition in `STATIC hKlasse`. On the first call, `ChyClassDef("Konto")` opens the definition.
+2. `ChyVarType("R")` marks subsequent fields as read-only. `ChyInstName("nStand")` declares the field.
+3. `ChyMethod()` registers `Init` and `Buchen` as messages. The first parameter of the block is the object. The block forwards it and the message arguments to the implementation function.
+4. `NewClassDef("Konto")` closes the definition. Each call to `NewObject(hKlasse)` creates an object with its own field values. `Konto():Init(10)` sets its opening balance.
 
-## Erben, die Basismethode aufrufen und klonen
+## Inherit, call the base method, and clone
 
-`ChyInherit(Konto())` übernimmt die Mitglieder der Basisklasse. Die Bonusklasse registriert `Buchen` erneut und ersetzt damit die geerbte Nachricht. `SuperBlock("Konto", "Buchen", @bBasis)` holt den ursprünglichen Methodenblock. `Eval(bBasis, self, nBetrag + 1)` führt ihn auf dem aktuellen Objekt aus. Das Konto mit Startwert 20 erhält bei einer Buchung über 3 dadurch den Stand 24.
+`ChyInherit(Konto())` copies the base class members. The bonus class registers `Buchen` again, overriding the inherited message. `SuperBlock("Konto", "Buchen", @bBasis)` retrieves the original method block. `Eval(bBasis, self, nBetrag + 1)` runs it on the current object. Posting 3 to the bonus account with an opening balance of 20 therefore brings it to 24.
 
-`OClone(oKonto)` kopiert die Feldbelegungen. Eine spätere Änderung des numerischen Feldes wirkt nur auf die Kopie. Arrays in Feldern bleiben gemeinsam referenziert.
+`OClone(oKonto)` copies the field values. A subsequent change to the numeric field affects only the clone. Arrays held in fields remain shared by reference.
 
-Für ein bestehendes Projekt mit `#include "SUPERCLS.CH"` füge den Ordner deiner lokalen SuperClass-Installation mit `-I` oder über `build.includeDirectories` hinzu. [Headerbefehle und Laufzeitreferenz](../referenz/superclass.md) · [Projektdatei](../formate.md#projektdatei)
+For an existing project with `#include "SUPERCLS.CH"`, add the header directory from your local SuperClass installation using `-I` or `build.includeDirectories` in the project file. [Header commands and runtime reference](../referenz/superclass.md) · [Project file](../formate.md#project-file)
 
-## Geerbte Mitglieder anpassen und Werte per Referenz ändern
+## Adapt inherited members and update values by reference
 
-Im [Gepäckbeispiel](../../beispiele/superclass/gepaeck.prg) übernimmt `Fracht()` die Definition von `Gepaeck()`. Die Frachtklasse benennt das Gewichtsfeld und die Nachricht für die Kategorie um und entfernt das Etikett. Der neue Methodenblock für `Reserve` greift auf `self:nFrachtgewicht` zu. Die geerbte Methode `Abziehen` wird entfernt, weil ihr Block den früheren Feldnamen erwartet.
+In the [luggage example](../../beispiele/superclass/gepaeck.prg), `Fracht()` inherits the definition from `Gepaeck()`. The cargo class renames the weight field and the category message, and removes the tag. The new `Reserve` method block accesses `self:nFrachtgewicht`. The inherited `Abziehen` method is removed because its block expects the old field name.
 
 ```sh
 python -m plypper compile -w -o gepaeck.ply beispiele/superclass/gepaeck.prg
@@ -47,4 +47,4 @@ Frei nach Fracht: 4
 Frachtart: Transportgut
 ```
 
-`oFracht:Reserve(@nFrei)` bindet die Variable des Aufrufers an den Blockparameter `nRest`. Der Block gibt sie mit einem weiteren `@nRest` an `PlatzAbziehen()` weiter. Die Zuweisung dort ändert damit dieselbe Variable. `ChyRenameInst()` und `ChyRenameMeth()` ändern die Mitgliedsnamen der gerade definierten Klasse. Blocks, die den früheren Namen ausdrücklich verwenden, müssen angepasst oder ersetzt werden.
+`oFracht:Reserve(@nFrei)` binds the caller's variable to the block parameter `nRest`. The block passes it on to `PlatzAbziehen()` with `@nRest`, so the assignment there updates the same variable. `ChyRenameInst()` and `ChyRenameMeth()` change the member names in the class currently being defined. Update or replace blocks that explicitly use the old names.

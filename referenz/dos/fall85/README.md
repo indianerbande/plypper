@@ -1,17 +1,10 @@
-# Fall 85 – Automatischer Aufruf einer Oberklassenmethode
+# Case 85 — Automatic base method calls
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Der Zusatz `, ()` oder `, (Argumente)` an einer `METHOD`-Definition ruft
-die gleichnamige Oberklassenmethode vor dem Methodenrumpf auf. Mit
-`, Methodenname(Argumente)` lässt sich eine andere Methode der Oberklasse
-aufrufen. Die Methode arbeitet auf derselben Instanz. Der Fall prüft
-den impliziten Basisinitialisierer, leere und berechnete Argumentlisten,
-die Reihenfolge der Aufrufe sowie `BasicNew()` ohne Initialisierung.
+Adding `, ()` or `, (Arguments)` to a `METHOD` definition calls the base method of the same name before the method body. A clause such as `, MethodName(Arguments)` calls a different base method. The method runs on the same instance. The case checks the implicit base initializer, empty and computed argument lists, call order, and `BasicNew()` without initialization.
 
-Sieben Ausgabezeilen, Compilerdiagnosen und Programmstatus stimmen mit
-CA-Clipper 5.3 Intl., Class(y) 2.4b und Blinker 6 überein. Zur Einrichtung
-siehe [Fall 60](../fall60).
+All seven output lines, compiler diagnostics, and program exit status match CA-Clipper 5.3 Intl., Class(y) 2.4b, and Blinker 6. See [case 60](../fall60/README.md) for setup.
 
 ```sh
 python3 referenz/programm.py fall85

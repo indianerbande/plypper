@@ -1,12 +1,12 @@
-# Eine Artikeltabelle anlegen und exportieren
+# Create and export an inventory table
 
-[English](clipper-dbf.en.md)
+[Deutsch](clipper-dbf.de.md)
 
-Das Beispiel legt zwei Artikel in einer DBF an, sucht einen Artikel über einen NTX-Index und exportiert Angebote in eine zweite DBF. Es verwendet den Standardtreiber DBFNTX. [Vollständiger Quelltext](../../beispiele/clipper/artikel.prg)
+This example adds two items to a DBF, finds one item through an NTX index, and exports discounted items to a second DBF. It uses DBFNTX, the default driver. [Complete source](../../beispiele/clipper/artikel.prg)
 
-## Bauen und starten
+## Build and run
 
-Voraussetzung ist ein Checkout mit Python 3.10 oder neuer. Im Stammverzeichnis bauen. `run --artifact` startet die eigenständige Bytecode-Datei aus ihrem eigenen Ordner. Dort entstehen auch die DBF- und NTX-Dateien.
+You'll need a checkout and Python 3.10 or later. Build from the repository root. `run --artifact` starts this standalone bytecode file from its own directory, where it also creates the DBF and NTX files.
 
 ```sh
 mkdir dbf-demo
@@ -14,18 +14,18 @@ python -m plypper compile -w -o dbf-demo/artikel.ply beispiele/clipper/artikel.p
 python -m plypper run --artifact dbf-demo/artikel.ply
 ```
 
-Die Ausgabe enthält diese Zeilen.
+The program prints the diskette's price and the number of items exported.
 
 ```text
 Diskette 2.50
 Exportierte Artikel: 1
 ```
 
-## Den Ablauf nachvollziehen
+## How it works
 
-1. `DbCreate("ARTIKEL", aStruktur)` legt die Felder `NR`, `NAME` und `PREIS` an. Ein Feld wird als Array aus Name, Typ, Gesamtlänge und Anzahl der Dezimalstellen beschrieben.
-2. `USE ARTIKEL EXCLUSIVE NEW` öffnet die Tabelle in einem eigenen Arbeitsbereich. `APPEND BLANK` fügt jeweils einen leeren Datensatz hinzu. `REPLACE` belegt seine Felder.
-3. `INDEX ON NR TO ARTNR` erzeugt `ARTNR.NTX` und macht den Index zum Suchpfad. `SEEK 10` sucht die numerische Artikelnummer. `Found()` zeigt an, ob ein Treffer vorliegt.
-4. `COPY TO ANGEBOT FIELDS NR, NAME, PREIS FOR PREIS < 10` legt eine DBF mit den ausgewählten Feldern und Datensätzen an. Nach dem Öffnen der Kopie liefert `LastRec()` hier die Anzahl ihrer Datensätze.
+1. `DbCreate("ARTIKEL", aStruktur)` creates the fields `NR`, `NAME`, and `PREIS`. Each field is described by an array containing its name, type, total width, and number of decimal places.
+2. `USE ARTIKEL EXCLUSIVE NEW` opens the table in a separate work area. Each `APPEND BLANK` adds an empty record. `REPLACE` sets its field values.
+3. `INDEX ON NR TO ARTNR` creates `ARTNR.NTX` and selects it for lookups. `SEEK 10` searches for the numeric item number. `Found()` reports whether there was a match.
+4. `COPY TO ANGEBOT FIELDS NR, NAME, PREIS FOR PREIS < 10` creates a DBF containing the selected fields and records. After opening the copy, `LastRec()` returns its record count.
 
-Setze den Grenzpreis im `COPY TO` auf `20` und baue in einem frischen Demoordner erneut. In der Zieldatei stehen anschließend beide Artikel. [Befehlsreferenz](../referenz/clipper-befehle.md#datenbank-und-arbeitsbereiche) · [DBF- und Textformate](../formate.md#dbf-importieren-und-exportieren)
+Change the price limit in `COPY TO` to `20`, then build and run again in a fresh demo directory. The destination contains both items. [Command reference](../referenz/clipper-befehle.md#databases-and-work-areas) · [DBF and text formats](../formate.md#import-and-export-dbf-records)

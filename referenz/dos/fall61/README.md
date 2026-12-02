@@ -1,15 +1,10 @@
-# Fall 61 – Class(y)-Klassenvariablen
+# Case 61 — Class(y) class variables
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Instanzen lesen und schreiben Klassenvariablen über `:Class`.
-Das Programm prüft den einmaligen Aufruf von `InitClass()`,
-geerbte Klassenmethoden und getrennte Klassenvariablen für
-Ober- und Unterklassen.
+Instances read and write class variables through `:Class`. The program checks that `InitClass()` is called once, that class methods can be inherited, and that base classes and subclasses have separate class variable values.
 
-13 Ausgabezeilen stimmen mit CA-Clipper 5.3 Intl., Class(y) 2.4b
-und Blinker 6 im Real Mode überein. Die Einrichtung entspricht
-[Fall 60](../fall60).
+All 13 output lines match CA-Clipper 5.3 Intl., Class(y) 2.4b, and Blinker 6 in real mode. Set up the environment as for [case 60](../fall60/README.md).
 
 ```sh
 python3 referenz/programm.py fall61

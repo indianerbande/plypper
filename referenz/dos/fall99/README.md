@@ -1,24 +1,12 @@
-# Fall 99 – SuperClass-Kern
+# Case 99 — SuperClass core
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Zwei Instanzen halten getrennte Feldwerte. Interne Methoden können geschützte
-und schreibgeschützte Felder ändern. Unzulässige Zugriffe auf diese Felder
-liefern im geprüften Profil `"protected"`. Das Programm prüft Methoden mit
-mehreren Argumenten und Referenzparametern, den Aufruf einer Basismethode über
-einen gespeicherten `SuperBlock()` und den Vorrang der später übernommenen
-Oberklasse. Es prüft auch umbenannte und entfernte Mitglieder. Bei
-`OClone()` bleiben die Feldzuweisungen unabhängig und enthaltene Arrays
-bleiben gemeinsam referenziert.
+Two instances keep independent field values. Internal methods can modify protected and read-only fields. Disallowed access to those fields returns `"protected"` in the verified profile. The program checks methods with multiple arguments and reference parameters, invoking a base method through a saved `SuperBlock()`, and precedence for the base class inherited last. It also checks renamed and removed members. With `OClone()`, later field assignments are independent and contained arrays remain shared by reference.
 
 ```sh
 python referenz/programm.py fall99
 SUPERCLASS_ROOT=/pfad/zur/installation python referenz/programm.py --dos fall99
 ```
 
-Für den DOS-Lauf enthält der Installationsordner `BIN/CLIPPER.EXE`,
-`ETC/BLINKER.EXE`, die Clipper-Standardbibliotheken und `SUPERCLS.LIB`
-unter `LIB`. Ohne `SUPERCLASS_ROOT` sucht der Runner in
-`referenz/dos/.lokal/superclass`. Den Pfad zu DOSBox-X kann man mit
-`--emulator` setzen. Der Installationsordner wird schreibgeschützt eingehängt.
-Der portable Vergleich verwendet die aufgezeichneten DOS-Ergebnisse.
+For the DOS run the installation directory contains `BIN/CLIPPER.EXE`, `ETC/BLINKER.EXE`, the standard Clipper libraries, and `SUPERCLS.LIB` under `LIB`. Without `SUPERCLASS_ROOT`, the runner looks in `referenz/dos/.lokal/superclass`. Use `--emulator` to set the DOSBox-X path. The installation directory is mounted read-only. The portable comparison uses recorded DOS results.

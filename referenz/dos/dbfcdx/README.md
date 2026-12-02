@@ -1,20 +1,11 @@
-# DBFCDX-Originalreferenz
+# Original DBFCDX reference
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-CA-Clipper 5.3 Intl. erzeugt eine Tabelle mit Zeichen-, Zahlen- und
-Memofeldern und bindet `DBFCDX.LIB` und `_DBFCDX.LIB`. Der aktive
-Treiber meldet sich als `_DBFCDX`. Eine strukturelle CDX-Datei hält
-die Tags BYNAME und BYQTY. Beim erneuten Öffnen lädt der Treiber beide
-Tags automatisch. Der Ablauf prüft die Reihenfolge, `SEEK`, eine
-Schlüsseländerung in beiden Tags und das geänderte Memo.
+CA-Clipper 5.3 Intl. creates a table with character, numeric, and memo fields and links `DBFCDX.LIB` and `_DBFCDX.LIB`. The active driver identifies itself as `_DBFCDX`. A structural CDX holds the BYNAME and BYQTY tags. The driver loads both tags automatically when the table reopens. The test checks ordering, `SEEK`, a key change in both tags, and the updated memo.
 
 ```sh
 python3 referenz/dbfcdx.py
 ```
 
-Der Lauf vergleicht 13 Ergebniszeilen, das DBF-Feldlayout und die
-Datensätze sowie CDX und FPT bytegenau. Die Originaldateien dienen als Eingabemuster für das Format. Der
-implementierte DBFCDX-Treiber wird in den [Fällen 66](../fall66),
-[67](../fall67), [68](../fall68) und [69](../fall69) mit
-beidseitigem Dateiaustausch geprüft.
+The run compares 13 result lines, the DBF field layout and records, and the exact bytes of the CDX and FPT files. The original files serve as sample inputs for the format. [Cases 66](../fall66/README.md), [67](../fall67/README.md), [68](../fall68/README.md), and [69](../fall69/README.md) verify the implemented DBFCDX driver with file interchange in both directions.

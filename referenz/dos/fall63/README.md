@@ -1,18 +1,10 @@
-# Fall 63 – Class(y)-Klassenvariablen mit SHARED
+# Case 63 — Class(y) class variables with SHARED
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Ausgangspunkt ist eine Klasse mit einer normalen Klassenvariable und
-einer mit `SHARED` deklarierten Variablen. Beide Klassen starten mit
-`NIL`. Der Ablauf schreibt über die Oberklasse, die Unterklasse und
-das Klassenobjekt einer Instanz. Normale Klassenvariablen bleiben
-getrennt.
+The starting point is a class with a regular class variable and a variable declared with `SHARED`. Both classes start with `NIL`. The program writes through the base class, the subclass, and an instance's class object. Regular class variables stay separate.
 
-Unter Clipper 5.3 Intl., Class(y) 2.4b und Blinker 6 im Real Mode
-liefert der Zugriff auf die gemeinsame Variable nach einer Zuweisung
-weiterhin `NIL`. Plypper speichert den Wert gemeinsam, wie im
-Class(y)-Handbuch beschrieben. Die Suite prüft beide Ausgaben
-jeweils gegen ihre eigene Datei `RESULT.TXT` oder `PLYPPER.TXT`.
+With Clipper 5.3 Intl., Class(y) 2.4b, and Blinker 6 in real mode, reading the shared variable still returns `NIL` after an assignment. Plypper shares the value as described in the Class(y) manual. The suite compares each implementation against its own expected output, `RESULT.TXT` or `PLYPPER.TXT`.
 
 ```sh
 python3 referenz/programm.py fall63

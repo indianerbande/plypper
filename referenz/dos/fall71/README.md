@@ -1,11 +1,10 @@
-# Fall 71 – DBF- und Feldinformationen
+# Case 71 — DBF and field information
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Dateigrößen vor und nach COMMIT, Feldnummern und Typcodes. Der Fall prüft die Feldinformationen für gültige Positionen sowie Position null. Referenzparameter werden als solche erkannt.
+The case checks file sizes before and after `COMMIT`, field numbers, and type codes. It looks up field information at valid positions and at position zero. It also checks that reference arguments are identified correctly.
 
-Der frische DOS-Lauf verwendet CA-Clipper 5.3 Intl. und die lokal
-gepatchte Bibliothek der CA-Clipper Tools 3.0b.
+A fresh DOS run uses CA-Clipper 5.3 Intl. and the locally patched CA-Clipper Tools 3.0b library.
 
 ```sh
 python3 referenz/programm.py fall71

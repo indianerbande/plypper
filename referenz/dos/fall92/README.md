@@ -1,36 +1,23 @@
-# Fall 92 – Text und Memofelder mit MEMOEDIT()
+# Case 92 — Editing text and memos with MEMOEDIT()
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Das Prüfprogramm öffnet einen Text aus einem DBF-Memofeld,
-speichert eine Änderung und verwirft eine zweite. Es öffnet die
-DBF erneut und prüft den gespeicherten Wert.
+The test program opens text from a DBF memo, saves one change, and discards another. It reopens the DBF and checks the stored value.
 
-Die 42 gepufferten Folgen vergleichen Rückgabewert, Tastencode,
-Cursor und je 66 VGA-Zellen mit CA-Clipper 5.3 Intl. Sie prüfen
-unter anderem Lese- und Anzeigemodus, harte und weiche Umbrüche,
-Tabulatoren, Einfügen und Überschreiben, Löschbefehle und
-Startpositionen. Die Benutzerfunktion protokolliert
-`ME_INIT`, `ME_IDLE`, `ME_UNKEY` und `ME_UNKEYX` mit den
-jeweiligen Positionen. Die Folge mit sichtbarer Einfügeanzeige
-vergleicht zusätzlich 20 VGA-Zellen der Statuszeile.
+The 42 buffered sequences compare return values, key codes, the cursor, and 66 VGA cells each with CA-Clipper 5.3 Intl. They cover reading and display modes, hard and soft line breaks, tabs, inserting and overwriting, delete commands, and starting positions. The user callback logs `ME_INIT`, `ME_IDLE`, `ME_UNKEY`, and `ME_UNKEYX` with their positions. The sequence with an insert indicator also compares 20 VGA cells in the status line.
 
 ```sh
 python3 referenz/programm.py --dos fall92
 python3 referenz/fall92.py --dos
 ```
 
-Für den Textpanel-Test `CHECK.PRG` und `plypper.project.json` in
-einen Arbeitsordner kopieren, eine leere `LIVE.TXT` anlegen,
-den Ordner in Theia öffnen und Strg+F9 drücken. Nach jedem Ergebnis
-führt Enter weiter.
+For the text panel test, copy `CHECK.PRG` and `plypper.project.json` into a working directory, create an empty `LIVE.TXT`, open the directory in Theia, and press Ctrl+F9. After each result, press Enter to continue.
 
-| Folge | Eingaben | Ergebnis |
+| Sequence | Input | Result |
 | --- | --- | --- |
-| Save memo | Ende, !, Strg+W | `First note!` wird gespeichert. |
-| Discard memo | X, Esc | Der letzte gespeicherte Text bleibt erhalten. |
-| Browse memo | Ab, Ab, X, Esc | Die letzten drei Zeilen werden angezeigt. |
-| Callback memo | Alt+M, F1, X, F1, Strg+W | Alt+M wird ignoriert. Die F1-Rückrufe springen zuerst wortweise und dann ans Ende des Fensters. |
+| Save memo | End, !, Ctrl+W | Saves `First note!`. |
+| Discard memo | X, Esc | Preserves the last saved text. |
+| Browse memo | Down, Down, X, Esc | Shows the last three lines. |
+| Callback memo | Alt+M, F1, X, F1, Ctrl+W | Ignores Alt+M. The F1 callbacks move by a word, then to the end of the window. |
 
-Alle vier Folgen liefern in der CLI und im Windows-Theia-Textpanel
-dieselben Rückrufprotokolle, Ergebnisdateien und VGA-Zellen wie CA-Clipper.
+All four sequences in the CLI and the Windows Theia text panel produce the same callback logs, result files, and VGA cells as CA-Clipper.

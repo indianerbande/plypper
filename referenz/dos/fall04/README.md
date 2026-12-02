@@ -1,32 +1,32 @@
-# Fall 04 – TBrowse
+# Case 04 — TBrowse
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-[BROWSE.PRG](BROWSE.PRG) verwendet `TBrowseDB()` und zwei `TBColumnNew()`-Spalten für `CODE` und `PAYLOAD`. Die Tabelle wird aus dem [DOS-Dateipaar von Fall 02](../fall02/erwartet) im Lesemodus mit aktivem NTX-Index geöffnet. Der Browse zeigt fünf Datenzeilen. Pfeiltasten bewegen die Auswahl, Bild auf und Bild ab blättern. Pos1 springt zum Tabellenanfang, Ende zum Tabellenende. Enter wählt den aktuellen physischen Datensatz, Escape beendet den Browse ohne Auswahl. [CA-Clipper-5.3-Referenz für TBrowse](https://harbour.github.io/ng/c53g01c/ng15a315.html)
+[BROWSE.PRG](BROWSE.PRG) uses `TBrowseDB()` and two `TBColumnNew()` columns for `CODE` and `PAYLOAD`. The program opens the table from the [DOS file pair in case 02](../fall02/erwartet) in read-only mode with the NTX index active. The browse displays five data rows. The arrow keys move the selection, and Page Up and Page Down scroll a page. Home jumps to the start of the table and End to its end. Enter selects the current physical record. Escape exits without a selection. [CA-Clipper 5.3 TBrowse reference](https://harbour.github.io/ng/c53g01c/ng15a315.html)
 
-| Folge | Beobachtung in Clipper und plypper |
+| Sequence | Observation in Clipper and Plypper |
 | --- | --- |
-| Auswahl | Zwei Schritte abwärts gehen über den zweiten `ALFA`-Eintrag zu `ALFAZ`. Rechts und links wechseln die Spalte. Enter wählt Datensatz 5 und Nutzwert 104. |
-| Scrollen | Beim Verlassen der fünften sichtbaren Zeile scrollt das Fenster. Nach sechs Schritten abwärts und einem aufwärts wird `ITEM02` in Datensatz 43 gewählt. |
-| Seiten | Bild ab und Bild auf verschieben das Fenster um fünf Zeilen und halten die Cursorzeile, solange Platz dafür ist. Der Lauf wählt `ITEM03` in Datensatz 42. |
-| Seitenanfang | Bild auf scrollt bis zum ersten Fenster und hält die Cursorzeile. Der Lauf wählt `ITEM01` in Datensatz 44. |
-| Seitenende | Das letzte Fenster beginnt bei `ITEM36` und endet bei `ÄRGER`. Beim Zurückblättern behält der Cursor seine Zeile. Gewählt wird `ITEM34` in Datensatz 11. |
-| Grenzen | Navigation über Anfang und Ende setzt `HitTop` bzw. `HitBottom`. Pos1 und Ende setzen das Fenster an die jeweilige Grenze. Escape schreibt `cancel`. |
-| Tabellenende | Ende zeigt `ÄRGER` in der letzten sichtbaren Zeile. Ein Schritt aufwärts und Enter wählen `ZEBRA` in Datensatz 1. |
+| Selection | Two steps down pass the second `ALFA` entry and reach `ALFAZ`. Right and Left switch columns. Enter selects record 5 with payload 104. |
+| Scrolling | Leaving the fifth visible row scrolls the window. After six steps down and one up, the selected value is `ITEM02` in record 43. |
+| Pages | Page Down and Page Up move the window by five rows and keep the cursor on the same screen row when possible. The run selects `ITEM03` in record 42. |
+| Start page | Page Up scrolls to the first window and preserves the cursor row. The run selects `ITEM01` in record 44. |
+| End page | The last window starts at `ITEM36` and ends at `ÄRGER`. Paging back preserves the cursor row. The selected value is `ITEM34` in record 11. |
+| Boundaries | Navigating past the start or end sets `HitTop` or `HitBottom`. Home and End take the window to the respective boundary. Escape writes `cancel`. |
+| End of the table | End displays `ÄRGER` on the last visible row. One step up and Enter select `ZEBRA` in record 1. |
 
-## Abnahme
+## Verification
 
-Vom Projektstamm aus starten.
+Run this from the repository root.
 
 ```sh
 python3 referenz/fall04.py
 ```
 
-Der Test kompiliert dieselbe Quelle mit Clipper und plypper. Beide erhalten Kopien der DBF und NTX aus Fall 02 sowie die Folgen aus [tasten.json](tasten.json). Die Tasten gelangen unter DOS in den BIOS-Puffer und in plypper über den Standardeingang zu `INKEY(0)`. Am 21. November 2026 waren alle sieben Protokolle bytegleich. Verglichen werden nach jedem Navigationsschritt der aktuelle Datensatz, die sichtbaren Zeichen, die Cursorposition, das Farbattribut der Auswahlzelle und beide Grenzmarkierungen. Der Test prüft auch die Dateiinhalte nach den Lesevorgängen. [DOS-Aufzeichnungen](erwartet)
+The test compiles the same source with Clipper and Plypper. Both receive copies of the DBF and NTX from case 02 and key sequences from [tasten.json](tasten.json). DOS receives keys through the BIOS buffer and Plypper reads them from standard input with `INKEY(0)`. On November 21, 2026, all seven logs matched byte for byte. After each navigation step the test compares the record, visible characters, cursor position, color attribute of the selected cell, and both boundary flags. It also checks the files after reading. [DOS recordings](erwartet)
 
-## Interaktiv starten
+## Run interactively
 
-Vom Projektstamm aus in einem Terminal auf macOS oder Linux.
+Run this in a macOS or Linux terminal from the repository root.
 
 ```sh
 projekt="$PWD"
@@ -36,4 +36,4 @@ python3 -m plypper compile -o "$lauf/BROWSE.ply" referenz/dos/fall04/BROWSE.PRG
 (cd "$lauf" && PYTHONPATH="$projekt" python3 -m plypper run BROWSE.ply)
 ```
 
-Die aktuelle Zelle wird invers dargestellt. Die Auswahl oder der Abbruch steht anschließend in `RESULT.TXT` im Laufordner.
+The current cell appears in inverse video. The run records the selection or cancellation in `RESULT.TXT` in its working directory.

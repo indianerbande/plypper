@@ -1,66 +1,66 @@
-# Clipper Tools 3 – Befehle und Funktionen
+# Clipper Tools 3 commands and functions
 
-[English](clipper-tools.en.md)
+[Deutsch](clipper-tools.de.md)
 
-Plypper stellt Tools-Funktionen direkt in der Runtime bereit. Zahlen, Zeichenketten und Bildschirminhalte orientieren sich in den geprüften Profilen an der CP437-Darstellung von Clipper. Aufrufe für Laufwerke und Systeminformationen bilden den Host ab. [How-to zur Textaufbereitung](../howtos/tools-text.md)
+Plypper provides Tools functions directly in its runtime. Numeric values, strings, and screen data follow Clipper's CP437 behavior in the verified profiles. Drive and system information reflects the host. [Text formatting how-to](../howtos/tools-text.md)
 
-[Zeichen](#zeichen-und-byteoperationen) · [Suche](#suche-und-token) · [Zahlen](#zahlen-bits-und-konvertierung) · [Kalender](#datum-zeit-und-mathematik) · [Dateien](#dateien-und-verzeichnisse) · [Laufwerke](#system-und-laufwerke) · [Bildschirm](#textbildschirm-und-fenster) · [Eingabe](#eingabe-und-laufzeitoptionen)
+[Characters](#character-and-byte-operations) · [Search](#search-and-tokens) · [Numbers](#numbers-bits-and-conversion) · [Calendar](#dates-time-and-mathematics) · [Files](#files-and-directories) · [Drives](#system-and-drives) · [Display](#text-display-and-windows) · [Input](#input-and-runtime-options)
 
-## Befehlsformen aus CT.CH
+## Command forms from CT.CH
 
-| Clipper-Form | Umfang in Plypper |
+| Clipper form | Scope in Plypper |
 | --- | --- |
-| `USE … INDEX …` | Öffnet Tabellen und die angegebenen Indizes nach der Plypper-Standardregel. Spezielle Umformungsregeln des historischen `CT.CH` sind offen. |
-| `SET KEY … TO …`, `SET FUNCTION … TO …` | Setzen Tastaturzuordnungen. Die Kombination mit den historischen Tools-Headerregeln ist gesondert zu prüfen. |
-| `SET TYPEAHEAD TO …` | Verwaltet den Eingabepuffer. Die zusätzliche historische `_CLEARKEYR()`-Regel ist offen. |
-| `SAVESETKEY()`, `RESTSETKEY()`, `SETCURSOR()` | Sind direkt als Funktionen verfügbar. Für die Aliasse und Aufruffolgen eines alten `CT.CH` gilt dessen eigene Syntax. |
+| `USE … INDEX …` | Opens tables and the specified indexes according to Plypper's standard rules. Special rewrite rules in the historical `CT.CH` are open. |
+| `SET KEY … TO …`, `SET FUNCTION … TO …` | Assign key bindings. Using them in combination with the historical Tools header rules still needs separate verification. |
+| `SET TYPEAHEAD TO …` | Manages the input buffer. The additional historical `_CLEARKEYR()` rule is open. |
+| `SAVESETKEY()`, `RESTSETKEY()`, `SETCURSOR()` | Are available directly as functions. An old `CT.CH` defines its own syntax for aliases and call sequences. |
 
-[Clipper-Befehle](clipper-befehle.md#bildschirm-tastatur-und-formulare) · [Eingabezustand im DOS-Vergleich](../../referenz/dos/fall64)
+[Clipper commands](clipper-befehle.md#display-keyboard-and-forms) · [DOS comparison for input state](../../referenz/dos/fall64/README.md)
 
-## Zeichen und Byteoperationen
+## Character and byte operations
 
-In diesen Tabellen bezeichnet `nPos` eine einsbasierte Zeichenposition, sofern bei der Funktion nichts anderes angegeben ist. Die meisten Textfunktionen liefern den bearbeiteten Text zurück.
+In these tables, `nPos` is a one-based character position unless the function says otherwise. Most string functions return the processed string.
 
-| Aufruf | Ergebnis und Wirkung |
+| Call | Result and effect |
 | --- | --- |
-| `ADDASCII(cText, nWert [, nPos])` | Addiert zum Byte an der Position und verwendet die unteren acht Bits. Vorgabe ist die letzte Position. |
-| `ASCPOS(cText [, nPos])`, `VALPOS(cText [, nPos])` | Liefern den CP437-Wert bzw. den numerischen Ziffernwert an der Position. |
-| `CHARADD(cText, cMaske)`, `CHARAND(cText, cMaske)`, `CHAROR(cText, cMaske)`, `CHARXOR(cText, cMaske)` | Wenden Addition, UND, ODER bzw. XOR byteweise an. Eine kürzere Maske wiederholt sich. |
-| `CHARNOT(cText)` | Invertiert alle Bits jedes Bytes. |
-| `CHAREVEN(cText)`, `CHARODD(cText)` | Liefern die Zeichen an geraden bzw. ungeraden Positionen. |
-| `CHARLIST(cText)`, `CHARNOLIST([cText])` | Liefern die im Text vorkommenden bzw. fehlenden Bytes ohne Wiederholung. |
-| `CHARMIRR(cText [, lLeerzeichen])` | Spiegelt den Text. Bei `.T.` bleiben abschließende Leerzeichen am rechten Rand. |
-| `CHARMIX(cText [, cAndere])` | Verwebt jedes Zeichen mit einem Zeichen aus der zweiten Folge. |
-| `CHARONE(cText)`, `CHARONE(cMenge, cText)` | Verdichten benachbarte gleiche Zeichen. Die zweite Form beschränkt die Verdichtung auf Zeichen aus der ersten Folge. |
-| `CHARONLY(cMenge, cText)`, `CHARREM(cMenge, cText)` | Behalten bzw. entfernen Zeichen aus der vorgegebenen Menge. |
-| `CHARREPL(cSuche, cText, cErsatz [, lEinDurchgang])` | Ersetzt Suchzeichen entsprechend ihrer Position in der Ersatzfolge. |
-| `CHARSORT(cText [, nBlock [, nVergleich [, nAuslassen [, nSchluesseloffset [, nLaenge [, lAbsteigend]]]]]])` | Sortiert CP437-Blöcke. Der Offset im Block beginnt bei 0. Der außen liegende Text bleibt erhalten. |
-| `CHARSWAP(cText)` | Vertauscht die Zeichen jedes Zweierpaars. |
-| `WORDONE(cText)`, `WORDONE(cMenge, cText)`, `WORDONLY(cMenge, cText)` | Verarbeiten Zweibytewörter. `WORDONE()` verdichtet benachbarte Wiederholungen und `WORDONLY()` behält nur die Wörter der Menge. |
-| `WORDSWAP(cText [, lZeichenAuch])` | Vertauscht je zwei benachbarte Zweibytewörter. Bei `.T.` werden dabei auch ihre Zeichen vertauscht. |
-| `WORDTOCHAR(cSuche, cText, cErsatz)`, `WORDREPL(cSuche, cText, cErsatz [, lBeliebigePosition])` | Ersetzen die gesuchten Zweibytewörter durch einzelne Zeichen bzw. Zweibytewörter. |
-| `CHARRELA(cErstes, cText, cZweites, cAndererText)` | Findet die erste Position mit passenden Zeichenfolgen auf beiden Seiten. Liefert 0 ohne Treffer. |
-| `CHARRELREP(cErstes, cText, cZweites, cAndererText, cErsatz)` | Ersetzt Text in der vierten Zeichenkette an den gemeinsam passenden Positionen. |
-| `RANGEREM(xVon, xBis, cText)`, `RANGEREPL(xVon, xBis, cText, cErsatz)` | Entfernen bzw. ersetzen Zeichen aus dem inklusiven Bytebereich. Grenzwerte können Bytes oder Zeichen sein. |
-| `PADLEFT(cText, nBreite [, xFuellung])`, `PADRIGHT(cText, nBreite [, xFuellung])` | Bringen Text durch links- bzw. rechtsseitiges Füllen oder Kürzen auf die Zielbreite. |
-| `CENTER(cText [, nBreite [, xFuellung [, lBeidseitig]]])` | Zentriert Text. Bei `.T.` werden beide Ränder aufgefüllt. |
-| `JUSTLEFT(cText [, xFuellung])`, `JUSTRIGHT(cText [, xFuellung])` | Verschieben die Randfüllung auf die andere Seite. Die Länge bleibt gleich. |
-| `REMLEFT(cText [, xFuellung])`, `REMRIGHT(cText [, xFuellung])`, `REMALL(cText [, xFuellung])` | Entfernen Füllzeichen am linken, rechten oder an beiden Rändern. Standard ist Leerzeichen. |
-| `COUNTLEFT(cText [, xFuellung])`, `COUNTRIGHT(cText [, xFuellung])` | Zählen Füllzeichen am linken bzw. rechten Rand. |
-| `REPLLEFT(cText [, cErsatz [, xFuellung]])`, `REPLRIGHT(…)`, `REPLALL(…)` | Ersetzen Randfüllung links, rechts oder beidseitig. |
-| `EXPAND(cText [, nZwischenraum [, xFuellung]])` | Fügt zwischen einzelnen Zeichen Füllzeichen ein. |
-| `CHARSPREAD(cText, nBreite [, xFuellung])` | Verteilt zusätzliche Füllzeichen über vorhandene Zwischenräume. |
-| `TABEXPAND(cText [, nBreite [, xFuellung]])`, `TABPACK(cText [, nBreite [, xFuellung]])` | Ersetzen Tabs durch Füllzeichen oder fassen Füllzeichen zu Tabs zusammen. Standard ist ein Raster von acht Spalten. |
-| `POSCHAR(cText, cZeichen [, nPos])`, `POSREPL(cText, cErsatz [, nPos])` | Ersetzen ein Zeichen bzw. einen Ausschnitt. Standardposition ist am rechten Ende des betroffenen Ausschnitts. |
-| `POSDEL(cText [, nPos [, nAnzahl]])`, `POSINS(cText, cTeil [, nPos])` | Löschen Zeichen oder fügen einen Text an der gewünschten Position ein. |
-| `POSDIFF(cLinks, cRechts [, nAuslassen])`, `POSEQUAL(cLinks, cRechts [, nAnzahl [, nAuslassen]])` | Suchen die erste Abweichung bzw. den ersten ausreichend langen übereinstimmenden Abschnitt. Rückgabe ist die Position oder 0. |
-| `POSALPHA(cText [, lInvertiert [, nAuslassen]])`, `POSLOWER(…)`, `POSUPPER(…)` | Suchen einen ASCII-Buchstaben der gewünschten Art. Bei `.T.` wird nach einem Nichttreffer gesucht. |
-| `POSRANGE(xVon, xBis, cText [, lInvertiert [, nAuslassen]])` | Sucht innerhalb des Bytebereichs bzw. bei invertierter Suche außerhalb. |
-| `CHARPACK(cText [, nMethode])`, `CHARUNPACK(cDaten)` | Packen bzw. entpacken CP437-Bytefolgen in den geprüften Tools-Formaten. |
-| `CSETREF([lUnterdruecken])` | Liest oder setzt die Unterdrückung des Text-Rückgabewerts bei unterstützten Referenzaufrufen. Die Änderung der Referenz bleibt wirksam. |
-| `STRSWAP(@cLinks, @cRechts)` | Tauscht die gleich langen führenden Teilstücke beider Variablen aus und liefert eine leere Zeichenkette. |
+| `ADDASCII(cText, nValue [, nPos])` | Adds to the byte at the given position and keeps the low eight bits. Defaults to the last position. |
+| `ASCPOS(cText [, nPos])`, `VALPOS(cText [, nPos])` | Return the CP437 value or decimal digit value at the specified position. |
+| `CHARADD(cText, cMask)`, `CHARAND(cText, cMask)`, `CHAROR(cText, cMask)`, `CHARXOR(cText, cMask)` | Apply addition, AND, OR, or XOR to each byte. A shorter mask repeats. |
+| `CHARNOT(cText)` | Inverts all bits of each byte. |
+| `CHAREVEN(cText)`, `CHARODD(cText)` | Return characters at even or odd positions, respectively. |
+| `CHARLIST(cText)`, `CHARNOLIST([cText])` | Return the distinct bytes present in the string or absent from it, respectively. |
+| `CHARMIRR(cText [, lKeepSpaces])` | Reverses the text. With `.T.`, trailing spaces remain at the right edge. |
+| `CHARMIX(cText [, cOther])` | Interleaves each character with a character from the second string. |
+| `CHARONE(cText)`, `CHARONE(cSet, cText)` | Collapse adjacent identical characters. The two-argument form limits the operation to characters from the first string. |
+| `CHARONLY(cSet, cText)`, `CHARREM(cSet, cText)` | Keep or remove characters from the given set, respectively. |
+| `CHARREPL(cSearch, cText, cReplacement [, lSinglePass])` | Replaces search characters with the corresponding characters in the replacement string. |
+| `CHARSORT(cText [, nBlock [, nCompareLength [, nSkip [, nKeyOffset [, nLength [, lDescending]]]]]])` | Sorts fixed-width CP437 blocks. The key offset within each block starts at 0. Text outside the selected range is preserved. |
+| `CHARSWAP(cText)` | Reverses the characters in each pair. |
+| `WORDONE(cText)`, `WORDONE(cSet, cText)`, `WORDONLY(cSet, cText)` | Work with two-byte words. `WORDONE()` collapses adjacent repeats, and `WORDONLY()` keeps only words from the given set. |
+| `WORDSWAP(cText [, lSwapBytes])` | Swaps neighboring two-byte words in pairs. With `.T.`, it also reverses their characters. |
+| `WORDTOCHAR(cSearch, cText, cReplacement)`, `WORDREPL(cSearch, cText, cReplacement [, lAnyPosition])` | Replace matching two-byte words with single characters or two-byte words, respectively. |
+| `CHARRELA(cFirst, cText, cSecond, cOtherText)` | Returns the first position where both strings match their respective patterns, or 0 if no such position exists. |
+| `CHARRELREP(cFirst, cText, cSecond, cOtherText, cReplacement)` | Replaces text in the fourth string at positions where both strings match. |
+| `RANGEREM(xFrom, xTo, cText)`, `RANGEREPL(xFrom, xTo, cText, cReplacement)` | Remove or replace characters in the inclusive byte range, respectively. The bounds can be byte values or characters. |
+| `PADLEFT(cText, nWidth [, xFill])`, `PADRIGHT(cText, nWidth [, xFill])` | Pad or trim text on the left or right to reach the given width. |
+| `CENTER(cText [, nWidth [, xFill [, lBothSides]]])` | Centers text. With `.T.`, pads both ends. |
+| `JUSTLEFT(cText [, xFill])`, `JUSTRIGHT(cText [, xFill])` | Move padding to the opposite end while keeping the same length. |
+| `REMLEFT(cText [, xFill])`, `REMRIGHT(cText [, xFill])`, `REMALL(cText [, xFill])` | Remove fill characters from the left, right, or both ends. The default fill character is a space. |
+| `COUNTLEFT(cText [, xFill])`, `COUNTRIGHT(cText [, xFill])` | Count fill characters at the left or right edge, respectively. |
+| `REPLLEFT(cText [, cReplacement [, xFill]])`, `REPLRIGHT(…)`, `REPLALL(…)` | Replace padding on the left, right, or both ends. |
+| `EXPAND(cText [, nGap [, xFill]])` | Inserts fill characters between individual characters. |
+| `CHARSPREAD(cText, nWidth [, xFill])` | Distributes additional fill characters across existing gaps. |
+| `TABEXPAND(cText [, nWidth [, xFill]])`, `TABPACK(cText [, nWidth [, xFill]])` | Expand tabs into fill characters or pack fill characters into tabs. The default grid has eight columns. |
+| `POSCHAR(cText, cCharacter [, nPos])`, `POSREPL(cText, cReplacement [, nPos])` | Replace a character or substring. By default the affected portion ends at the right edge. |
+| `POSDEL(cText [, nPos [, nCount]])`, `POSINS(cText, cPart [, nPos])` | Delete characters or insert text at the requested position. |
+| `POSDIFF(cLeft, cRight [, nSkip])`, `POSEQUAL(cLeft, cRight [, nCount [, nSkip]])` | Find the first difference or the first matching run of the specified length. Return the position or 0. |
+| `POSALPHA(cText [, lInvert [, nSkip]])`, `POSLOWER(…)`, `POSUPPER(…)` | Find an ASCII letter of the requested type. With `.T.`, look for a character outside that class. |
+| `POSRANGE(xFrom, xTo, cText [, lInvert [, nSkip]])` | Searches for a byte in the range, or outside it when inverted. |
+| `CHARPACK(cText [, nMethod])`, `CHARUNPACK(cData)` | Pack or unpack CP437 byte strings in the verified Tools formats. |
+| `CSETREF([lSuppressReturn])` | Reads or sets whether to suppress the string return value for supported calls by reference. The reference argument is still updated. |
+| `STRSWAP(@cLeft, @cRight)` | Swaps the equal-length prefixes of two variables and returns an empty string. |
 
-Unterstützte Referenzargumente sind unter anderem der Text bei `POSCHAR()`, `CHARSORT()`, `JUSTLEFT()`, `JUSTRIGHT()` und den drei `REPL…()`-Aufrufen. Bei `WORDREPL()` ist es das zweite, bei `CHARRELREP()` das vierte Argument. Beispiel mit vorherigem Zustand:
+Supported reference arguments include the text in `POSCHAR()`, `CHARSORT()`, `JUSTLEFT()`, `JUSTRIGHT()`, and the three `REPL…()` calls. `WORDREPL()` uses its second argument and `CHARRELREP()` uses its fourth. This example restores the previous setting after the update.
 
 ```clipper
 LOCAL cCode := "A001", lAlt
@@ -70,175 +70,175 @@ CSetRef(lAlt)
 ? cCode
 ```
 
-[Zeichenoperationen](../../referenz/dos/fall06) · [Gepackte Bytefolgen](../../referenz/dos/fall45) · [Token und Referenzen](../../referenz/dos/fall56)
+[Character operations](../../referenz/dos/fall06) · [Packed byte strings](../../referenz/dos/fall45/README.md) · [Tokens and references](../../referenz/dos/fall56/README.md)
 
-## Suche und Token
+## Search and tokens
 
-| Aufruf | Ergebnis und Wirkung |
+| Call | Result and effect |
 | --- | --- |
-| `ATNUM(cSuche, cText [, nTreffer [, nAuslassen]])` | Gibt die Position eines Treffers zurück, ohne Treffer 0. Ohne Treffernummer wird der letzte Treffer gewählt. |
-| `BEFORATNUM(cSuche, cText [, nTreffer [, nAuslassen]])`, `AFTERATNUM(…)` | Liefern den Teil vor bzw. nach dem gewählten Treffer. |
-| `NUMAT(cSuche, cText [, nAuslassen])` | Zählt Fundstellen. |
-| `ATADJUST(cSuche, cText, nZiel [, nTreffer [, nAuslassen [, xFuellung]]])` | Verschiebt eine Fundstelle auf die Zielposition, indem Auffüllung eingefügt oder entfernt wird. |
-| `ATREPL(cSuche, cText, cErsatz [, nTreffer [, lNurDieser]])` | Ersetzt bis zur angegebenen Trefferzahl. Bei `lNurDieser` wird nur der ausgewählte Treffer ersetzt. |
-| `CSETATMUPA([lUeberlappend])` | Liest oder setzt die überlappende Suche. |
-| `SETATLIKE([nModus [, cPlatzhalter]])` | Liest oder setzt den Suchmodus. `1` aktiviert ein Ersatzzeichen für genau ein Zeichen. `0` sucht wörtlich. |
-| `LIKE(cMuster, cText)` | Prüft einen Text gegen das Muster mit `*` und `?`. |
-| `STRDIFF(cLinks, cRechts [, nErsetzen [, nLoeschen [, nEinfuegen]]])` | Berechnet die gewichtete Differenz zwischen zwei Texten. |
-| `TOKEN(cText [, cTrenner [, nToken [, nSkip]]])` | Liefert das gewählte Teilstück oder leeren Text. Ohne Nummer wird das letzte Teilstück gewählt. |
-| `ATTOKEN(cText [, cTrenner [, nToken [, nSkip]]])`, `NUMTOKEN(cText [, cTrenner [, nSkip]])` | Liefern die Startposition eines Tokens bzw. zählen die Tokens. |
-| `TOKENLOWER(cText [, cTrenner [, nAnzahl [, nSkip]]])`, `TOKENUPPER(…)` | Ändern den Anfangsbuchstaben der ausgewählten Tokens. |
-| `TOKENSEP([lDanach])` | Gibt das zuletzt bei `TOKEN()` beobachtete Trennzeichen vor bzw. bei `.T.` nach dem Token zurück. |
-| `TOKENINIT(@cText [, cTrenner [, nSkip]])` | Startet einen Tokenlauf und vereinheitlicht die Trennzeichen im übergebenen Text. Liefert bei Initialisierung aus einer Textreferenz `.T.`. |
-| `TOKENNEXT([cText])`, `TOKENEND()`, `TOKENAT([lEnde])` | Lesen das nächste Token, fragen das Ende ab bzw. geben Anfangs- oder Endposition zurück. |
-| `SAVETOKEN()`, `RESTTOKEN(cZustand)` | Sichern und laden den Tokenzustand in derselben Runtime. Der Text aus `SAVETOKEN()` ist ein undurchsichtiger Zustandswert. |
+| `ATNUM(cSearch, cText [, nOccurrence [, nSkip]])` | Returns the position of a match or 0. With no occurrence specified, selects the last match. |
+| `BEFORATNUM(cSearch, cText [, nOccurrence [, nSkip]])`, `AFTERATNUM(…)` | Return the substring before or after the selected match, respectively. |
+| `NUMAT(cSearch, cText [, nSkip])` | Counts matches. |
+| `ATADJUST(cSearch, cText, nDestination [, nOccurrence [, nSkip [, xFill]]])` | Moves a match to the target position by inserting or removing padding. |
+| `ATREPL(cSearch, cText, cReplacement [, nOccurrence [, lOnlyThis]])` | Replaces up to the specified number of matches. With `lOnlyThis`, replaces only the selected occurrence. |
+| `CSETATMUPA([lOverlap])` | Reads or sets whether searches allow overlapping matches. |
+| `SETATLIKE([nMode [, cWildcard]])` | Reads or sets the search mode. Mode `1` enables a wildcard for one character. Mode `0` searches literally. |
+| `LIKE(cPattern, cText)` | Tests text against a pattern containing `*` and `?`. |
+| `STRDIFF(cLeft, cRight [, nReplaceCost [, nDeleteCost [, nInsertCost]]])` | Computes the weighted edit distance between two strings. |
+| `TOKEN(cText [, cSeparators [, nToken [, nSkip]]])` | Returns the selected token or an empty string. With no position supplied, returns the last token. |
+| `ATTOKEN(cText [, cSeparators [, nToken [, nSkip]]])`, `NUMTOKEN(cText [, cSeparators [, nSkip]])` | Return a token's starting position or count the tokens, respectively. |
+| `TOKENLOWER(cText [, cSeparators [, nCount [, nSkip]]])`, `TOKENUPPER(…)` | Change the first letter of each selected token to lowercase or uppercase. |
+| `TOKENSEP([lAfter])` | Returns the last delimiter observed by `TOKEN()` before the token, or after it with `.T.`. |
+| `TOKENINIT(@cText [, cSeparators [, nSkip]])` | Starts token iteration and normalizes separators in the supplied text. Initializing from a string reference returns `.T.`. |
+| `TOKENNEXT([cText])`, `TOKENEND()`, `TOKENAT([lEnd])` | Read the next token, check for the end, or return the token's start or end position, respectively. |
+| `SAVETOKEN()`, `RESTTOKEN(cState)` | Save and restore token state within the same runtime. Treat the string returned by `SAVETOKEN()` as opaque. |
 
-[Textsuche und Ersetzen](../../referenz/dos/fall94) · [Zustände und Wiederaufnahme](../../referenz/dos/fall56)
+[Text search and replacement](../../referenz/dos/fall94/README.md) · [Saving and restoring search state](../../referenz/dos/fall56/README.md)
 
-## Zahlen, Bits und Konvertierung
+## Numbers, bits, and conversion
 
-| Aufruf | Ergebnis und Wirkung |
+| Call | Result and effect |
 | --- | --- |
-| `CTON(cZahl [, nBasis])`, `NTOC(nZahl [, nBasis [, nBreite [, xFuellung]]])` | Lesen bzw. schreiben Ziffern zur angegebenen Basis von 2 bis 36. Standard ist 10. |
-| `NUMAND(nA, nB [, nWeitere, …])`, `NUMOR(…)`, `NUMXOR(…)`, `NUMNOT(nA)` | Wenden bitweise Operationen an 16-Bit-Werten an. |
-| `NUMLOW(nWert)`, `NUMHIGH(nWert)` | Liefern das niedrige bzw. hohe Byte. |
-| `NUMROL(nWert, nSchritte [, lByte])`, `NUMMIRR(nWert [, lByte])` | Rotieren bzw. spiegeln Bits. Die Byteoption begrenzt die Operation auf das niedrige Byte. |
-| `SETBIT(nWert, nPos [, nPos, …])`, `CLEARBIT(nWert, nPos [, nPos, …])`, `ISBIT(nWert, nPos)` | Setzen, löschen oder prüfen Bits. Position 1 bezeichnet das niederwertigste Bit. |
-| `NUMCOUNT([nAenderung [, lSetzen]])` | Liefert den internen Zähler. Ein Argument addiert, mit `lSetzen` wird der Wert ersetzt. |
-| `CTOBIT(cMenge, cAlphabet)`, `BITTOC(nBits [, cAlphabet [, lAusrichten]])` | Ordnen Zeichen den Bitpositionen des übergebenen Alphabets zu oder wandeln Bits wieder in Zeichen um. |
-| `ASCIISUM(cText)`, `CHECKSUM(cText)` | Summieren CP437-Bytes bzw. erzeugen den Tools-Prüfwert. |
-| `FTOC(nWert)`, `CTOF(cBytes)` | Kodieren oder lesen eine 64-Bit-Gleitkommazahl im Little-Endian-Format. |
-| `HEXTOSTR(cBytes)`, `STRTOHEX(cHex)` | Schreiben pro CP437-Byte zwei Hexziffern bzw. wandeln Hexpaare in Bytes um. |
-| `LTOC(lWert)`, `LTON(lWert)` | Geben `"T"`/`"F"` bzw. 1/0 zurück. |
-| `XTOC(xWert)` | Kodiert Werte typabhängig. Zahlen werden binär, Datumswerte in DBF-Textform kodiert. |
-| `BLANK(xWert [, lLaengeErhalten])`, `COMPLEMENT(xWert)` | Bilden den typabhängigen leeren bzw. komplementären Wert. Zeichenketten werden bei `COMPLEMENT()` byteweise invertiert. |
-| `NUL([Wert, …])` | Gibt eine leere Zeichenkette zurück. |
+| `CTON(cNumber [, nBase])`, `NTOC(nNumber [, nBase [, nWidth [, xFill]]])` | Parse or format digits in the specified base from 2 to 36. Defaults to base 10. |
+| `NUMAND(nA, nB [, nMore, …])`, `NUMOR(…)`, `NUMXOR(…)`, `NUMNOT(nA)` | Apply bitwise operations to 16-bit values. |
+| `NUMLOW(nValue)`, `NUMHIGH(nValue)` | Return the low or high byte, respectively. |
+| `NUMROL(nValue, nSteps [, lByte])`, `NUMMIRR(nValue [, lByte])` | Rotate or mirror bits. The byte option changes the operation to byte granularity. |
+| `SETBIT(nValue, nPos [, nPos, …])`, `CLEARBIT(nValue, nPos [, nPos, …])`, `ISBIT(nValue, nPos)` | Set, clear, or test bits. Position 1 is the least significant bit. |
+| `NUMCOUNT([nChange [, lSet]])` | Returns the internal counter. An argument adds to it, or replaces it when `lSet` is true. |
+| `CTOBIT(cSet, cAlphabet)`, `BITTOC(nBits [, cAlphabet [, lAlign]])` | Map characters to bit positions in the given alphabet or convert bits back to characters. |
+| `ASCIISUM(cText)`, `CHECKSUM(cText)` | Sum CP437 bytes or compute the Tools checksum. |
+| `FTOC(nValue)`, `CTOF(cBytes)` | Encode or read a 64-bit little-endian floating-point number. |
+| `HEXTOSTR(cBytes)`, `STRTOHEX(cHex)` | Write two hex digits per CP437 byte or convert hex pairs into bytes. |
+| `LTOC(lValue)`, `LTON(lValue)` | Return `"T"`/`"F"` or 1/0, respectively. |
+| `XTOC(xValue)` | Encodes values according to their type. Numbers are encoded as bytes and dates as DBF-format text. |
+| `BLANK(xValue [, lKeepLength])`, `COMPLEMENT(xValue)` | Produce the type-specific empty value or complement. `COMPLEMENT()` inverts strings one byte at a time. |
+| `NUL([Value, …])` | Returns an empty string. |
 
-[Zahlen und Bytes](../../referenz/dos/fall24) · [Binäre Konvertierungen](../../referenz/dos/fall43)
+[Numbers and bytes](../../referenz/dos/fall24) · [Binary conversions](../../referenz/dos/fall43/README.md)
 
-## Datum, Zeit und Mathematik
+## Dates, time, and mathematics
 
-| Aufruf | Ergebnis und Wirkung |
+| Call | Result and effect |
 | --- | --- |
-| `ADDMONTH([dDatum [, nMonate]])` | Verschiebt ein Datum um ganze Monate und begrenzt den Tag auf das Monatsende. |
-| `BOM([dDatum])`, `EOM([dDatum])`, `BOQ([dDatum])`, `EOQ([dDatum])`, `BOY([dDatum])`, `EOY([dDatum])` | Liefern Beginn oder Ende des Monats, Quartals oder Jahres des Datums. |
-| `DOY([dDatum])`, `QUARTER([dDatum])`, `WEEK([dDatum])`, `WOM([dDatum])` | Liefern Tag im Jahr, Quartal, Kalenderwoche oder Woche im Monat. |
-| `ISLEAP([dDatum])`, `LASTDAYOM([dDatumOderMonat])` | Prüfen auf ein Schaltjahr bzw. liefern den letzten Tag des Monats als Zahl. |
-| `CTODOW(cTag)`, `CTOMONTH(cMonat)`, `NTOCDOW(nTag)`, `NTOCMONTH(nMonat)` | Wandeln Wochentags- und Monatsnamen in ihre Nummern und zurück. |
-| `DMY([dDatum [, lPunkt]])`, `MDY([dDatum])` | Formatieren ein Datum mit ausgeschriebenem Monatsnamen und Tag bzw. Monat zuerst. |
-| `TIMEVALID(cZeit)`, `TIMETOSEC([cZeit])`, `SECTOTIME(nSekunden [, lHundertstel])` | Prüfen oder konvertieren Zeitangaben im Tools-Zeitformat. |
-| `PI()`, `DTOR(nGrad)`, `RTOD(nBogenmass)` | Liefern Pi oder konvertieren zwischen Grad und Bogenmaß. |
-| `SIN(nWinkel)`, `COS(nWinkel)`, `TAN(nWinkel)`, `COT(nWinkel)` | Berechnen trigonometrische Werte aus Winkeln im Bogenmaß. |
-| `ASIN(nWert)`, `ACOS(nWert)`, `ATAN(nWert)`, `ACOT(nWert)`, `ATN2(nY, nX)` | Berechnen Umkehrfunktionen bzw. den Winkel aus zwei Koordinaten. |
-| `LOG10(nWert)`, `CEILING(nWert)`, `FLOOR(nWert)`, `SIGN(nWert)` | Berechnen Zehnerlogarithmus, obere oder untere Ganzzahl bzw. Vorzeichen als −1, 0 oder 1. |
-| `MANTISSA(nWert)`, `EXPONENT(nWert)` | Liefern Bestandteile der Binärdarstellung. |
-| `CELSIUS(nFahrenheit)`, `FAHRENHEIT(nCelsius)` | Rechnen Temperaturen um. |
-| `GETPREC()`, `SETPREC([nStellen])` | Lesen oder setzen die gespeicherte Tools-Präzision von 1 bis 16. Die Ausgabe verwendet weiterhin das Clipper-Dezimalformat. |
-| `FACT(nZahl)` | Berechnet die Fakultät im unterstützten Ganzzahlbereich. |
-| `FV(nRate, nZins, nPerioden)`, `PV(nRate, nZins, nPerioden)`, `PAYMENT(nKapital, nZins, nPerioden)` | Berechnen Endwert, Barwert bzw. die gleichbleibende Zahlung für das unterstützte Rentenmodell. Zinssätze werden pro Periode als Faktor übergeben, etwa `0.05`. |
-| `PERIODS(nKapital, nRate, nZins)`, `RATE(nKapital, nRate, nPerioden)` | Ermitteln Laufzeit oder periodischen Zinssatz aus den übrigen Größen. |
+| `ADDMONTH([dDate [, nMonths]])` | Shifts a date by whole months and clamps the day to the end of the resulting month. |
+| `BOM([dDate])`, `EOM([dDate])`, `BOQ([dDate])`, `EOQ([dDate])`, `BOY([dDate])`, `EOY([dDate])` | Return the beginning or end of the month, quarter, or year containing the date. |
+| `DOY([dDate])`, `QUARTER([dDate])`, `WEEK([dDate])`, `WOM([dDate])` | Return the day of the year, quarter, calendar week, or week of the month. |
+| `ISLEAP([dDate])`, `LASTDAYOM([dDateOrMonth])` | Check for a leap year or return the last day of the month as a number, respectively. |
+| `CTODOW(cDay)`, `CTOMONTH(cMonth)`, `NTOCDOW(nDay)`, `NTOCMONTH(nMonth)` | Convert weekday and month names to numbers and back. |
+| `DMY([dDate [, lDot]])`, `MDY([dDate])` | Format a date with the full month name and the day or month first, respectively. |
+| `TIMEVALID(cTime)`, `TIMETOSEC([cTime])`, `SECTOTIME(nSeconds [, lHundredths])` | Validate or convert values in the Tools time format. |
+| `PI()`, `DTOR(nDegrees)`, `RTOD(nRadians)` | Return pi or convert between degrees and radians. |
+| `SIN(nAngle)`, `COS(nAngle)`, `TAN(nAngle)`, `COT(nAngle)` | Compute trigonometric values from angles in radians. |
+| `ASIN(nValue)`, `ACOS(nValue)`, `ATAN(nValue)`, `ACOT(nValue)`, `ATN2(nY, nX)` | Compute inverse trigonometric functions or the angle from two coordinates. |
+| `LOG10(nValue)`, `CEILING(nValue)`, `FLOOR(nValue)`, `SIGN(nValue)` | Compute the base-10 logarithm, the next whole number up or down, or the sign as −1, 0, or 1. |
+| `MANTISSA(nValue)`, `EXPONENT(nValue)` | Return components of the binary representation. |
+| `CELSIUS(nFahrenheit)`, `FAHRENHEIT(nCelsius)` | Convert temperatures between Fahrenheit and Celsius. |
+| `GETPREC()`, `SETPREC([nDecimals])` | Read or set the stored Tools precision from 1 to 16. Output continues to use Clipper's decimal formatting. |
+| `FACT(nNumber)` | Computes the factorial in the supported integer range. |
+| `FV(nPayment, nInterest, nPeriods)`, `PV(nPayment, nInterest, nPeriods)`, `PAYMENT(nPrincipal, nInterest, nPeriods)` | Compute the future value, present value, or constant payment for the supported annuity model. Pass interest as a rate per period, such as `0.05`. |
+| `PERIODS(nPrincipal, nPayment, nInterest)`, `RATE(nPrincipal, nPayment, nPeriods)` | Compute the number of periods or the interest rate per period from the other values. |
 
-[Kalenderfunktionen](../../referenz/dos/fall10) · [Trigonometrie](../../referenz/dos/fall55) · [Finanzfunktionen](../../referenz/dos/fall70)
+[Calendar functions](../../referenz/dos/fall10) · [Trigonometry](../../referenz/dos/fall55/README.md) · [Financial functions](../../referenz/dos/fall70/README.md)
 
-## Dateien und Verzeichnisse
+## Files and directories
 
-| Aufruf | Ergebnis und Wirkung |
+| Call | Result and effect |
 | --- | --- |
-| `FILESEEK([cMaske [, nAttribute [, lExakt]]])` | Startet eine Dateisuche oder setzt sie ohne Maske fort. Rückgabe ist der Name oder eine leere Zeichenkette. Die Reihenfolge folgt der Aufzählung des Host-Dateisystems und kann von DOS abweichen. |
-| `FILENAME()`, `FILEATTR([cMaske [, nAttribute]])`, `FILESIZE(…)`, `FILEDATE(…)`, `FILETIME(…)` | Lesen Name und Metadaten des Treffers. Ein Maskenargument startet bei den Metadatenfunktionen eine neue Suche. |
-| `SAVEFSEEK()`, `RESTFSEEK(cZustand)` | Sichern den Suchkontext bzw. stellen ihn in derselben Runtime wieder her. Der Suchcursor wird beim weiteren Lesen vorgerückt. |
-| `FILESTR(cDatei [, nAnzahl [, nOffset [, lBisCtrlZ]]])` | Liest einen Dateiausschnitt als CP437-Text. Pro Aufruf werden höchstens 65.520 Bytes gelesen. |
-| `STRFILE(cText, cDatei [, lUeberschreiben [, nOffset [, lKuerzen]]])` | Schreibt eine CP437-Bytefolge. Die Arbeitsweise hängt auch von `CSETSAFETY()` ab. |
-| `FILECOPY(cQuelle, cZiel [, lOffenHalten])`, `FILECCONT(cZiel)` | Kopieren eine Datei oder setzen eine offen gehaltene Kopie fort. Rückgabe ist die Anzahl kopierter Bytes des Aufrufs. |
-| `FILECOPEN()`, `FILECCLOSE()`, `FILECDATI([lZeitstempel])` | Fragen und beenden eine offene Kopie bzw. lesen oder setzen die Übernahme des Zeitstempels. |
-| `FILEAPPEND(cQuelle, cZiel)`, `FILEMOVE(cQuelle, cZiel)` | Hängen eine Datei an oder verschieben sie. |
-| `FILEDELETE(cMaske [, nAttribute])`, `FILECHECK(cDatei)`, `FILEVALID(cDatei)` | Löschen passende Dateien, prüfen den Dateizugriff bzw. prüfen einen Namen nach dem Tools-Profil. |
-| `TEMPFILE([cOrdner [, cEndung [, nAttribute]]])` | Legt eine temporäre Datei an und liefert ihren Namen. |
-| `TRUENAME(cDatei)` | Liefert einen aufgelösten Hostpfad im unterstützten DOS-Pfadprofil. |
-| `CSETSAFETY([lAktiv])`, `SETFCREATE([nAttribute])` | Lesen bzw. ändern die Tools-Optionen für das Überschreiben und die Dateierstellung. |
-| `SETFATTR(cDatei, nAttribute)`, `SETFDATI(cDatei [, dDatum [, cZeit]])` | Ändern die abgebildeten Datei-Attribute bzw. den Zeitstempel. |
-| `DIRCHANGE(cOrdner)`, `DIRMAKE(cOrdner)`, `DIRREMOVE(cOrdner)`, `DIRNAME([cLaufwerk])` | Wechseln, erstellen, entfernen oder ermitteln das Arbeitsverzeichnis. |
+| `FILESEEK([cMask [, nAttribute [, lExact]]])` | Starts a search or continues it without a mask. Returns the file name or an empty string. The order follows host file system enumeration and can differ from DOS. |
+| `FILENAME()`, `FILEATTR([cMask [, nAttribute]])`, `FILESIZE(…)`, `FILEDATE(…)`, `FILETIME(…)` | Read the current match's name or metadata. Passing a mask to the metadata functions starts a new search. |
+| `SAVEFSEEK()`, `RESTFSEEK(cState)` | Save and restore a search context within the same runtime. Continuing a search advances its cursor. |
+| `FILESTR(cFile [, nCount [, nOffset [, lStopAtCtrlZ]]])` | Reads a file segment as CP437 text. Each call reads at most 65,520 bytes. |
+| `STRFILE(cText, cFile [, lOverwrite [, nOffset [, lTruncate]]])` | Writes a CP437 byte sequence. Its behavior also depends on `CSETSAFETY()`. |
+| `FILECOPY(cSource, cDestination [, lKeepOpen])`, `FILECCONT(cDestination)` | Copy a file or resume a copy left open. Return the number of bytes copied in that call. |
+| `FILECOPEN()`, `FILECCLOSE()`, `FILECDATI([lTimestamp])` | Check or close an open copy, or read or change whether the file timestamp is preserved. |
+| `FILEAPPEND(cSource, cDestination)`, `FILEMOVE(cSource, cDestination)` | Append a file to another file or move it, respectively. |
+| `FILEDELETE(cMask [, nAttribute])`, `FILECHECK(cFile)`, `FILEVALID(cFile)` | Delete matching files, check file access, or validate a name under the Tools profile. |
+| `TEMPFILE([cDirectory [, cExtension [, nAttribute]]])` | Creates a temporary file and returns its name. |
+| `TRUENAME(cFile)` | Returns a resolved host path in the supported DOS path profile. |
+| `CSETSAFETY([lEnabled])`, `SETFCREATE([nAttribute])` | Read or change Tools options for overwriting and file creation. |
+| `SETFATTR(cFile, nAttribute)`, `SETFDATI(cFile [, dDate [, cTime]])` | Change supported file attributes or a file timestamp. |
+| `DIRCHANGE(cDirectory)`, `DIRMAKE(cDirectory)`, `DIRREMOVE(cDirectory)`, `DIRNAME([cDrive])` | Change, create, or remove a directory, or report the current directory for a drive. |
 
-[Dateien und Metadaten](../../referenz/dos/fall48) · [Suche und Suchreihenfolge](../../referenz/dos/fall56)
+[Files and metadata](../../referenz/dos/fall48/README.md) · [Search and result order](../../referenz/dos/fall56/README.md)
 
-## Datenbankinformationen
+## Database information
 
-| Aufruf | Ergebnis und Wirkung |
+| Call | Result and effect |
 | --- | --- |
-| `DATATYPE(xWert)`, `DATATYPE(@Variable)` | Liefert eine numerische Typkennung. Bei einer Referenz ist zusätzlich Bitwert 32 gesetzt. |
-| `DBFSIZE()`, `DBFDSKSIZE()` | Liefern Größenwerte der aktuellen DBF für das Tools-Profil. |
-| `FIELDNUM(cName)` | Liefert die einsbasierte Feldposition. |
-| `FIELDTYPE(nFeld)`, `FIELDSIZE(nFeld)`, `FIELDDECI(nFeld)` | Liefern Typ, Breite und Anzahl der Dezimalstellen. |
+| `DATATYPE(xValue)`, `DATATYPE(@Variable)` | Returns a numeric type code. For a reference, it also sets the bit with value 32. |
+| `DBFSIZE()`, `DBFDSKSIZE()` | Return size information for the current DBF under the Tools profile. |
+| `FIELDNUM(cName)` | Returns the one-based field position. |
+| `FIELDTYPE(nField)`, `FIELDSIZE(nField)`, `FIELDDECI(nField)` | Return a field's type, width, or number of decimals. |
 
-[DBF-Funktionen](clipper-funktionen.md#datenbanken-felder-und-sperren)
+[DBF functions](clipper-funktionen.md#databases-fields-and-locks)
 
-## System und Laufwerke
+## System and drives
 
-| Aufruf | Ergebnis und Wirkung |
+| Call | Result and effect |
 | --- | --- |
-| `DISKNAME()`, `DISKCHANGE([cLaufwerk])` | Melden den Laufwerksnamen oder versuchen den Wechsel im Hostprofil. |
-| `DISKFREE([cLaufwerk])`, `DISKTOTAL([cLaufwerk])` | Liefern freien bzw. gesamten Speicherplatz in Bytes. |
-| `DISKREADY([cLaufwerk [, lDOS]])`, `DISKREADYW(…)`, `DISKSTAT()` | Prüfen Bereitschaft bzw. Schreibbarkeit und lesen den Status der letzten Prüfung. |
-| `DRIVETYPE([cLaufwerk])`, `DISKTYPE(…)`, `FLOPPYTYPE(…)`, `NETDISK(…)` | Fragen abgebildete Laufwerksmerkmale des Hosts ab. |
-| `NUMDISKL()`, `NUMDISKF()`, `NUMDISKH()` | Melden die ermittelten logischen, Disketten- bzw. Festplattenlaufwerke. |
-| `VOLSERIAL([cLaufwerk])` | Fragt die Seriennummer ab, soweit sie das Hostprofil bereitstellt. |
-| `NUMFILES()`, `FILESMAX()`, `FILESFREE()` | Melden die abgebildeten Dateihandle-Grenzen bzw. freien Handles. |
-| `GETCOUNTRY()`, `OSVER()`, `ENVPARAM()`, `GETENV(cName)` | Liefern Länderkennung, Hostbetriebssystem und Umgebungsinformationen. |
-| `DOSPARAM()`, `EXENAME()` | Liefern die Startparameter als zusammengefügten Text bzw. den Programmpfad. |
-| `MILLISEC(nDauer)`, `WAITPERIOD([nHundertstel])` | Warten eine Anzahl Millisekunden bzw. setzen eine Frist und melden, ob sie noch läuft. |
-| `RAND([nStartwert])`, `RANDOM([lVorzeichen])` | Erzeugen einen Pseudozufallswert bzw. ein Zufallswort im unterstützten Tools-Profil. |
-| `SSETBREAK([lAktiv])`, `SSETVERIFY([lAktiv])` | Lesen und setzen die abgebildeten Kompatibilitätsoptionen. |
-| `TOOLVER([lPruefen])` | Gibt eine Kennung des Tools-Profils zurück. |
+| `DISKNAME()`, `DISKCHANGE([cDrive])` | Report the drive name or attempt to change the drive under the host profile. |
+| `DISKFREE([cDrive])`, `DISKTOTAL([cDrive])` | Return free or total space in bytes. |
+| `DISKREADY([cDrive [, lDOS]])`, `DISKREADYW(…)`, `DISKSTAT()` | Check whether a drive is ready or writable, or report the result of the last check. |
+| `DRIVETYPE([cDrive])`, `DISKTYPE(…)`, `FLOPPYTYPE(…)`, `NETDISK(…)` | Query the drive properties exposed by the host. |
+| `NUMDISKL()`, `NUMDISKF()`, `NUMDISKH()` | Report counts of detected logical, floppy, or hard disk drives. |
+| `VOLSERIAL([cDrive])` | Queries the volume serial number if the host profile makes it available. |
+| `NUMFILES()`, `FILESMAX()`, `FILESFREE()` | Report emulated file handle limits or the number of available handles. |
+| `GETCOUNTRY()`, `OSVER()`, `ENVPARAM()`, `GETENV(cName)` | Return the country code, host operating system, or environment information. |
+| `DOSPARAM()`, `EXENAME()` | Return the arguments as a single string or the program path, respectively. |
+| `MILLISEC(nDelay)`, `WAITPERIOD([nHundredths])` | Wait for a number of milliseconds, or set a deadline and report whether it is still pending. |
+| `RAND([nSeed])`, `RANDOM([lSigned])` | Generate a pseudorandom value or a random word under the Tools profile. |
+| `SSETBREAK([lEnabled])`, `SSETVERIFY([lEnabled])` | Read and set the emulated compatibility options. |
+| `TOOLVER([lCheck])` | Returns the Tools profile identifier. |
 
-NetWare, NetBIOS, IPX/SPX, serielle DOS-Steuerung einschließlich `COM_CRC()` und direkter Zugriff auf Hardwareports oder Rohdatenträger liegen außerhalb des Profils. `NNETWORK()`, `NNETWHOAMI()`, `NNETSTAID()` und `NNETSTANUM()` sind Kompatibilitätswerte für einen lokalen Offlinebetrieb. [Host-Laufwerksprofile](../../referenz/dos/fall80)
+NetWare, NetBIOS, IPX/SPX, DOS serial functions including `COM_CRC()`, and direct access to hardware ports or raw disks are outside this profile. `NNETWORK()`, `NNETWHOAMI()`, `NNETSTAID()`, and `NNETSTANUM()` return compatibility values for a local offline session. [Host drive profiles](../../referenz/dos/fall80/README.md)
 
-## Textbildschirm und Fenster
+## Text display and windows
 
-Bildschirm- und Fensterkoordinaten beginnen bei 0. Ein Fenster kann einen beschreibbaren Innenbereich und einen Schatten haben.
+Screen and window coordinates start at 0. A window can have a writable interior and a shadow.
 
-| Aufruf | Ergebnis und Wirkung |
+| Call | Result and effect |
 | --- | --- |
-| `WOPEN(nOben, nLinks, nUnten, nRechts [, lLeeren])` | Öffnet ein Textfenster und liefert seine Nummer. |
-| `WSELECT([nFenster])`, `WCLOSE()`, `WACLOSE()`, `WNUM()` | Lesen oder wählen das aktive Fenster, schließen aktuell oder alle, bzw. geben die größte vergebene offene Fensternummer zurück. Fenster 0 ist die Grundfläche. |
-| `WROW([lSichtbar])`, `WCOL(…)`, `WLASTROW(…)`, `WLASTCOL(…)` | Melden obere, linke, untere und rechte Fenstergrenze. |
-| `WFROW([lRelativ])`, `WFCOL(…)`, `WFLASTROW(…)`, `WFLASTCOL(…)` | Melden die Grenzen des formatierbaren Innenbereichs bzw. die Randbreiten. |
-| `WBOX([xRahmen])`, `WFORMAT([nOben, nLinks, nUnten, nRechts])` | Zeichnen einen Rahmen bzw. ändern die Innenränder des Fensters. |
-| `WBOARD([nOben, nLinks, nUnten, nRechts])`, `WMODE([lOben, lLinks, lUnten, lRechts])` | Setzen den Fensterbereich und bestimmen, an welchen Seiten Fenster über ihn hinausragen dürfen. |
-| `WMOVE(nOben, nLinks)`, `WCENTER([lZentrieren])` | Verschieben das aktive Fenster bzw. lassen es innerhalb der Fenstergrenzen positionieren. |
-| `WSETSHADOW([nAttribut])`, `SETBOXGROW([nDauer])`, `GETBOXGROW()` | Setzen den Schatten neuer Fenster oder verwalten die Zeitvorgabe für Rahmeneffekte. |
-| `MAXROW()`, `MAXCOL()`, `NUMCOL()`, `SCREENSIZE([lPhysisch])` | Liefern gültige Maximalindizes, die Spaltenanzahl oder die Größe des Textspeichers in Bytes. Jede Zelle zählt zwei Bytes. |
-| `GETSCRMODE()`, `SETSCRMODE(nModus)` | Fragen den DOS-Textmodus ab oder setzen ihn im unterstützten Rasterprofil. |
-| `GETCLEARA()`, `GETCLEARB()`, `SETCLEARA([xAttribut])`, `SETCLEARB([xZeichen])` | Lesen bzw. setzen Attribut und Zeichen zum Löschen von Zellen. |
-| `CLEAREOL([nZeile [, nSpalte]])`, `CLEARWIN([nOben, nLinks, nUnten, nRechts, xAttribut, xZeichen])` | Löschen den Rest einer Zeile oder einen Ausschnitt. |
-| `CHARWIN(nOben, nLinks, nUnten, nRechts, xNeu [, xAlt])`, `COLORWIN(nOben, nLinks, nUnten, nRechts, xNeu [, xAlt])` | Ersetzen Zeichen bzw. Attribute innerhalb des Ausschnitts. |
-| `CLEARSLOW([nDauer, nOben, nLinks, nUnten, nRechts, xZeichen])` | Löscht die angegebene Region schrittweise. |
-| `COLORTON(xFarbe)`, `NTOCOLOR([nAttribut [, lSymbolisch]])` | Konvertieren zwischen Farbschreibweise und VGA-Attribut. |
-| `COLORREPL(xNeu [, xAlt])`, `INVERTWIN([nOben, nLinks, nUnten, nRechts])`, `INVERTATTR([xAttribut])` | Ersetzen Attribute oder tauschen deren Farbanteile. |
-| `SCREENATTR([nZeile [, nSpalte]])`, `SCREENSTR([nZeile [, nSpalte [, nAnzahl]]])` | Lesen ein Attribut bzw. Zeichen aus dem sichtbaren Textbild. |
-| `STRSCREEN(cZellen [, nZeile [, nSpalte]])`, `SCREENMIX(cText, cAttribute [, nZeile [, nSpalte]])` | Schreiben Zeichen-/Attributpaare oder Text mit separaten Attributen. |
-| `SAYSCREEN(cText [, nZeile [, nSpalte]])` | Schreibt Text an der gewählten Stelle unter Beibehaltung seiner Zielattribute. |
-| `SCREENMARK(cText [, xAttribut [, lCase [, lAlle [, cDavor [, cDanach]]]]])` | Sucht und markiert Text auf dem Bildschirm. |
-| `SCREENFILE(cDatei [, lUeberschreiben [, nOffset [, lKuerzen]]])`, `FILESCREEN(cDatei [, nOffset])` | Speichern bzw. laden Textzellen als Zeichen-/Attributbytes. |
-| `SAYDOWN(cText [, nDauer, nZeile, nSpalte])`, `SAYSPREAD(…)`, `SAYMOVEIN(…)` | Geben Text senkrecht, aus der Mitte oder als Einlaufeffekt aus. |
-| `SHOWTIME([nZeile, nSpalte, lKurz, xFarbe, lZwoelfStunden])` | Steuert die Uhranzeige im Textprofil. |
+| `WOPEN(nTop, nLeft, nBottom, nRight [, lClear])` | Opens a text window and returns its number. |
+| `WSELECT([nWindow])`, `WCLOSE()`, `WACLOSE()`, `WNUM()` | Read or select the active window, close the current window or all windows, or report the highest open window number, respectively. Window 0 is the base screen. |
+| `WROW([lVisible])`, `WCOL(…)`, `WLASTROW(…)`, `WLASTCOL(…)` | Return the top, left, bottom, and right window boundaries. |
+| `WFROW([lRelative])`, `WFCOL(…)`, `WFLASTROW(…)`, `WFLASTCOL(…)` | Return the boundaries of the writable interior or its margin widths. |
+| `WBOX([xFrame])`, `WFORMAT([nTop, nLeft, nBottom, nRight])` | Draw a frame or adjust the window's inner margins, respectively. |
+| `WBOARD([nTop, nLeft, nBottom, nRight])`, `WMODE([lTop, lLeft, lBottom, lRight])` | Set the window board and control which edges windows may extend beyond. |
+| `WMOVE(nTop, nLeft)`, `WCENTER([lCenter])` | Move the active window or position it within the window bounds. |
+| `WSETSHADOW([nAttribute])`, `SETBOXGROW([nDelay])`, `GETBOXGROW()` | Set the shadow for new windows or manage the timing for frame effects. |
+| `MAXROW()`, `MAXCOL()`, `NUMCOL()`, `SCREENSIZE([lPhysical])` | Return the highest valid row and column, the column count, or the text memory size in bytes, respectively. Each cell takes two bytes. |
+| `GETSCRMODE()`, `SETSCRMODE(nMode)` | Read or set the DOS text mode in the supported grid profile. |
+| `GETCLEARA()`, `GETCLEARB()`, `SETCLEARA([xAttribute])`, `SETCLEARB([xCharacter])` | Read or set the attribute and character used to clear cells. |
+| `CLEAREOL([nRow [, nColumn]])`, `CLEARWIN([nTop, nLeft, nBottom, nRight, xAttribute, xCharacter])` | Clear the rest of a line or an entire region. |
+| `CHARWIN(nTop, nLeft, nBottom, nRight, xNew [, xOld])`, `COLORWIN(nTop, nLeft, nBottom, nRight, xNew [, xOld])` | Replace characters or attributes in a region. |
+| `CLEARSLOW([nDelay, nTop, nLeft, nBottom, nRight, xCharacter])` | Clears the region in stages. |
+| `COLORTON(xColor)`, `NTOCOLOR([nAttribute [, lSymbolic]])` | Convert between a color specification and a VGA attribute. |
+| `COLORREPL(xNew [, xOld])`, `INVERTWIN([nTop, nLeft, nBottom, nRight])`, `INVERTATTR([xAttribute])` | Replace attributes or swap their color components. |
+| `SCREENATTR([nRow [, nColumn]])`, `SCREENSTR([nRow [, nColumn [, nCount]]])` | Read an attribute or characters from the visible text display. |
+| `STRSCREEN(cCells [, nRow [, nColumn]])`, `SCREENMIX(cText, cAttribute [, nRow [, nColumn]])` | Write character and attribute pairs or text with separate attributes. |
+| `SAYSCREEN(cText [, nRow [, nColumn]])` | Writes text at the given position and preserves the destination attributes. |
+| `SCREENMARK(cText [, xAttribute [, lCase [, lAll [, cBefore [, cAfter]]]]])` | Finds and highlights text on the screen. |
+| `SCREENFILE(cFile [, lOverwrite [, nOffset [, lTruncate]]])`, `FILESCREEN(cFile [, nOffset])` | Save or load text cells as character and attribute bytes. |
+| `SAYDOWN(cText [, nDelay, nRow, nColumn])`, `SAYSPREAD(…)`, `SAYMOVEIN(…)` | Draw text vertically, spread it out from the center, or slide it into place. |
+| `SHOWTIME([nRow, nColumn, lShort, xColor, lTwelveHour])` | Controls the clock display in the text profile. |
 
-[Textausgabe und Attribute](../../referenz/dos/fall57) · [Fenster und Tastatur](../../referenz/dos/fall81) · [Host-Darstellung](../textbildschirm.md)
+[Text output and attributes](../../referenz/dos/fall57/README.md) · [Windows and keyboard](../../referenz/dos/fall81) · [Host display](../textbildschirm.md)
 
-## Eingabe und Laufzeitoptionen
+## Input and runtime options
 
-| Aufruf | Ergebnis und Wirkung |
+| Call | Result and effect |
 | --- | --- |
-| `COUNTGETS()`, `CURRENTGET()` | Melden Anzahl bzw. Position der aktiven GETs. |
-| `GETFLDROW([nGET])`, `GETFLDCOL([nGET])`, `GETFLDVAR([nGET])` | Fragen Zeile, Spalte bzw. Variablennamen eines GET ab. |
-| `GETINPUT(cStart [, nZeile [, nSpalte [, lAnzeigen [, cPrompt]]]])`, `GETSECRET(…)` | Öffnen ein einzelnes Eingabefeld. `GETSECRET()` zeigt die Eingabe mit Sternchen. |
-| `CSETCURS([lSichtbar])`, `SETCURSOR([nForm])` | Lesen und setzen Sichtbarkeit bzw. Form des Textcursors. |
-| `KEYSEND(cTasten)`, `DSETTYPE()`, `SETLASTKEY(nTaste)`, `NUMFKEY()` | Speisen Eingabe ein, lesen die Puffergröße, setzen den letzten Tastencode bzw. melden die abgebildete Zahl der Funktionstasten. |
-| `KEYREAD()`, `CSETKEY()` | Registrierte Kompatibilitätseinträge mit leerer Zeichenkette als Ergebnis. |
-| `SAVEGETS()`, `RESTGETS(xZustand)` | Sichern bzw. laden die dynamische GET-Liste. |
-| `SAVECURSOR()`, `RESTCURSOR(xZustand)` | Sichern bzw. laden Cursorposition und Cursorform. |
-| `SAVESETKEY()`, `RESTSETKEY(xZustand)` | Sichern bzw. laden die Tastenbelegungen für `READ`. |
-| `CSETDATE()`, `CSETDECI()`, `CSETDEFA()`, `CSETPATH()` | Lesen Datumsformatkennung, Dezimalstellen, Standardverzeichnis bzw. Suchpfad. |
-| `CSETALL([cZustand])` | Liest das Tools-Laufzeitprofil und kann unterstützte Einstellungen aus einem zuvor gespeicherten Zustand übernehmen. |
-| `CSETCENT([lAktiv])`, `CSETCONF(…)`, `CSETDELE(…)`, `CSETESCA(…)`, `CSETEXAC(…)`, `CSETEXCL(…)`, `CSETSOFT(…)`, `CSETUNIQ(…)` | Lesen oder ändern Optionen für Jahrhundert, Bestätigung, Löschmarkierungen, Esc, Textvergleich, exklusives Öffnen, Softseek und eindeutige Indizes. |
+| `COUNTGETS()`, `CURRENTGET()` | Report the GET count or the active GET's position. |
+| `GETFLDROW([nGET])`, `GETFLDCOL([nGET])`, `GETFLDVAR([nGET])` | Report the row, column, or variable name of a GET. |
+| `GETINPUT(cStart [, nRow [, nColumn [, lShow [, cPrompt]]]])`, `GETSECRET(…)` | Open a single input field. `GETSECRET()` masks input with asterisks. |
+| `CSETCURS([lVisible])`, `SETCURSOR([nShape])` | Read or set the text cursor's visibility or shape. |
+| `KEYSEND(cKeys)`, `DSETTYPE()`, `SETLASTKEY(nKey)`, `NUMFKEY()` | Queue input, read the buffer size, set the last key code, or report the emulated number of function keys, respectively. |
+| `KEYREAD()`, `CSETKEY()` | Registered compatibility entries that return an empty string. |
+| `SAVEGETS()`, `RESTGETS(xState)` | Save and load the dynamic GET list. |
+| `SAVECURSOR()`, `RESTCURSOR(xState)` | Save and restore cursor position and shape. |
+| `SAVESETKEY()`, `RESTSETKEY(xState)` | Save and restore the key bindings used by `READ`. |
+| `CSETDATE()`, `CSETDECI()`, `CSETDEFA()`, `CSETPATH()` | Read the date format code, decimal places, default directory, or search path, respectively. |
+| `CSETALL([cState])` | Reads the Tools runtime profile and can restore supported settings from a previously saved state. |
+| `CSETCENT([lEnabled])`, `CSETCONF(…)`, `CSETDELE(…)`, `CSETESCA(…)`, `CSETEXAC(…)`, `CSETEXCL(…)`, `CSETSOFT(…)`, `CSETUNIQ(…)` | Read or set options for century display, confirmation, deletion marks, Esc, string comparison, exclusive table access, soft seek, and unique indexes. |
 
-[Gesicherter Eingabezustand](../../referenz/dos/fall64) · [Referenz für das Clipper-Formular](clipper-befehle.md#bildschirm-tastatur-und-formulare)
+[Saved input state](../../referenz/dos/fall64/README.md) · [Clipper form reference](clipper-befehle.md#display-keyboard-and-forms)

@@ -1,12 +1,12 @@
-# Fall 40 – Zeichenpositionen
+# Case 40 — Character positions
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Die Referenz wurde mit CA-Clipper 5.3 Intl. und CA-Clipper Tools 3.0 US/Kanada in DOSBox-X 2026.10.01 aufgezeichnet. Die Bibliothek `CT.LIB` entspricht der in [SHA256SUMS](../SHA256SUMS) festgehaltenen Kopie.
+The reference was recorded with CA-Clipper 5.3 Intl. and CA-Clipper Tools 3.0 US/Canada in DOSBox-X 2026.10.01. `CT.LIB` matches the copy recorded in [SHA256SUMS](../SHA256SUMS).
 
-`POSALPHA()`, `POSLOWER()` und `POSUPPER()` prüfen jedes der 256 Bytes einzeln. In dieser Ausgabe mit Codepage 437 und ohne zusätzlich gebundenes Länderobjekt zählen nur die ASCII-Buchstaben. `POSRANGE()` vergleicht die Bytewerte einschließlich der Grenzen. Numerische Grenzen werden auf ein Byte gekürzt. Bei umgekehrten Grenzen findet die normale Suche keinen Treffer. Die invertierte Suche findet das erste Byte nach dem Startversatz.
+The test checks all 256 byte values individually with `POSALPHA()`, `POSLOWER()`, and `POSUPPER()`. In this release with code page 437 and no additional country object linked, only ASCII letters count. `POSRANGE()` compares byte values with inclusive boundaries. Numeric boundaries are truncated to one byte. Reversing the bounds produces no match in the regular search. The inverted search finds the first byte after the starting offset.
 
-Alle vier Funktionen liefern Positionen ab eins und bei fehlendem Treffer null. Der numerische Startversatz wird als vorzeichenloser 16-Bit-Wert ausgewertet. Die 47 Ausgabezeilen enthalten auch leere und ungültige Argumente sowie eingebettete Nullbytes.
+All four functions return one-based positions, or zero when no match is found. The numeric starting offset is interpreted as an unsigned 16-bit value. The 47 output lines also cover empty and invalid arguments and embedded null bytes.
 
 ```sh
 python referenz/programm.py fall40

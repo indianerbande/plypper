@@ -1,74 +1,74 @@
-# Projektdatei, Bytecode und Datenbankdateien
+# Project files, bytecode, and database files
 
-[English](formate.en.md)
+[Deutsch](formate.de.md)
 
-## Projektdatei
+## Project file
 
-`plypper.project.json` ist eine in UTF-8 kodierte JSON-Datei. `compile --project` und `run --project` laden dieselbe Datei. Alle Pfade darin sind absolut oder beziehen sich auf den Ordner der Projektdatei, auch wenn `build.workingDirectory` oder `run.workingDirectory` gesetzt sind. [Beispiel](../beispiele/einstieg/plypper.project.json)
+`plypper.project.json` is a UTF-8 JSON file. `compile --project` and `run --project` load the same file. All paths in it are absolute or relative to the project file's directory, even when `build.workingDirectory` or `run.workingDirectory` is set. [Example](../beispiele/einstieg/plypper.project.json)
 
-| Feld | Typ | Bedeutung |
+| Field | Type | Meaning |
 | --- | --- | --- |
-| `version` | Ganzzahl | Pflichtfeld mit dem Wert `1`. |
-| `sourceEncoding` | Zeichenkette | `cp437` für PRG-, PRC- und CH-Quellen. Standard ist `cp437`. |
-| `build.sources` | Liste von Pfaden | Mindestens eine Clipper-Quelldatei, etwa `.PRG` oder `.PRC`. Die erste Quelle bestimmt den Programmeinstieg. |
-| `build.clp` | Pfad | Alternative zu `build.sources`. Liest die Quelldateien in der dort angegebenen Reihenfolge. |
-| `build.output` | Pfad | Ausgabeziel für den Build. Bei `build.clp` ist der Standard `build/<CLP-Dateiname>.ply` neben der CLP-Datei. Für `build.sources` ist das Feld Pflicht. |
-| `build.includeDirectories` | Liste von Pfaden | Zusätzliche Include-Verzeichnisse in Suchreihenfolge. Standard ist die leere Liste. |
-| `build.workingDirectory` | Pfad | Arbeitsverzeichnis des Compilers. Standard ist der Projektordner. |
-| `build.warnings` | Boolesch | Aktiviert Compilerwarnungen. Standard ist `false`. |
-| `run.workingDirectory` | Pfad | Arbeitsverzeichnis der Runtime. Standard ist der Projektordner. Relative Pfade für Anwendungsdaten beziehen sich beim Start auf dieses Verzeichnis. |
-| `run.textMode` | Zeichenkette | Logisches Raster in Spalten × Zeilen. Standard ist `80x25`. Weitere Werte sind `80x43`, `80x50`, `132x25`, `132x43` und `132x50`. |
-| `run.arguments` | Liste von Zeichenketten | Startparameter für `DOSPARAM()`, beispielsweise `["/T:NO"]`. Standard ist eine leere Liste. |
+| `version` | Integer | Required. Set it to `1`. |
+| `sourceEncoding` | String | Encoding for PRG, PRC, and CH files. Defaults to `cp437`. |
+| `build.sources` | List of paths | At least one Clipper source file, such as a `.PRG` or `.PRC`. The first source determines the entry point. |
+| `build.clp` | Path | Alternative to `build.sources`. Reads source files in the order listed. |
+| `build.output` | Path | Build output. For `build.clp`, it defaults to `build/<CLP-name>.ply` next to the CLP file. Required with `build.sources`. |
+| `build.includeDirectories` | List of paths | Additional include directories in search order. Defaults to an empty list. |
+| `build.workingDirectory` | Path | Compiler working directory. Defaults to the project directory. |
+| `build.warnings` | Boolean | Enables compiler warnings. Defaults to `false`. |
+| `run.workingDirectory` | Path | Runtime working directory. Defaults to the project directory. Relative paths to application data are resolved from this directory at startup. |
+| `run.textMode` | String | Logical grid in columns × rows. Defaults to `80x25`. Other values are `80x43`, `80x50`, `132x25`, `132x43`, and `132x50`. |
+| `run.arguments` | List of strings | Startup arguments for `DOSPARAM()`, for example `["/T:NO"]`. Defaults to an empty list. |
 
-`build` ist ein Pflichtobjekt. `run` ist optional. [Projektloader](../plypper/project.py)
+The `build` object is required. `run` is optional. [Project loader](../plypper/project.py)
 
-## CLP-Kompilierlisten
+## CLP compilation lists
 
-Eine CP437-kodierte `.CLP` enthält einen Quellpfad pro Zeile. Relative Pfade beziehen sich auf den Ordner der Liste. Plypper verarbeitet die Dateien in der angegebenen Reihenfolge und bestimmt daraus auch den Programmeinstieg. Leere Zeilen, DOS-Pfadtrenner und das DOS-Dateiendezeichen werden unterstützt.
+A CP437-encoded `.CLP` file contains one source path per line. Relative paths are resolved from the directory containing the list. Plypper processes files in the order listed and uses that order to determine the entry point. It supports empty lines, DOS path separators, and the DOS end-of-file character.
 
 ```sh
 python -m plypper compile --clp Altprojekt.CLP
 python -m plypper run --clp Altprojekt.CLP
 ```
 
-Standardmäßig entsteht `build/Altprojekt.ply` neben der CLP und das Programm läuft im Ordner der CLP. Eine dort liegende `plypper.project.json` liefert zusätzliche Include-Pfade, Warnungen und Arbeitsverzeichnisse. Wenn die Projektdatei dieselbe Liste in `build.clp` angibt, gilt auch ihr `build.output`. So hat bei mehreren CLP-Dateien im selben Ordner jede Liste ihr eigenes Standardziel.
+By default, the compiler writes `build/Altprojekt.ply` alongside the CLP file, and the program starts from the CLP directory. A `plypper.project.json` in that directory supplies additional include paths, warning settings, and working directories. If `build.clp` points to the same list, the project's `build.output` also applies. This gives each list its own default output when several CLP files share a directory.
 
-## Druck- und Textdateien
+## Print and text files
 
-`SET DEVICE TO PRINTER` leitet positionierte `@ … SAY`-Ausgaben in eine CP437-Datei um. Standardziel ist `<Programmname>.PRN` im Laufverzeichnis. `SET PRINTER TO` kann den Dateipfad setzen. Ausgaben behalten Seitenumbrüche und die von der Anwendung gelieferten Steuerzeichen. `SET ALTERNATE TO` und `SET ALTERNATE ON` schreiben die Ausgabe von `?` und `??` in eine Textdatei, wie es Clipper-Programme beispielsweise für INI-Dateien verwenden.
+`SET DEVICE TO PRINTER` redirects positioned `@ … SAY` output to a CP437 file. The default destination is `<program-name>.PRN` in the working directory. Use `SET PRINTER TO` to set the path. Output preserves page breaks and control characters supplied by the program. `SET ALTERNATE TO` and `SET ALTERNATE ON` write `?` and `??` output to a text file, as Clipper programs might do when creating INI files.
 
-## Kompilierte Programme
+## Compiled programs
 
-Der Explorer-Befehl **Run** verwendet `python -m plypper run --artifact <Datei.ply>`. Für das Ausgabeziel einer Projektdatei übernimmt er deren Laufverzeichnis, Textmodus und Startparameter. Liegt neben dem Ordner `build` eine gleichnamige CLP-Liste, gelten deren Projekteinstellungen oder der Ordner der Liste. Eine eigenständige `.ply` startet aus ihrem eigenen Ordner.
+The Explorer's **Run** command uses `python -m plypper run --artifact <file.ply>`. For the output of a project file, it uses that project's working directory, text mode, and program arguments. If a CLP list with the same base name sits next to the `build` directory, the settings for that CLP or the directory containing it apply. A standalone `.ply` file starts from its own directory.
 
-Eine `.ply`-Datei enthält ein JSON-Objekt. Der Compiler schreibt es als ASCII und maskiert darin Zeichen außerhalb von ASCII mit JSON-Escapes.
+A `.ply` file contains a JSON object. The compiler writes it in ASCII with JSON escapes for non-ASCII characters.
 
-| Feld | Bedeutung |
+| Field | Meaning |
 | --- | --- |
-| `format` | Kennung `plypper-bytecode`. |
-| `version` | Formatversion. Die Runtime liest derzeit Version 1, 2 und 3. Der Compiler wählt die Version nach den verwendeten Bytecode-Merkmalen. |
-| `entry` | Symbol der Einstiegsroutine. |
-| `initializers` | Geordnete Liste der Symbole, die beim Start initialisiert werden. |
-| `routines` | Routinen nach Symbol. Jeder Eintrag enthält die Parameter und die Liste der Bytecode-Operationen. |
+| `format` | The `plypper-bytecode` identifier. |
+| `version` | Format version. The runtime currently reads versions 1, 2, and 3. The compiler selects the version according to the bytecode features used. |
+| `entry` | Symbol for the entry routine. |
+| `initializers` | Ordered list of symbols initialized at startup. |
+| `routines` | Routines keyed by symbol. Each entry contains the parameters and the bytecode operations. |
 
-Zum Ausführen genügt die `.ply`-Datei zusammen mit der Runtime und gegebenenfalls den Anwendungsdaten. Um Programme zu ändern oder mit einer anderen Toolchain-Version neu zu bauen, die PRG- und CH-Quellen aufbewahren. [Linker und Formatkennung](../plypper/compiler.py) · [Bytecode-Ausgabe der CLI](../plypper/__main__.py)
+To run a program, use the `.ply` file with the runtime and any application data it needs. Keep the PRG and CH sources to modify programs or rebuild them with a different version of the toolchain. [Linker and format identifier](../plypper/compiler.py) · [CLI bytecode output](../plypper/__main__.py)
 
-## Compilerdiagnosen
+## Compiler diagnostics
 
-`compile --diagnostics-format json` schreibt genau ein UTF-8-JSON-Array auf `stderr`. Ohne Diagnosen lautet der Inhalt `[]`. Jeder Eintrag enthält `file`, `line`, `column`, `severity`, `code` und `message`. Quellpfade sind absolut, die Zeile ist einsbasiert und die Spalte derzeit `null`. Fehler ohne Quellort verwenden `null` für `file`, `line` und `code`. Der Build endet mit Status 0 bei Erfolg, 2 bei Compilerfehlern und 1 bei Projekt-, Link- oder Dateifehlern. Standard bleibt die Clipper-kompatible Textausgabe in CP437.
+`compile --diagnostics-format json` writes exactly one UTF-8 JSON array to `stderr`. It writes `[]` when there are no diagnostics. Each entry contains `file`, `line`, `column`, `severity`, `code`, and `message`. Source paths are absolute, line numbers start at 1, and `column` is currently `null`. Errors without a source location use `null` for `file`, `line`, and `code`. The build exits with 0 on success, 2 on compiler errors, and 1 on project, link, or file errors. Clipper-compatible CP437 text remains the default.
 
-## DBF, Indizes und Memos
+## DBF, indexes, and memos
 
-Plypper verarbeitet OEM-DBF-Tabellen mit Zeichenfeldern (`C`), Zahlen (`N`), logischen Werten (`L`), Daten (`D`) und Textmemos (`M`). Zeichenfelder und Textmemos verwenden CP437. Zur DBF gehören je nach Treiber Begleitdateien für Memos und Indizes.
+Plypper reads and writes OEM DBF tables with character (`C`), numeric (`N`), logical (`L`), date (`D`), and text memo (`M`) fields. Character fields and text memos use CP437. A DBF may have companion files for memos and indexes, depending on its driver.
 
-| Treiber | Memos | Indizes und geprüftes Profil |
+| Driver | Memos | Indexes and verified profile |
 | --- | --- | --- |
-| `DBFNTX` | DBT in 512-Byte-Blöcken. | NTX in 1.024-Byte-Seiten. Geprüft sind unter anderem zusammengesetzte Schlüssel, doppelte Schlüssel, absteigende Reihenfolge und eindeutige Indizes. [NTX-Dateiaustausch](../referenz/dos/fall02) · [Absteigende Indizes](../referenz/dos/fall39) |
-| `DBFCDX` | FPT-Textmemos. | CDX in 512-Byte-Seiten. Geprüft sind strukturelle und separate CDX-Dateien, mehrere Tags, verschiedene Schlüsseltypen sowie eindeutige, absteigende und bedingte Tags. [FPT und CDX-Dateiaustausch](../referenz/dos/fall66) · [Separate CDX-Dateien](../referenz/dos/fall68) · [Bedingte Tags](../referenz/dos/fall69) |
+| `DBFNTX` | DBT with 512-byte blocks. | NTX with 1,024-byte pages. Covered variants include composite keys, duplicate keys, descending order, and unique indexes. [NTX interchange](../referenz/dos/fall02/README.md) · [Descending indexes](../referenz/dos/fall39/README.md) |
+| `DBFCDX` | FPT text memos. | CDX with 512-byte pages. Covered variants include structural and separate CDX files, multiple tags, several key types, and unique, descending, and conditional tags. [FPT and CDX interchange](../referenz/dos/fall66/README.md) · [Separate CDX files](../referenz/dos/fall68/README.md) · [Conditional tags](../referenz/dos/fall69/README.md) |
 
-Beim Wechsel zwischen Clipper und Plypper die Tabelle schließen und DBF, Memo- und Indexdateien gemeinsam kopieren. Lokale Plypper-Prozesse koordinieren Schreibzugriffe mit `.<Dateiname>.plypper-locks`. Für die Wiederherstellung nach einem Prozessabbruch verwendet Plypper `.<Dateiname>.plypper-journal`. Gemeinsame Zugriffe verschiedener Laufzeiten oder über eine Netzfreigabe brauchen eine eigene Abnahme. [Sperrtest](../tests/test_shared_database.py) · [Wiederanlauftests](../tests/test_database_commit.py)
+When switching between Clipper and Plypper, close the table and copy the DBF, memo, and index files together. Local Plypper processes coordinate writes through `.<filename>.plypper-locks`. For recovery after a process exits abnormally, Plypper uses `.<filename>.plypper-journal`. Concurrent access by different runtimes or over a network share needs separate verification. [Locking test](../tests/test_shared_database.py) · [Recovery tests](../tests/test_database_commit.py)
 
-### DBF importieren und exportieren
+### Import and export DBF records
 
 ```clipper
 USE BESTAND
@@ -76,8 +76,8 @@ APPEND FROM ZUGANG FIELDS ARTNR, MENGE FOR MENGE > 0
 COPY TO AUSZUG FIELDS ARTNR, MENGE FOR MENGE > 0
 ```
 
-`APPEND FROM` liest die Quelldatei in physischer Reihenfolge und schreibt in die aktuelle Arbeitsfläche. Felder werden nach Namen zugeordnet. Gleichnamige Felder müssen denselben Datentyp haben. Bei abweichenden Feldbreiten verwendet Plypper das Layout der Zieltabelle. Ein Import aus derselben gemeinsam geöffneten Datei ist auf die beim Start vorhandenen Datensätze begrenzt.
+`APPEND FROM` reads the source in physical order and writes to the current work area. It matches fields by name. Fields with the same name must have the same data type. When widths differ, Plypper uses the destination table's layout. An import from the same file opened in shared mode is limited to the records present at the start of the command.
 
-`COPY TO` folgt dem aktiven Index und dem Filter der aktuellen Arbeitsfläche. Mit `FIELDS` bestimmt die Liste auch die Spaltenreihenfolge der neuen Tabelle. Der Export übernimmt Datensätze und Memos. Die Indexdateien der Quelle gehören nicht zum Export. Plypper weist ein geöffnetes Ziel oder ein Ziel mit bereits vorhandener gleichnamiger CDX-Datei ab.
+`COPY TO` follows the active index and the current work area's filter. A `FIELDS` list also determines the column order in the new table. The export copies records and memos. The source indexes stay with the source table. Plypper rejects an open destination or a destination with an existing CDX file of the same base name.
 
-Beide Befehle können über `FOR`, `WHILE`, `NEXT`, `RECORD`, `REST` oder `ALL` einen Ausschnitt wählen. Die Dateinamen dürfen als Literal oder als Ausdruck in Klammern angegeben werden. Ohne Endung wird `.DBF` verwendet. Ohne `VIA` verwendet der Befehl den Treiber der aktuellen Arbeitsfläche. Über `VIA "DBFNTX"` und `VIA "DBFCDX"` lassen sich DBT- und FPT-Textmemos beim Transfer umsetzen. [DBFNTX und Datensatzauswahl](../referenz/dos/fall97) · [DBFCDX, Memoaustausch und Fehlerobjekte](../referenz/dos/fall98)
+Both commands support record scopes through `FOR`, `WHILE`, `NEXT`, `RECORD`, `REST`, or `ALL`. File names can be literals or expressions in parentheses. The default extension is `.DBF`. With no `VIA` clause, the command uses the current work area's driver. `VIA "DBFNTX"` and `VIA "DBFCDX"` allow transfers between DBT and FPT text memos. [DBFNTX and record scopes](../referenz/dos/fall97/README.md) · [DBFCDX, memo interchange, and error objects](../referenz/dos/fall98/README.md)

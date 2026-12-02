@@ -1,22 +1,12 @@
-# Fall 84 – Class(y)-Felder mit READONLY
+# Case 84 — Class(y) READONLY fields
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-`VAR … READONLY`, `VAR … RO` und `CLASS VAR … READONLY` begrenzen den
-Schreibzugriff. Der Referenzlauf prüft mehrere Namen in einer Deklaration,
-einfache und zusammengesetzte Zuweisungen sowie Lesen und Schreiben aus
-der deklarierenden Klasse, aus einer Unterklasse und von außen.
+`VAR … READONLY`, `VAR … RO`, and `CLASS VAR … READONLY` restrict writes. The reference run checks multiple names in one declaration, simple and compound assignments, and reads and writes from the declaring class, a subclass, and external code.
 
-Die Class(y)-2.4b-Bibliothek erlaubt Schreibzugriffe auf exportierte
-`READONLY`-Felder aus der deklarierenden Klasse und ihren Unterklassen.
-Bei geschützten Feldern darf nur die deklarierende Klasse schreiben. Der
-Lauf erfasst auch den Fehler beim Schreiben auf ein verborgenes
-`RO`-Feld aus der deklarierenden Klasse. Ein zurückkehrender Fehlerblock
-lässt das Feld unverändert und die Zuweisung liefert `NIL`.
+The Class(y) 2.4b library allows writes to exported `READONLY` fields from the declaring class and subclasses. Only the declaring class can write protected fields. The run also captures the error when the declaring class writes a hidden `RO` field. If the error block returns, the field stays unchanged and the assignment yields `NIL`.
 
-20 Ausgabezeilen, Compilerdiagnosen und Programmstatus stimmen mit
-CA-Clipper 5.3 Intl., Class(y) 2.4b und Blinker 6 überein. Zur Einrichtung
-siehe [Fall 60](../fall60).
+All 20 output lines, compiler diagnostics, and program status match CA-Clipper 5.3 Intl., Class(y) 2.4b, and Blinker 6. See [case 60](../fall60/README.md) for setup.
 
 ```sh
 python3 referenz/programm.py fall84

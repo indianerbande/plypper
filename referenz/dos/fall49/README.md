@@ -1,18 +1,10 @@
-# Fall 49 – Fehlerobjekte und Ersatzwerte
+# Case 49 — Error objects and replacement values
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Das Originalprogramm sammelt 37 Ergebnisse aus einem Fehlerblock und
-`RECOVER`. Die Prüffälle decken Argumentfehler bei Rechen-, Vergleichs-
-und logischen Operatoren, Division und Restbildung durch null, Lese- und
-Schreibfehler bei Arrays sowie ausgewählte Laufzeitfunktionen ab. Verglichen
-werden Operationsname, Fehlertext, Subsystem, Haupt- und Untercode,
-Schweregrad, Handlungsoptionen und die Fehlerargumente.
+The original program collects 37 results from an error block and `RECOVER`. Cases cover invalid arguments to arithmetic, comparison, and logical operators, division and remainder by zero, array read and write errors, and selected runtime functions. The comparison checks the operation name, error text, subsystem, general code and subcode, severity, permitted actions, and error arguments.
 
-Die Abnahme prüft außerdem die Rundung eines gebrochenen Arrayindexes, den
-Rückgabewert der Kurzschlussoperatoren sowie die Rückkehr zum Ausdruck mit
-einem Ersatzwert aus `ERRORBLOCK()`.
-[CA-Clipper-5.3-Referenz](https://harbour.github.io/doc/clc53.html)
+Verification also checks rounding of a fractional array index, return values of short-circuit operators, and resuming evaluation with a replacement value from `ERRORBLOCK()`. [CA-Clipper 5.3 reference](https://harbour.github.io/doc/clc53.html)
 
 ```sh
 python3 referenz/programm.py fall49

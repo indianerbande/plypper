@@ -1,15 +1,10 @@
-# Fall 64 – Cursor, Tastenzuordnung und GET-Liste
+# Case 64 — Cursor, key bindings, and GET list
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Der Ablauf sichert Position und Form des Cursors, zwei Tastenzuordnungen
-und eine dynamische GET-Liste. Nach dem Wiederherstellen tastet
-`KEYBOARD` eine Zeichenkette und eine Zahl ein. Zwei gebundene Tasten
-lösen den hinterlegten Codeblock aus. Der Text lautet danach `XYC`
-und die Zahl ist `42`.
+The program saves the cursor position and shape, two key bindings, and a dynamic GET list. After restoring them, `KEYBOARD` enters a string and a number. The two bound keys invoke their stored code block. Afterward, the text is `XYC` and the number is `42`.
 
-32 Ausgabezeilen stimmen mit CA-Clipper 5.3 Intl. und Tools 3.0b
-überein.
+All 32 output lines match CA-Clipper 5.3 Intl. and Tools 3.0b.
 
 ```sh
 python3 referenz/programm.py fall64

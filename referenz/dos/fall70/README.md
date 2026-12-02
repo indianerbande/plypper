@@ -1,11 +1,10 @@
-# Fall 70 – Finanzfunktionen
+# Case 70 — Financial functions
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Fakultät, Barwert, Endwert, Rate, Zins und Laufzeit. Bei einem Zinssatz von null liefern die geprüften Finanzfunktionen im Original null. `PERIODS()` liefert bei einer Rate unterhalb der Zinszahlung den Wert −1.
+The case covers factorial, present value, future value, payment, interest, and number of periods. The tested financial functions in the original return zero at a zero interest rate. `PERIODS()` returns −1 when the payment is smaller than the interest charge.
 
-Der frische DOS-Lauf verwendet CA-Clipper 5.3 Intl. und die lokal
-gepatchte Bibliothek der CA-Clipper Tools 3.0b.
+A fresh DOS run uses CA-Clipper 5.3 Intl. and the locally patched CA-Clipper Tools 3.0b library.
 
 ```sh
 python3 referenz/programm.py fall70

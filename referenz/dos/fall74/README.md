@@ -1,11 +1,10 @@
-# Fall 74 – Temporäre Dateien und Pfade
+# Case 74 — Temporary files and paths
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Temporäre Dateien sind leer und lassen sich wieder löschen. Der Ablauf prüft Dateiendungen, ungültige Verzeichnisse und kanonische Pfade. Laufwerksbuchstaben und zufällig erzeugte Dateinamen gehen nur über Eigenschaften in den Vergleich ein.
+The program verifies that temporary files are empty and can be deleted. It checks file extensions, invalid directories, and canonical paths. The comparison checks only properties of drive letters and randomly generated file names.
 
-Der frische DOS-Lauf verwendet CA-Clipper 5.3 Intl. und die lokal
-gepatchte Bibliothek der CA-Clipper Tools 3.0b.
+A fresh DOS run uses CA-Clipper 5.3 Intl. and the locally patched CA-Clipper Tools 3.0b library.
 
 ```sh
 python3 referenz/programm.py fall74

@@ -1,41 +1,41 @@
 # SuperClass
 
-[English](superclass.en.md)
+[Deutsch](superclass.de.md)
 
-Plypper implementiert die Laufzeitfunktionen, in die ein SuperClass-Header die Klassendeklaration übersetzt. Ein bestehendes Projekt lädt sein lokal vorhandenes `SUPERCLS.CH` über `-I <Verzeichnis>` oder über `build.includeDirectories` in der Projektdatei. Neue Beispiele können die Laufzeitfunktionen direkt verwenden. [Konto-Beispiel](../howtos/superclass-konto.md) · [Projektdatei](../formate.md#projektdatei)
+Plypper implements the runtime functions that a SuperClass header expands class declarations into. An existing project can load its local copy of `SUPERCLS.CH` with `-I <directory>` or the project option `build.includeDirectories`. New examples can call the runtime functions directly. [Account example](../howtos/superclass-konto.md) · [Project file](../formate.md#project-file)
 
-## Befehle mit SUPERCLS.CH
+## Commands with SUPERCLS.CH
 
-Die Tabelle zeigt die Formen des geprüften Headerprofils. Die tatsächlich akzeptierten Schreibweisen richten sich nach den Regeln im Header der jeweiligen Installation.
+The table shows the forms in the verified header profile. The rules in the locally installed header determine the spellings it accepts.
 
-| Befehl oder Klausel | Wirkung |
+| Command or clause | Effect |
 | --- | --- |
-| `CLASS Name … END CLASS` | Baut die Definition auf und stellt eine PRG-Funktion bereit, über die neue Instanzen entstehen. |
-| `CLASS Name INHERIT FROM Basis`, `INHERIT FROM Basis` | Übernimmt Mitglieder einer Basisklasse. Im geprüften Mehrfachvererbungsprofil hat die später übernommene Definition bei Namenskonflikten Vorrang. |
-| `VAR Feld` | Deklariert ein Instanzfeld. Die Anfangsbelegung ist `NIL`. |
-| `PROTECTED`, `EXPORTED`, `READ ONLY` | Steuern die Sichtbarkeit folgender Instanzfelder. Sie entsprechen im Laufzeitprofil `P`, `E` und `R`. |
-| `METHOD`, `MESSAGE Name METHOD Funktion` | Verknüpfen die Nachricht mit einer PRG-Methode. Der registrierte Block erhält das Objekt und die Nachrichtenargumente. |
-| `MESSAGE Name BLOCK bBlock` | Registriert den Codeblock einer Nachricht direkt. |
-| `PUBLIC METHODS`, `PROTECTED METHODS`, `PRIVATE METHODS` | Markieren die folgenden Methoden. Der öffentliche Aufruf ist geprüft. Für externe Zugriffe auf geschützte und private Methoden stehen DOS-Vergleiche aus. |
-| `RENAME VAR`, `RENAME MESSAGE` | Benennen beibehaltene geerbte Felder bzw. Nachrichten um. |
-| `DELETE VAR`, `DELETE MESSAGE` | Entfernen geerbte Felder bzw. Nachrichten aus der neuen Definition. |
-| `::`, `:super(…)`, `:qsuper(…)` | Headerformen für Nachrichten an das aktuelle Objekt und für Basismethoden. Der direkte Laufzeitweg verwendet `SuperBlock()` und `Eval()`. |
+| `CLASS Name … END CLASS` | Builds the definition and exposes a PRG function that creates new instances. |
+| `CLASS Name INHERIT FROM Base`, `INHERIT FROM Base` | Inherits members from a base class. In the verified multiple inheritance profile, the last inherited definition wins a name conflict. |
+| `VAR Field` | Declares an instance field with an initial value of `NIL`. |
+| `PROTECTED`, `EXPORTED`, `READ ONLY` | Control the visibility of subsequent instance fields. They correspond to `P`, `E`, and `R` in the runtime profile. |
+| `METHOD`, `MESSAGE Name METHOD Function` | Associate a message with a PRG method. The registered block receives the object and the message arguments. |
+| `MESSAGE Name BLOCK bBlock` | Registers the code block for a message directly. |
+| `PUBLIC METHODS`, `PROTECTED METHODS`, `PRIVATE METHODS` | Set the visibility of the following methods. Public calls have been verified. External calls to protected and private methods still need a DOS comparison. |
+| `RENAME VAR`, `RENAME MESSAGE` | Rename inherited fields or messages that are kept in the definition. |
+| `DELETE VAR`, `DELETE MESSAGE` | Remove inherited fields or messages from the new definition. |
+| `::`, `:super(…)`, `:qsuper(…)` | Header forms for sending messages to the current object or calling base methods. The direct runtime equivalents use `SuperBlock()` and `Eval()`. |
 
-## Laufzeitfunktionen
+## Runtime functions
 
-| Aufruf | Ergebnis und Wirkung |
+| Call | Result and effect |
 | --- | --- |
-| `ChyClassDef(cName)` | Öffnet eine Definition und gibt sie zurück. Deklarationen danach betreffen die gerade offene Klasse. Die Schreibweise `ChyClassDe()` ist ebenfalls registriert. |
-| `NewClassDef(cName)` | Schließt die offene Definition mit diesem Namen ab und gibt sie für `NewObject()` zurück. Alias `NewClassDe()`. |
-| `NewObject(hKlasse)` | Gibt ein Objekt mit eigenen Feldbelegungen zurück. Initialwerte sind `NIL`. Ein Initialisierer lässt sich anschließend als normale Nachricht aufrufen. |
-| `ChyVarType(cSichtbarkeit)` | Setzt den Modus für nachfolgende Felddeklarationen. `E` ist öffentlich, `P` geschützt, `R` extern lesbar. Der Aufruf liefert `NIL`. |
-| `ChyInstName(cFeld)` | Registriert ein Feld im aktuellen Modus und liefert `NIL`. Alias `ChyInstNam()`. |
-| `ChyMessType(cSichtbarkeit)` | Setzt den Modus für folgende Methoden. Standard ist `E` für öffentliche Methoden. Weitere Zugriffskombinationen stehen zur DOS-Abnahme an. Alias `ChyMessTyp()`. |
-| `ChyMethod(cNachricht, bBlock)` | Registriert den Block und liefert `NIL`. Blocksignatur etwa `{\|self, arg\| Funktion(self, arg)}`. Aufrufer können Argumente per Referenz weitergeben. |
-| `ChyInherit(oBasis)` | Kopiert Felder und Nachrichten aus der Definition des Basisobjekts. Übernommene Mitglieder lassen sich danach ändern oder überschreiben. Liefert `NIL`. |
-| `SuperBlock(cBasis, cNachricht [, @bZiel])` | Liefert den Block einer bereits definierten Klasse und setzt gegebenenfalls die Übergabevariable. `Eval(bBlock, oInstanz, …)` führt ihn auf dem angegebenen Objekt aus. |
-| `OClone(oInstanz)` | Gibt eine flache Kopie zurück. Neue Feldzuweisungen sind unabhängig. Enthaltene Arrays behalten ihre Referenzen. |
-| `ChyRenameInst(cAlt, cNeu)`, `ChyRenameMeth(cAlt, cNeu)` | Benennen ein vorhandenes Feld bzw. eine Methode um und liefern `NIL`. Aliasse `ChyRenameI()` und `ChyRenameM()`. |
-| `ChyDeleteInst(cFeld)`, `ChyDeleteMeth(cNachricht)` | Entfernen ein Feld bzw. eine Methode und liefern `NIL`. Aliasse `ChyDeleteI()` und `ChyDeleteM()`. |
+| `ChyClassDef(cName)` | Opens and returns a definition. Subsequent declarations apply to that open class. `ChyClassDe()` is also registered. |
+| `NewClassDef(cName)` | Closes the open definition of that name and returns it for use with `NewObject()`. Alias `NewClassDe()`. |
+| `NewObject(hClass)` | Returns an object with its own fields initialized to `NIL`. An initializer can then be called as an ordinary message. |
+| `ChyVarType(cVisibility)` | Sets the mode for subsequent field declarations. `E` is public, `P` is protected, and `R` is readable from outside. Returns `NIL`. |
+| `ChyInstName(cField)` | Registers a field in the current mode and returns `NIL`. Alias `ChyInstNam()`. |
+| `ChyMessType(cVisibility)` | Sets the mode for subsequent methods. Defaults to `E` for public methods. More access combinations still need DOS verification. Alias `ChyMessTyp()`. |
+| `ChyMethod(cMessage, bBlock)` | Registers the block and returns `NIL`. A typical block is `{\|self, arg\| FunctionName(self, arg)}`. Callers can pass arguments by reference. |
+| `ChyInherit(oBase)` | Copies the fields and messages from the base object's definition. The inherited members can then be changed or overridden. Returns `NIL`. |
+| `SuperBlock(cBase, cMessage [, @bTarget])` | Returns a block from a class that has already been defined and assigns it to the optional output variable. `Eval(bBlock, oInstance, …)` runs it on the specified object. |
+| `OClone(oInstance)` | Returns a shallow copy. Subsequent field assignments are independent. Arrays stored in fields retain their references. |
+| `ChyRenameInst(cOld, cNew)`, `ChyRenameMeth(cOld, cNew)` | Rename an existing field or method and return `NIL`. Aliases `ChyRenameI()` and `ChyRenameM()`. |
+| `ChyDeleteInst(cField)`, `ChyDeleteMeth(cMessage)` | Remove a field or method and return `NIL`. Aliases `ChyDeleteI()` and `ChyDeleteM()`. |
 
-Eine externe Leseoperation auf einem geschützten Feld liefert im geprüften Profil `"protected"`. Eine externe Zuweisung auf ein geschütztes oder schreibgeschütztes Feld liefert ebenfalls `"protected"` und erhält den bisherigen Wert. Methoden können die Felder ihres eigenen Objekts ändern. Meldet eine Anwendung ein fehlendes Mitglied, prüfe die geerbten Namen nach `RENAME` oder `DELETE`. [Vergleich mit DOS](../../referenz/dos/fall99) · [Laufzeitimplementierung](../../plypper/superclass.py)
+Reading a protected field from outside returns `"protected"` in the verified profile. An external assignment to a protected or read-only field also returns `"protected"` and preserves the old value. Methods may change fields on their own object. If an application reports a missing member, check the inherited names after `RENAME` or `DELETE`. [DOS comparison](../../referenz/dos/fall99/README.md) · [Runtime implementation](../../plypper/superclass.py)

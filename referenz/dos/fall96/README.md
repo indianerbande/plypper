@@ -1,8 +1,8 @@
-# Fall 96 – Dateiliste mit DIRECTORY()
+# Case 96 — Listing files with DIRECTORY()
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Der Lauf prüft die fünf Spalten aus `DIRECTRY.CH`, die Zeitangaben gegenüber `FileDate()` und `FileTime()`, das Schreibschutzattribut, Verzeichnisse auf Anforderung und die Textmuster für exakte Namen, `?`, `*` und Dateien ohne Erweiterung. `DIRECTORY()` läuft zwischen `FileSeek()` und `FileSize()`, damit eine Änderung am Zustand der laufenden Tools-Dateisuche auffällt. 14 Ausgabezeilen stimmen mit CA-Clipper 5.3 überein.
+The run checks the five columns from `DIRECTRY.CH`, timestamps against `FileDate()` and `FileTime()`, the read-only attribute, requested directory entries, and matching patterns for exact names, `?`, `*`, and files without extensions. `DIRECTORY()` runs between `FileSeek()` and `FileSize()` so a change to the active Tools file search state would be apparent. All 14 output lines match CA-Clipper 5.3.
 
 ```sh
 python3 referenz/programm.py --dos fall96

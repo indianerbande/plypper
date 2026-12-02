@@ -1,16 +1,10 @@
-# Fall 67 – CDX-Schlüsseltypen und Eindeutigkeit
+# Case 67 — CDX key types and uniqueness
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Der Ablauf prüft einen zusammengesetzten Ausdruck mit `UPPER()`,
-Datums- und logische Felder, negative Dezimalwerte, Eindeutigkeit
-und die Reihenfolge gleicher Schlüssel in einem absteigenden Tag.
-Die beiden Laufzeiten suchen auch in den Dateien des jeweils
-anderen Systems.
+The program checks a composite expression with `UPPER()`, date and logical fields, negative decimal values, uniqueness, and the order of equal keys in a descending tag. Both runtimes also search files written by the other implementation.
 
-Der frische Vergleich verwendet CA-Clipper 5.3 Intl. und die
-mitgelieferten Treiberbibliotheken. Er prüft die Diagnose, den
-Exit-Status und die Dateiausgabe nach dem Austausch.
+A fresh comparison uses CA-Clipper 5.3 Intl. and its supplied driver libraries. It checks diagnostics, exit status, and file output after interchange.
 
 ```sh
 python3 referenz/programm.py fall67

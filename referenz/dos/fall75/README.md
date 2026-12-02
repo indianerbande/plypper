@@ -1,11 +1,10 @@
-# Fall 75 – Tastaturpuffer
+# Case 75 — Keyboard buffer
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Gepackte Tastencodes, Anhängen, Puffergröße und Cursorzustand. `KEYREAD()` liefert bei den eingespeisten Tasten im geprüften DOS-Profil ohne erweiterten Treiber eine leere Zeichenkette.
+The case checks packed key codes, appending, buffer size, and cursor state. In the verified DOS profile without an enhanced driver, `KEYREAD()` returns an empty string for the injected keys.
 
-Der frische DOS-Lauf verwendet CA-Clipper 5.3 Intl. und die lokal
-gepatchte Bibliothek der CA-Clipper Tools 3.0b.
+A fresh DOS run uses CA-Clipper 5.3 Intl. and the locally patched CA-Clipper Tools 3.0b library.
 
 ```sh
 python3 referenz/programm.py fall75

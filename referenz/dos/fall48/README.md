@@ -1,25 +1,12 @@
-# Fall 48 – Verzeichnisse und Dateimetadaten
+# Case 48 — Directories and file metadata
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Das Programm legt ein Verzeichnis an, wechselt hinein und zurück und löscht
-es anschließend. Es prüft DOS-Dateinamen und Fehlercodes bei fehlenden
-Pfaden sowie beim Entfernen des aktuellen oder eines nicht leeren
-Verzeichnisses. Ein bereits geöffneter NTX-Index bleibt beim
-Verzeichniswechsel aktiv. Die Änderung ist nach dem Wiederöffnen im
-ursprünglichen Verzeichnis auffindbar.
+The program creates a directory, enters it, returns, and removes it. It checks DOS file names and error codes for missing paths and for attempts to remove the current directory or a nonempty directory. An open NTX index remains active after the working directory changes. The update can be found after reopening the index in its original directory.
 
-`SETFDATI()` und `FILEDATE()`/`FILETIME()` prüfen Schaltjahr,
-ausgelassene und ungültige Werte sowie die DOS-Auflösung von zwei Sekunden.
-`SETFATTR()` prüft Archiv- und Schreibschutzattribute. Auf Windows
-verwendet plypper die nativen Dateiattribute. Auf POSIX-Systemen ist
-Schreibschutz für normale Dateien und Verzeichnisse verfügbar, die
-übrigen einstellbaren DOS-Attributbits verwenden die Windows-Abbildung.
+`SETFDATI()` and `FILEDATE()`/`FILETIME()` check leap years, omitted and invalid values, and DOS's two-second timestamp resolution. `SETFATTR()` checks archive and read-only attributes. On Windows, Plypper uses native file attributes. POSIX supports read-only mode for regular files and directories. The other settable DOS attributes use the Windows mapping.
 
-Der frische Referenzlauf verwendet CA-Clipper 5.3 Intl. und Tools 3.0
-US/Canada auf einem für diesen Lauf erzeugten FAT12-Abbild. Damit werden
-explizit gesetzte Zeitstempel durch DOSBox-X gespeichert.
-[DOSBox-X-Dokumentation zu Abbildern](https://dosbox-x.com/wiki/Guide%3AManaging-image-files-in-DOSBox%E2%80%90X)
+A fresh reference run uses CA-Clipper 5.3 Intl. and Tools 3.0 US/Canada on a FAT12 image generated for the run, so DOSBox-X stores explicitly set timestamps. [DOSBox-X image documentation](https://dosbox-x.com/wiki/Guide%3AManaging-image-files-in-DOSBox%E2%80%90X)
 
 ```sh
 python3 referenz/programm.py fall48

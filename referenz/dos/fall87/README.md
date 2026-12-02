@@ -1,24 +1,12 @@
-# Fall 87 – Auswahllisten mit ACHOICE()
+# Case 87 — Selection lists with ACHOICE()
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-`ACHOICE()` zeigt eine Liste im Textfenster an und gibt die ursprüngliche,
-einsbasierte Position der Auswahl zurück. Esc und die seitlichen Pfeiltasten
-brechen mit `0` ab. Der Fall prüft Listen bis 120 Einträge, gesperrte Zeilen,
-logische und makrobasierte Auswahllisten, Anfangsposition und Fensterzeile,
-Pfeil- und Bildtasten, Pos1 und Ende mit und ohne Strg sowie Anfangsbuchstaben
-mit Umlauf. Leere Listen, leere Einträge und die Begrenzung auf die
-Fensterbreite sind ebenfalls erfasst. Der Rückruf an eine Benutzerfunktion
-ist in [Fall 88](../fall88) abgenommen.
+`ACHOICE()` displays a list in the text window and returns the original one-based position of the selection. Esc and the Left and Right keys cancel with `0`. The case checks lists of up to 120 entries, disabled rows, logical and macro-based selection flags, initial position and window row, the arrow and Page keys, Home and End with and without Ctrl, and initial-letter search with wraparound. It also covers empty lists, empty entries, and clipping to window width. User callbacks are verified in [case 88](../fall88/README.md).
 
-Die 36 gepufferten Folgen in `erwartet/RESULT.TXT` und die vier einzeln
-zugespielten Folgen in `erwartet/EINZEL.TXT` stammen aus CA-Clipper 5.3 Intl.
-Jede Zeile enthält den Rückgabewert, die Cursorposition, `LASTKEY()`, die
-Cursorform sowie 70 VGA-Zellen aus Zeichen und Farbattribut. Exit-Status 7
-bestätigt das Ende des Prüfprogramms. Die beiden Protokolle erfassen auch,
-wann Clipper das sichtbare Fenster bei gepufferten Tasten neu zeichnet.
+The 36 buffered sequences in `erwartet/RESULT.TXT` and the four sequences sent one key at a time in `erwartet/EINZEL.TXT` come from CA-Clipper 5.3 Intl. Each line contains the return value, cursor position, `LASTKEY()`, cursor shape, and 70 VGA cells with character and color data. Exit status 7 confirms that the test program reached the end. Both logs also show when Clipper redraws the visible window during buffered input.
 
-Vom Projektstamm aus ausführen.
+Run this from the repository root.
 
 ```sh
 python3 referenz/programm.py fall87
@@ -27,17 +15,13 @@ python3 referenz/fall87.py
 python3 referenz/fall87.py --dos
 ```
 
-Für denselben Einzeltastentest im Clipper-Textpanel `CHECK.PRG` und
-`plypper.project.json` in einen Arbeitsordner kopieren, dort eine leere
-`LIVE.TXT` anlegen, den Ordner in der IDE öffnen und `Strg+F9` drücken.
-Nach jedem angezeigten Ergebnis mit Enter zur nächsten Folge wechseln.
+To repeat the individual-key test in the Clipper text panel, copy `CHECK.PRG` and `plypper.project.json` into a working directory, create an empty `LIVE.TXT`, open the directory in the IDE, and press Ctrl+F9. After each result, press Enter to move to the next sequence.
 
-| Folge | Tasten | Rückgabe |
+| Sequence | Keys | Return value |
 | --- | --- | ---: |
-| Skip locked | Ab, Ab, Enter | 4 |
-| Page and select | Bild ab, Bild ab, Ab, Enter | 11 |
-| End and abort | Ende, Auf, Esc | 0 |
-| Window controls | Strg+Pos1, Strg+Ende, Strg+Bild auf, Strg+Bild ab, Enter | 17 |
+| Skip locked | Down, Down, Enter | 4 |
+| Page and select | Page Down, Page Down, Down, Enter | 11 |
+| End and abort | End, Up, Esc | 0 |
+| Window controls | Ctrl+Home, Ctrl+End, Ctrl+Page Up, Ctrl+Page Down, Enter | 17 |
 
-In der Windows-Theia-IDE stimmten alle vier Folgen bei Rückgabe, Cursor und
-VGA-Zellen mit CA-Clipper überein. Die IDE meldete Exit-Status 7.
+All four sequences in the Windows Theia IDE matched CA-Clipper in return value, cursor, and VGA cells. The IDE reported exit status 7.

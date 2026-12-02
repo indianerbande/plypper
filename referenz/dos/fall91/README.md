@@ -1,32 +1,21 @@
-# Fall 91 – Spaltenformate in DBEDIT()
+# Case 91 — DBEDIT() column formats
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Die Artikeltabelle enthält Zeichenfelder, Preise und logische Werte.
-Der Referenzlauf prüft Picture-Masken einschließlich Vorzeichen,
-Dezimaltrennzeichen und Nullwerten, Datumsformate, mehrzeilige Kopf-
-und Fußzeilen sowie gemeinsame und spaltenweise Trennzeichen.
-Eine zweite Tabelle prüft den Platzhalter `<Memo>` bei gefüllten
-und leeren Memofeldern.
+The item table contains character fields, prices, and logical values. The reference run checks picture masks for signs, decimal separators, and zero values, plus date formats, multiline headings and footers, and shared and per-column separators. A second table checks the `<Memo>` placeholder for populated and empty memo fields.
 
-Die 14 gepufferten Folgen vergleichen Rückgabewert, Datensatz,
-Tastencode, Cursor und je 324 VGA-Zellen mit CA-Clipper 5.3 Intl.
-Der Vergleich prüft auch Felddefinitionen und Datensätze der Artikeltabelle.
+The 14 buffered sequences compare the return value, record, key code, cursor, and 324 VGA cells each against CA-Clipper 5.3 Intl. The test also compares the item table's field definitions and records.
 
 ```sh
 python3 referenz/programm.py --dos fall91
 python3 referenz/fall91.py --dos
 ```
 
-Für den Textpanel-Test `CHECK.PRG` und `plypper.project.json` in
-einen Arbeitsordner kopieren, eine leere `LIVE.TXT` anlegen,
-den Ordner in Theia öffnen und Strg+F9 drücken. Nach jedem Ergebnis
-führt Enter weiter.
+For the text panel test, copy `CHECK.PRG` and `plypper.project.json` into a working directory, create an empty `LIVE.TXT`, open the directory in Theia, and press Ctrl+F9. After each result, press Enter to continue.
 
-| Folge | Eingaben | Datensatz nach Rückkehr |
+| Sequence | Input | Record after return |
 | --- | --- | --- |
-| Mixed | Ab, Rechts, Enter | 2 |
-| Shared | Bild ab, Esc | 4 |
+| Mixed | Down, Right, Enter | 2 |
+| Shared | Page Down, Esc | 4 |
 
-Beide Folgen liefern in der CLI und im Windows-Theia-Textpanel
-dieselben Ergebnisdateien und VGA-Zellen wie CA-Clipper.
+Both sequences produce the same result files and VGA cells as CA-Clipper in the CLI and the Windows Theia text panel.

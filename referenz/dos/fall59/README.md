@@ -1,16 +1,10 @@
-# Fall 59 – Textausgabeeffekte und Farbumkehr
+# Case 59 — Text effects and color inversion
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-SAYDOWN(), SAYSPREAD() und SAYMOVEIN() schreiben in aktuellem
-Standardfarbattribut. Der Ablauf prüft Richtung, Standardpositionen,
-unterschiedliche Textlängen und den Cursor an den Bildschirmrändern.
-INVERTATTR() und INVERTWIN() vertauschen die Farbbits. Intensität und
-Blinken bleiben erhalten.
+`SAYDOWN()`, `SAYSPREAD()`, and `SAYMOVEIN()` write using the current standard color attribute. The program checks direction, default positions, different string lengths, and the cursor at the screen edges. `INVERTATTR()` and `INVERTWIN()` swap the color bits and preserve intensity and blinking.
 
-Alle 36 Ausgabezeilen stimmen mit CA-Clipper 5.3 Intl. und Tools 3.0
-US/Canada überein. Die Ausgaben werden nach dem jeweiligen Aufruf
-gelesen. Der Ablauf prüft keine Dauer und keine Zwischenbilder.
+All 36 output lines match CA-Clipper 5.3 Intl. and Tools 3.0 US/Canada. The program reads the output after each call. Timing and intermediate frames are outside the comparison.
 
 ```sh
 python3 referenz/programm.py fall59

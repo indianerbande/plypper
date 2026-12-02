@@ -1,35 +1,35 @@
-# Fall 02 – DBF und NTX
+# Case 02 — DBF and NTX
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Am 21. November 2026 mit CA-Clipper 5.3 Intl. und dem mitgelieferten Blinker unter DOSBox-X gemessen. `MAKE.PRG` legt `ITEMS.DBF` mit `CODE C(40)` und `PAYLOAD N(5,0)` an, fügt 44 Zeilen in unsortierter Reihenfolge ein und erzeugt `ITEMS.NTX` mit `INDEX ON CODE TO ITEMS`. `READ.PRG` öffnet das vorhandene Dateipaar zum Lesen und schreibt den Bericht mit DOS-Zeilenenden in `RESULT.TXT`.
+Measured on November 21, 2026 with CA-Clipper 5.3 Intl. and its bundled Blinker in DOSBox-X. `MAKE.PRG` creates `ITEMS.DBF` with `CODE C(40)` and `PAYLOAD N(5,0)`, inserts 44 unsorted rows, and creates `ITEMS.NTX` with `INDEX ON CODE TO ITEMS`. `READ.PRG` opens the existing file pair for reading and writes a report with DOS line endings to `RESULT.TXT`.
 
-| Prüfung | Ergebnis |
+| Check | Result |
 | --- | --- |
-| `SEEK "ALFA"` | `FOUND() == .T.`. Datensatz 2 mit Nutzwert 101. |
-| `DbSkip(1)` danach | Datensatz 4 mit demselben Schlüssel und Nutzwert 103. `FOUND() == .F.`. |
-| `SEEK "AL"` | Präfix trifft den ersten `ALFA`-Eintrag. |
+| `SEEK "ALFA"` | `FOUND() == .T.`. Record 2 has payload 101. |
+| Then `DbSkip(1)` | Record 4 has the same key and payload 103. `FOUND() == .F.`. |
+| `SEEK "AL"` | The prefix matches the first `ALFA` entry. |
 | `SEEK "OMEGA"` | `FOUND() == .F.`, `EOF() == .T.`, `RECNO() == 45`. |
-| `DbSeek("BETA", .T.)` | `FOUND() == .F.`, `EOF() == .F.`. Der Cursor steht auf `DELTA` in Datensatz 6. |
-| Indexreihenfolge | `ALFA`, `ALFA`, `ALFAZ`, `DELTA`, `ITEM01` bis `ITEM36`, `MIKE`, `MIKE`, `ZEBRA`, `ÄRGER`. |
+| `DbSeek("BETA", .T.)` | `FOUND() == .F.`, `EOF() == .F.`. The cursor is on `DELTA` in record 6. |
+| Index order | `ALFA`, `ALFA`, `ALFAZ`, `DELTA`, `ITEM01` through `ITEM36`, `MIKE`, `MIKE`, `ZEBRA`, `ÄRGER`. |
 
-## Dateiaustausch
+## File interchange
 
-Vom Projektstamm aus `python3 referenz/fall02.py` aufrufen. Der Test baut die PRGs für beide Systeme und führt vier voneinander getrennte Läufe aus.
+Run `python3 referenz/fall02.py` from the repository root. The test builds the PRGs for both systems and performs four independent runs.
 
-| Erzeugt von | Gelesen von | Ausgabe |
+| Created by | Read by | Output |
 | --- | --- | --- |
-| Clipper unter DOS | Clipper unter DOS | 939 Bytes wie in der aufgezeichneten Referenz |
-| plypper | plypper | Alle 939 Bytes stimmen überein |
-| plypper | Clipper unter DOS | Alle 939 Bytes stimmen überein |
-| Clipper unter DOS | plypper | Alle 939 Bytes stimmen überein |
+| Clipper on DOS | Clipper on DOS | 939 bytes as in the recorded reference |
+| Plypper | Plypper | All 939 bytes match |
+| Plypper | Clipper on DOS | All 939 bytes match |
+| Clipper on DOS | Plypper | All 939 bytes match |
 
-Die Kreuzläufe bekommen jeweils eine Kopie des unveränderten Dateipaars und verwenden den vorhandenen Index. Die Abnahme vergleicht auch die Dateiprüfsummen vor und nach den Lesevorgängen und die Compilerdiagnose `C1003` für `CODE`. Die [Originaldateien und -protokolle](erwartet) sind als Messgrundlage abgelegt. Der Test legt seine eigenen Dateien unter `referenz/dos/.lokal/laeufe/` ab.
+Each cross-run receives a pristine copy of the file pair and uses the existing index. The test also compares file checksums before and after each read, and compiler diagnostic `C1003` for `CODE`. The [original files and logs](erwartet) are the reference data. The test writes its own files to `referenz/dos/.lokal/laeufe/`.
 
-## Formatprofil
+## Format profile
 
-Die beiden NTX-Dateien waren in diesem Lauf mit 5 120 Bytes identisch. Der Index hat die Signatur `0x0006`, 1 024-Byte-Seiten, drei Blattseiten und eine Wurzelseite mit zwei Schlüsseln. Beim Lesen traversiert plypper die Kindseiten und prüft die gespeicherten Schlüssel und Datensatznummern gegen die DBF. Bei gleichen Schlüsseln folgt die Reihenfolge im gemessenen Profil aufsteigenden physischen Datensatznummern. [NTX-Header als zusätzlicher Formatbeleg](https://github.com/harbour/core/blob/master/include/hbrddntx.h)
+Both 5,120-byte NTX files were identical in this run. The index has signature `0x0006`, 1,024-byte pages, three leaf pages, and a root page with two keys. When reading, Plypper traverses the child pages and checks the stored keys and record numbers against the DBF. For equal keys, the measured profile uses ascending physical record numbers. [NTX header format](https://github.com/harbour/core/blob/master/include/hbrddntx.h)
 
-Die DBF-Dateien haben beide 2 123 Bytes. Die Datensätze und die EOF-Markierung stimmen bytegenau überein. Unterschiede liegen in reservierten Bytes der Feldbeschreibungen, die plypper beim Anlegen mit null initialisiert.
+Both DBFs are 2,123 bytes long. Their records and EOF marker match byte for byte. The reserved bytes in the field descriptors differ because Plypper initializes them to zero.
 
-Die Unterstützung umfasst Codepage 437, `C`- und ganzzahlige `N`-Felder und einen vollständigen, aufsteigenden, nicht eindeutigen NTX-Index auf einem einzelnen Zeichenfeld. Datensätze werden in einem exklusiven Arbeitsbereich vor dem Indexaufbau geschrieben.
+The profile covers code page 437, `C` and integer `N` fields, and a complete ascending non-unique NTX index on a single character field. The program writes records in an exclusive work area before creating the index.

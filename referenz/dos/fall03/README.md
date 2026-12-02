@@ -1,35 +1,35 @@
-# Fall 03 – GET und READ
+# Case 03 — GET and READ
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Am 21. November 2026 mit CA-Clipper 5.3 Intl. und dem mitgelieferten Blinker unter DOSBox-X gemessen. [MASK.PRG](MASK.PRG) zeigt eine Artikelmaske mit einem sechsstelligen Namensfeld (`PICTURE "@!"`) und einem zweistelligen Code (`PICTURE "99"`, Vorgabe `12`). `VALID` verlangt einen Namen und einen Code größer als zehn. `SET CONFIRM ON` lässt ein volles Feld auf die Bestätigung warten.
+Measured on November 21, 2026 with CA-Clipper 5.3 Intl. and its bundled Blinker in DOSBox-X. [MASK.PRG](MASK.PRG) shows an item form with a six-character name (`PICTURE "@!"`) and a two-digit code (`PICTURE "99"`, default `12`). `VALID` requires a name and a code greater than ten. `SET CONFIRM ON` makes a filled field wait for confirmation.
 
-| Tastenfolge | Beobachtung in Clipper und plypper |
+| Key sequence | Observation in Clipper and Plypper |
 | --- | --- |
-| `l e x`, Rücktaste, `o`, Enter, `4 2`, Enter | `LEO` und `42` werden übernommen. |
-| `l e x`, Pfeil links, `o`, Enter, `4 2`, Enter | Der Cursor setzt das `o` an Stelle des `x`. Das Ergebnis ist erneut `LEO` und `42`. |
-| Enter, `a d a`, Tab, `0 5`, Enter, `2 7`, Enter | `VALID` lehnt den leeren Namen und den Code `5` ab. Die Eingabe bleibt jeweils im selben Feld. Tab übernimmt `ADA`, und die Wiederholung übernimmt `27`. |
-| `z o`, Escape | Der Name bleibt leer, der Code bleibt `12`. `VALID` wird übersprungen. `UPDATED()` ist falsch. |
-| `a d a`, Enter, `4`, Escape | Der bestätigte Name `ADA` bleibt. Der aktive Code fällt auf `12` zurück. `UPDATED()` ist wahr. |
-| `a d a`, Enter, `0 5`, Enter, Escape | `VALID` lehnt `5` ab. Escape stellt den Code `12` wieder her und behält `ADA`. |
+| `l e x`, Backspace, `o`, Enter, `4 2`, Enter | Accepts `LEO` and `42`. |
+| `l e x`, Left, `o`, Enter, `4 2`, Enter | The cursor puts `o` in place of `x`. The result is again `LEO` and `42`. |
+| Enter, `a d a`, Tab, `0 5`, Enter, `2 7`, Enter | `VALID` rejects the empty name and code `5`. Input stays in the same field on each rejection. Tab accepts `ADA`, and the repeated code entry accepts `27`. |
+| `z o`, Escape | The name remains empty and the code remains `12`. `VALID` is skipped. `UPDATED()` is false. |
+| `a d a`, Enter, `4`, Escape | The confirmed name `ADA` is retained. The active code reverts to `12`. `UPDATED()` is true. |
+| `a d a`, Enter, `0 5`, Enter, Escape | `VALID` rejects `5`. Escape restores code `12` and keeps `ADA`. |
 
-`LASTKEY()` meldet nach Abschluss mit Enter `13` und nach Escape `27`. Beim Wechsel des Namensfelds per Tab sieht der Validator `9`.
+After exiting with Enter, `LASTKEY()` reports `13`. After Escape it reports `27`. When leaving the name field with Tab, the validator sees `9`.
 
-## Abnahme
+## Verification
 
-Vom Projektstamm aus starten.
+Run this from the repository root.
 
 ```sh
 python3 referenz/fall03.py
 ```
 
-Der Test baut die Maske frisch unter DOS und in plypper. Die sechs Folgen aus [tasten.json](tasten.json) werden im DOS-Lauf in den BIOS-Tastaturpuffer und im plypper-Lauf über den Standardeingang eingespeist. Die DOS-Seite nutzt einen kleinen, für den Lauf erzeugten COM-Helfer mit der BIOS-Funktion `INT 16h/AH=05h`. Auf beiden Seiten verarbeitet anschließend die jeweilige `READ`-Runtime dieselben Tasten.
+The test rebuilds the form under DOS and in Plypper. The six sequences from [tasten.json](tasten.json) go to the BIOS key buffer in DOS and to standard input in Plypper. The DOS run uses a small COM helper generated for the test with BIOS function `INT 16h/AH=05h`. Each runtime's `READ` then processes the same keys.
 
-Alle sechs Ergebnisdateien sind bytegleich. Sie enthalten die Reihenfolge der Prüffunktionsaufrufe, deren Kandidatenwerte und Rückgaben, `LASTKEY()`, `UPDATED()`, die Endwerte und drei Zeilen Bildschirmtext vor und nach dem Lesen. Die [DOS-Aufzeichnungen](erwartet) bewahren die Zeilenenden und Feldauffüllung.
+All six result files match byte for byte. They contain the order of validator calls, candidate values and returns, `LASTKEY()`, `UPDATED()`, final values, and three screen text lines before and after input. The [DOS recordings](erwartet) preserve line endings and field padding.
 
-## Interaktiv starten
+## Run interactively
 
-Vom Projektstamm aus in einem Terminal auf macOS oder Linux.
+Run this in a macOS or Linux terminal from the repository root.
 
 ```sh
 projekt="$PWD"
@@ -38,4 +38,4 @@ python3 -m plypper compile -o "$lauf/MASK.ply" referenz/dos/fall03/MASK.PRG
 (cd "$lauf" && PYTHONPATH="$projekt" python3 -m plypper run MASK.ply)
 ```
 
-Die Maske wird an ihren Zeilen- und Spaltenpositionen angezeigt. Das Ergebnisprotokoll liegt anschließend als `RESULT.TXT` im Laufordner.
+The form appears at its specified row and column positions. The run writes `RESULT.TXT` in the working directory.

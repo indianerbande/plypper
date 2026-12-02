@@ -1,11 +1,10 @@
-# Fall 77 – SET-Abfragen
+# Case 77 — SET queries
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Datumsformatnummern, Dezimalstellen sowie Standardverzeichnis und Suchpfad werden mit den aktuellen Clipper-Werten abgeglichen. `CSETKEY()` liefert bei Codeblock-Bindungen im getesteten Profil die leere Zeichenkette.
+The test compares date format codes, decimal places, the default directory, and the search path with the current Clipper settings. For code block bindings, `CSETKEY()` returns an empty string in the tested profile.
 
-Der frische DOS-Lauf verwendet CA-Clipper 5.3 Intl. und die lokal
-gepatchte Bibliothek der CA-Clipper Tools 3.0b.
+A fresh DOS run uses CA-Clipper 5.3 Intl. and the locally patched CA-Clipper Tools 3.0b library.
 
 ```sh
 python3 referenz/programm.py fall77

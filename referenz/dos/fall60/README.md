@@ -1,22 +1,14 @@
-# Fall 60 – Class(y)-Instanzen und Nachrichten
+# Case 60 — Class(y) instances and messages
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Drei PRGs prüfen den Class(y)-Dialekt mit getrennten Instanzen,
-Konstruktoren, Methodenaufrufen, geschützten und privaten Methoden
-sowie einfacher Vererbung. Die Ausgabe enthält außerdem Vergleiche
-der Objektidentität, Nachrichten wie `ClassName` und `Perform()`
-und die Änderung eines per Referenz übergebenen Parameters.
+Three PRGs exercise the Class(y) dialect with independent instances, constructors, method calls, protected and private methods, and single inheritance. The output also covers object identity comparisons, messages such as `ClassName` and `Perform()`, and a change to an argument passed by reference.
 
-31 Ausgabezeilen stimmen mit CA-Clipper 5.3 Intl., Class(y) 2.4b
-und Blinker 6 im Real Mode überein.
+All 31 output lines match CA-Clipper 5.3 Intl., Class(y) 2.4b, and Blinker 6 in real mode.
 
 ```sh
 python3 referenz/programm.py fall60
 python3 referenz/programm.py --dos fall60
 ```
 
-Für den ersten Befehl reichen die gespeicherten Ausgaben. Der frische
-DOS-Lauf verwendet lokale Installationen von Class(y) und Blinker 6.
-Die Pfade lassen sich über `CLASSY_ROOT` und `BLINKER6_ROOT` angeben.
-[DOS-Einrichtung](../README.md#classy-und-blinker-6)
+The first command only needs the recorded output. A fresh DOS run uses local installations of Class(y) and Blinker 6. Specify their paths with `CLASSY_ROOT` and `BLINKER6_ROOT`. [DOS setup](../README.md#classy-and-blinker-6)

@@ -1,12 +1,12 @@
-# Fall 39 – Absteigende NTX-Indizes
+# Case 39 — Descending NTX indexes
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-`CHECK.PRG` erzeugt eine DBF mit 30 Datensätzen und drei NTX-Dateien für absteigende Zeichen- und Zahlenschlüssel sowie `UNIQUE`. Die langen Zeichenschlüssel verteilen sich über mehrere Indexseiten. `SEEK "MID"` findet zuerst `MIDWEST`. Die Suche mit auf Feldbreite aufgefülltem Schlüssel trifft die erste exakte Dublette. Die weiteren Suchen prüfen harte Fehlschläge, `SOFTSEEK` an beiden Grenzen sowie negative Zahlenschlüssel.
+`CHECK.PRG` creates a DBF with 30 records and three NTX files covering descending character and numeric keys and `UNIQUE`. Long character keys span several index pages. `SEEK "MID"` first finds `MIDWEST`. A key padded to field width matches the first exact duplicate. Further searches check hard misses, `SOFTSEEK` at both boundaries, and negative numeric keys.
 
-`READ.PRG` ändert Schlüssel, fügt einen Datensatz an und prüft die Reihenfolge nach `COMMIT`, Wiederöffnen und `REINDEX`. Bei einer Schlüsseländerung landet der Datensatz zunächst hinten in der Gruppe gleicher Schlüssel. Beim Neuaufbau ordnet Clipper diese Gruppe nach Datensatznummer. Der Originallauf liefert NTX-Signatur `0x0007` und das gesetzte Kennzeichen für absteigende Schlüssel.
+`READ.PRG` changes keys, adds a record, and checks the order after `COMMIT`, reopening, and `REINDEX`. When a key changes, the record first goes to the end of the group of equal keys. When rebuilding the index, Clipper orders that group by record number. The original run produces NTX signature `0x0007` with the descending-key flag set.
 
-Der Referenzrunner vergleicht Ergebnisdateien, DBF-Datensätze, Compilerdiagnosen und Programmstatus. Mit `--dos` führt er beide Programme mit CA-Clipper 5.3 Intl. in DOSBox-X aus und lässt Clipper und plypper die Dateien des jeweils anderen öffnen und aktualisieren.
+The reference runner compares result files, DBF records, compiler diagnostics, and program exit status. With `--dos` it runs both programs with CA-Clipper 5.3 Intl. in DOSBox-X and has Clipper and Plypper open and update each other's files.
 
 ```sh
 python referenz/programm.py fall39

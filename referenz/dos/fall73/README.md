@@ -1,11 +1,10 @@
-# Fall 73 – Werte, Zufall und Zeit
+# Case 73 — Values, randomness, and time
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Leere Werte, Komplement, Tools-Version, `LASTKEY()` und die gemessene Folge von `RAND()`. Für `RANDOM()` prüft der Ablauf die Wertebereiche.
+The case covers empty values, complements, the Tools version, `LASTKEY()`, and a measured sequence from `RAND()`. For `RANDOM()` it checks the range of values.
 
-Der frische DOS-Lauf verwendet CA-Clipper 5.3 Intl. und die lokal
-gepatchte Bibliothek der CA-Clipper Tools 3.0b.
+A fresh DOS run uses CA-Clipper 5.3 Intl. and the locally patched CA-Clipper Tools 3.0b library.
 
 ```sh
 python3 referenz/programm.py fall73

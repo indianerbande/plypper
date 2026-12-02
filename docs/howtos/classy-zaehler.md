@@ -1,8 +1,8 @@
-# Mit Class(y) einen Zähler und eine Unterklasse bauen
+# Build a counter and a subclass with Class(y)
 
-[English](classy-zaehler.en.md)
+[Deutsch](classy-zaehler.de.md)
 
-Der normale Zähler addiert eine Schrittweite. Der schnelle Zähler zählt mit der doppelten Schrittweite. Beide verwenden dasselbe geerbte Feld und halten pro Instanz ihren eigenen Stand. [Hauptprogramm](../../beispiele/classy/main.prg) · [Basisklasse](../../beispiele/classy/zaehler.prg) · [Unterklasse](../../beispiele/classy/schnell.prg)
+The regular counter adds the requested increment. The fast counter doubles that increment. Both use the same inherited field, and each instance keeps its own count. [Main program](../../beispiele/classy/main.prg) · [Base class](../../beispiele/classy/zaehler.prg) · [Subclass](../../beispiele/classy/schnell.prg)
 
 ```sh
 python -m plypper compile -w -o classy.ply beispiele/classy/main.prg beispiele/classy/zaehler.prg beispiele/classy/schnell.prg
@@ -18,26 +18,26 @@ Ohne Init: U
 Per Referenz: 26
 ```
 
-## Die Instanz initialisieren
+## Initialize the instance
 
-Das Klassenmodul bindet `CLASS(Y).CH` ein. Die Deklaration `CREATE CLASS Zaehler` erzeugt die Klassenfunktion `Zaehler()`. `Zaehler():New(10)` ruft `Init(10)` auf. Die Methode setzt `::nStand` und gibt mit `RETURN Self` die initialisierte Instanz zurück. Bei `BasicNew()` bleibt `nStand` zunächst `NIL`. `ValType()` zeigt dafür `U` an.
+The class module includes `CLASS(Y).CH`. The `CREATE CLASS Zaehler` declaration generates the class function `Zaehler()`. `Zaehler():New(10)` invokes `Init(10)`, which sets `::nStand` and returns the initialized instance with `RETURN Self`. With `BasicNew()`, `nStand` starts as `NIL`, which `ValType()` reports as `U`.
 
-`EXPORT:` erlaubt anderen Routinen den Zugriff auf die folgenden Mitglieder. Der Zusatz `READONLY` macht `nStand` von außen lesbar und beschränkt Schreibzugriffe auf den zulässigen Klassenkontext. Die Methode `Schritt()` ändert den Stand im eigenen Objekt.
+`EXPORT:` lets other routines access the members that follow. `READONLY` makes `nStand` readable from outside and restricts writes to the permitted class scope. `Schritt()` updates the count on its own object.
 
-## Die Basismethode wiederverwenden
+## Call the base method
 
 ```clipper
 METHOD Schritt(nAnzahl)
 RETURN ::Super:Schritt(2 * nAnzahl)
 ```
 
-`Schnellzaehler` erbt über `FROM Zaehler`. Die neue Methode verdoppelt das Argument und ruft die geerbte Methode am selben Objekt auf. `oSchnell:Perform("schritt", 3)` wählt dieselbe Nachricht anhand eines Textes. `IsKindOf(Zaehler())` erkennt die Vererbung.
+`Schnellzaehler` inherits from `Zaehler` through `FROM Zaehler`. Its new method doubles the argument and invokes the inherited method on the same object. `oSchnell:Perform("schritt", 3)` selects that message by name. `IsKindOf(Zaehler())` recognizes the inheritance relationship.
 
-`oSchnell:Kopiere(@nKopie)` reicht die lokale Variable per Referenz in die geerbte Methode. Die Methode weist ihren Parameter zu und aktualisiert so die Variable des Aufrufers. Probier anschließend eine zweite schnelle Instanz mit Startwert 0 aus. Der bereits berechnete Stand 26 bleibt bei der ersten Instanz. [Class(y)-Referenz](../referenz/classy.md)
+`oSchnell:Kopiere(@nKopie)` passes the local variable by reference to the inherited method. Assigning to the parameter also updates the caller's variable. Try creating another fast counter with an initial value of 0. The value 26 remains on the first instance. [Class(y) reference](../referenz/classy.md)
 
-## Klassenvariablen für einen gemeinsamen Zähler verwenden
+## Use class variables to count instances
 
-Im [Inventarbeispiel](../../beispiele/classy/inventar.prg) zählt jede Klasse ihre eigenen Instanzen. `CLASS VAR nAnzahl` gehört zum Klassenobjekt. `CLASS METHOD InitClass` meldet die Methode an, welche den Ausgangswert beim ersten Aufbau der Klasse setzt. Die Instanzmethode `Init` erhöht diesen Wert über `::Class:nAnzahl`. So zählt die Basisklasse zwei Fundstücke und die abgeleitete Klasse ein Archivstück.
+In the [inventory example](../../beispiele/classy/inventar.prg), each class counts its own instances. `CLASS VAR nAnzahl` belongs to the class object. `CLASS METHOD InitClass` registers the method that sets the initial value when the class is first created. The `Init` instance method increments it through `::Class:nAnzahl`. The base class counts two items and the derived class counts one archive item.
 
 ```sh
 python -m plypper compile -w -o inventar.ply beispiele/classy/inventar.prg
@@ -50,4 +50,4 @@ Archiv: 1
 Zweiter Fund: Diskette
 ```
 
-Das Namensfeld `cName` gehört zur einzelnen Instanz. Vor `RETURN Self` legt `Init` sowohl den Namen des Objekts ab als auch den Zählerstand seiner Klasse fest. Falls alle Unterklassen wirklich dieselbe Belegung verwenden sollen, beschreibt die [Klassenreferenz](../referenz/classy.md#klassenvariablen-und-metaklassen) die Option `SHARED` und ihre DOS-Abweichung.
+The `cName` field belongs to each instance. Before `RETURN Self`, `Init` stores the object's name and updates the class count. To share one value across subclasses, see `SHARED` and the difference from DOS in the [class reference](../referenz/classy.md#class-variables-and-metaclasses).

@@ -1,20 +1,12 @@
-# Fall 51 – Laufzeitoptionen
+# Case 51 — Runtime options
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Das Programm verbindet Abfragen und Änderungen mit `SET()` mit den
-entsprechenden Clipper-Befehlen. Es prüft Rückgabewerte, Datumsformat und
-Epochengrenze, Dezimalstellen, Eingabeoptionen und Datenbankoptionen.
-Änderungen an `SET EXACT` und `SET DELETED` beeinflussen im selben
-Programm einen Zeichenkettenvergleich und die DBF-Navigation.
+The program combines queries and changes through `SET()` with the corresponding Clipper commands. It checks return values, the date format and epoch boundary, decimal places, and input and database options. In the same program, `SET EXACT` and `SET DELETED` affect string comparison and DBF navigation.
 
-Der Referenzlauf bindet DBFNTX ein. Clipper meldet den anfänglichen Wert
-von `SET EXCLUSIVE` in diesem Programm als wahr. In einem separaten
-Originalprogramm ohne DBF-Aufrufe war der anfängliche Wert falsch. Plypper
-verwendet den DBFNTX-Standard in beiden Situationen.
+The reference run links DBFNTX. Clipper reports the initial `SET EXCLUSIVE` value as true in this program. In a separate original program without DBF calls, that initial value was false. Plypper uses the DBFNTX default in both cases.
 
-Ausgaben, Diagnosen und Status stimmen für die 46 Ergebnisse des
-Referenzprogramms mit CA-Clipper 5.3 Intl. überein.
+Output, diagnostics, and exit status match CA-Clipper 5.3 Intl. for all 46 results.
 
 ```sh
 python3 referenz/programm.py fall51

@@ -1,43 +1,31 @@
-# Fall 93 – Sichtbare `GET … LISTBOX`
+# Case 93 — Visible GET LISTBOX
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Der Referenzlauf nutzt CA-Clipper 5.3 Intl. und bindet die Bibliothek
-`LLIBG.LIB` für das Listen-Steuerelement. Er vergleicht die gebundenen
-Werte, `UPDATED()`, `LASTKEY()`, die Cursorposition und je 65 VGA-Zellen
-vor, während und nach dem `READ`. Die Liste wird bei Bedarf vertikal
-gescrollt. F1 protokolliert den Fokuszustand, ohne das Formular zu verlassen.
+The reference run uses CA-Clipper 5.3 Intl. and links `LLIBG.LIB` for the list control. It compares the bound values, `UPDATED()`, `LASTKEY()`, the cursor position, and 65 VGA cells each before, during, and after `READ`. The list scrolls vertically when needed. F1 logs the focus state without leaving the form.
 
 ```sh
 python3 referenz/programm.py --dos fall93
 python3 referenz/fall93.py --dos
 ```
 
-| Folge | Verhalten in CA-Clipper und Plypper |
+| Sequence | Behavior in CA-Clipper and Plypper |
 | --- | --- |
-| Pfeil ab und auf | Die Markierung wechselt, der sichtbare Ausschnitt folgt der Auswahl. |
-| Anfangsbuchstabe | Wiederholtes Drücken durchsucht die passenden Einträge und läuft nach dem Ende zum Anfang um. |
-| Enter | Die Auswahl wird übernommen. `VALID` kann das Verlassen des Feldes verhindern. |
-| Esc | Die Auswahl wird übernommen. `VALID` wird übersprungen und `UPDATED()` behält seinen bisherigen Wert. |
-| Tab | Der Fokus wechselt zum nächsten GET, wenn dessen `WHEN` den Wechsel erlaubt. |
-| Bild auf, Bild ab, Strg+Ende | Beenden das `READ` nach erfolgreicher Validierung. |
+| Down and Up arrows | Move the selection, and the visible region follows it. |
+| Initial letter | Repeated keystrokes cycle through matching entries and wrap from the end back to the start. |
+| Enter | Accepts the selection. `VALID` may prevent leaving the field. |
+| Esc | Accepts the selection. It skips `VALID` and leaves `UPDATED()` at its previous value. |
+| Tab | Focus moves to the next GET if its `WHEN` condition allows it. |
+| Page Up, Page Down, Ctrl+End | End `READ` after successful validation. |
 
-Neben numerischen Positionen prüft der Lauf Zeichenwerte mit und ohne
-separate Anzeigetexte, eine leere Liste mit Fehler 1132, die abgeschnittene
-Ausgabe von Text und Beschriftung, die Farbattribute, ein übersprungenes
-Feld, eine abgelehnte Validierung und den Wechsel in ein Textfeld.
-Der [CA-Clipper-Referenzeintrag](https://www.itlnet.net/programming/program/reference/c53g01c/ngb388e.html)
-beschreibt die weiteren Optionen des Originals.
+Besides numeric positions, the run checks character values with and without distinct display text, an empty list that raises error 1132, truncated text and captions, color attributes, a skipped field, rejected validation, and switching to a text field. The [CA-Clipper reference entry](https://www.itlnet.net/programming/program/reference/c53g01c/ngb388e.html) describes additional options in the original.
 
-Für die drei Einzeltastenfolgen nutzt Plypper dieselbe Projektdatei in
-der CLI und am Textpanel-Protokoll. Zum manuellen Nachvollziehen in der
-IDE `CHECK.PRG` und `plypper.project.json` in einen Arbeitsordner kopieren,
-dort eine leere `LIVE.TXT` anlegen und mit Strg+F9 starten.
+For the three individual-key sequences, Plypper uses the same project file in the CLI and with the text panel protocol. To reproduce them manually in the IDE, copy `CHECK.PRG` and `plypper.project.json` into a working directory, create an empty `LIVE.TXT` there, and start with Ctrl+F9.
 
-| Folge | Eingaben |
+| Sequence | Input |
 | --- | --- |
-| Scrollen | F1, Ab, F1, Ab, F1, Enter |
-| Esc | Ab, Esc |
-| Feldwechsel | Ab, Tab, Z, Enter |
+| Scroll | F1, Down, F1, Down, F1, Enter |
+| Esc | Down, Esc |
+| Switch fields | Down, Tab, Z, Enter |
 
-Nach jeder Folge mit Enter zum nächsten Fall wechseln.
+After each sequence, press Enter to move to the next case.

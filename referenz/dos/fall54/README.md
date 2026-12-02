@@ -1,17 +1,10 @@
-# Fall 54 – Dateierstellung und Überschreibschutz
+# Case 54 — File creation and overwrite protection
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Der Ablauf prüft `CSETSAFETY()` und seine Wirkung auf Kopien,
-Anhängen und schreibende Aufrufe von `STRFILE()`. Er prüft Schreiben
-mit Versatz, Anhängen und Kürzen, DOS-Dateiattribute bei der Erstellung
-sowie das Löschen einer Datei oder mehrerer Treffer per Platzhalter.
+The program checks `CSETSAFETY()` and its effect on copying, appending, and writing with `STRFILE()`. It checks writing at an offset, appending, truncating, DOS file attributes at creation, and deleting a file or multiple wildcard matches.
 
-Die 46 Ausgabezeilen stimmen mit CA-Clipper 5.3 Intl. und der Bibliothek
-aus dem Clipper-Tools-3.0b-Patch überein. Auf FAT kann ein durch Versatz
-entstandener Bereich beim Original frühere Sektorinhalte zeigen.
-Plypper liefert für den ausgelassenen Bereich Nullbytes. Der Referenzfall
-vergleicht Länge und geschriebene Bytes.
+All 46 output lines match CA-Clipper 5.3 Intl. with the library from the Clipper Tools 3.0b patch. On FAT, a region skipped by writing at an offset may expose previous sector data in the original. Plypper fills it with null bytes. The reference case compares lengths and the bytes explicitly written.
 
 ```sh
 python3 referenz/programm.py fall54

@@ -1,28 +1,12 @@
-# Fall 89 – Datensatzauswahl mit DBEDIT()
+# Case 89 — Record selection with DBEDIT()
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Das Projekt legt eine Artikeltabelle mit 18 Datensätzen und eine leere DBF
-an. Die Artikel haben Zeichen-, Zahlen-, logische und Datumsfelder. Die
-Prüffolgen verwenden die physische Reihenfolge und einen NTX-Index. In der
-Indexfolge sind gelöschte Datensätze ausgeblendet und Artikel mit einem
-Bestand unter sechs ausgefiltert.
+The project creates a table with 18 items and an empty DBF. Items have character, numeric, logical, and date fields. The test sequences use both physical record order and an NTX index. With the index active, the sequences hide deleted records and filter out items with fewer than six units in stock.
 
-CA-Clipper 5.3 Intl. liefert in diesem Profil bei Enter und Esc `.T.` und
-lässt den Zeiger am zuletzt sichtbaren Datensatz. `LASTKEY()` unterscheidet
-Auswahl und Abbruch. Geprüft wurden Zeilen- und Spaltenwechsel, Bildtasten,
-Pos1 und Ende, Strg-Navigation, Spaltenverschiebung in einem schmalen
-Fenster und Teilseiten an den Tabellengrenzen. Erfasst sind außerdem eine
-leere Tabelle, ein Filter ohne Treffer und ein Spaltenausdruck mit eigenen
-Überschriften und Trennzeichen. Ohne offene Tabelle meldet Clipper
-`DBCMD/2001` für `DBGOBOTTOM`.
+CA-Clipper 5.3 Intl. returns `.T.` for both Enter and Esc in this profile and leaves the record pointer at the last visible record selected. `LASTKEY()` distinguishes selection from cancellation. Verification covers changing rows and columns, Page keys, Home and End, Ctrl navigation, horizontal scrolling in a narrow window, and partial pages at the table boundaries. It also covers an empty table, a filter with no matches, and a column expression with custom headings and separators. With no open table, Clipper reports `DBCMD/2001` for `DBGOBOTTOM`.
 
-Die Protokolle vergleichen Rückgabewert, Datensatznummer und Artikelcode,
-Tastencode, Cursor, `BOF()`/`EOF()` und die Zeichen und Farbattribute des
-Tabellenausschnitts. Die Prüfung vergleicht bei den gepufferten Tasten auch
-die DBF-Felddefinitionen und den gespeicherten Datensatzinhalt. Der
-Vergleich umfasst 36 Zeilen aus den gepufferten Tests und drei Folgen mit
-Einzeltasten.
+The logs compare the return value, record number and item code, key code, cursor, `BOF()`/`EOF()`, and characters and color attributes in the displayed region. With buffered keys the test also compares DBF field definitions and stored records. It covers 36 buffered test lines and three sequences sent one key at a time.
 
 ```sh
 python3 referenz/programm.py fall89
@@ -31,20 +15,14 @@ python3 referenz/fall89.py
 python3 referenz/fall89.py --dos
 ```
 
-Für den Test im Clipper-Textpanel `CHECK.PRG` und `plypper.project.json` in
-einen Arbeitsordner kopieren, dort eine leere `LIVE.TXT` anlegen, den Ordner
-in Theia öffnen und `Strg+F9` drücken. Nach dem angezeigten Ergebnis führt
-Enter zur nächsten Folge.
+For the Clipper text panel test, copy `CHECK.PRG` and `plypper.project.json` into a working directory, create an empty `LIVE.TXT`, open the directory in Theia, and press Ctrl+F9. After each result, press Enter to continue.
 
-| Folge | Tasten | Datensatz nach Rückkehr |
+| Sequence | Keys | Record after return |
 | --- | --- | --- |
-| Choose stock | Ab, Ab, Rechts, Bild ab, Enter | 7 (`K12`) |
-| Cancel index | Bild ab, Ab, Esc | 12 (`K 7`) |
-| Other columns | Rechts, Strg+Rechts, Strg+Rechts, Rechts, Enter | 12 (`K 7`) |
+| Choose stock | Down, Down, Right, Page Down, Enter | 7 (`K12`) |
+| Cancel index | Page Down, Down, Esc | 12 (`K 7`) |
+| Other columns | Right, Ctrl+Right, Ctrl+Right, Right, Enter | 12 (`K 7`) |
 
-Im Windows-Theia-Textpanel stimmten die drei Einzeltastenfolgen einschließlich
-der VGA-Zellen und Ergebnisdatei mit CA-Clipper überein. Das Prüfprogramm
-endete mit dem erwarteten Status 7.
+All three individual-key sequences in the Windows Theia text panel matched CA-Clipper, including the VGA cells and result file. The test program exited with the expected status 7.
 
-Die Benutzerfunktion ist in [Fall 90](../fall90) abgenommen.
-Picture-Formate, Kopf- und Fußzeilen sowie Trennzeichen sind in [Fall 91](../fall91) abgenommen.
+The callback is verified in [case 90](../fall90/README.md). Picture formats, headers, footers, and separators are verified in [case 91](../fall91/README.md).

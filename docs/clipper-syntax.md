@@ -1,149 +1,104 @@
-# Clipper-Syntax und Kompatibilität
+# Clipper syntax and compatibility
 
-[English](clipper-syntax.en.md)
+[Deutsch](clipper-syntax.de.md)
 
-Plypper übersetzt PRG-Quellen für CA-Clipper 5.3 und unterstützt ausgewählte Funktionen von Clipper Tools 3, Class(y) 2.4b und SuperClass. Die folgenden Profile beschreiben den Umfang, den die verlinkten Referenzfälle prüfen. Für weitere Varianten gibt es die Handbücher zu [CA-Clipper 5.3](https://harbour.github.io/doc/clc53.html) und [Clipper Tools 3](https://harbour.github.io/doc/clct3.html).
+Plypper compiles CA-Clipper 5.3 PRG source and supports selected functions from Clipper Tools 3, Class(y) 2.4b, and SuperClass. The profiles below describe what the linked reference cases exercise. For other variants, consult the historical manuals for [CA-Clipper 5.3](https://harbour.github.io/doc/clc53.html) and [Clipper Tools 3](https://harbour.github.io/doc/clct3.html).
 
-Für Syntax, Argumente und lauffähige Beispiele siehe die [Befehlsreferenzen und How-tos](README.md).
+See the [command references and how-tos](README.md) for syntax, arguments, and runnable examples.
 
-## Schnellübersicht zur Syntax
+## Syntax at a glance
 
-| Bereich | Unterstützte Schreibweisen |
+| Area | Supported forms |
 | --- | --- |
-| Routinen und Sichtbarkeit | `PROCEDURE Name(...)`, `FUNCTION Name(...)`, `INIT PROCEDURE`, `EXIT PROCEDURE`, `RETURN [Wert]`, `LOCAL`, `STATIC`, `PRIVATE`, `PUBLIC`, `MEMVAR`, `ANNOUNCE`, `REQUEST`, `EXTERNAL` |
-| Kontrollfluss | `IF ... ELSEIF ... ELSE ... ENDIF`, `DO CASE ... ENDCASE`, `FOR ... NEXT`, `DO WHILE ... ENDDO`, `BEGIN SEQUENCE ... RECOVER USING ... END SEQUENCE` |
-| Ausdrücke | `:=`, einsbasierte Arrayindizes, `{\|x\| Ausdruck}` als Codeblock, `@Variable` als Referenzargument, Laufzeitmakros mit `&` |
-| Datenbank | `USE`, `SELECT`, `APPEND BLANK`, `APPEND FROM`, `REPLACE ... WITH`, `INDEX ON ... TO`, `SEEK`, `SET FILTER TO`, `COPY STRUCTURE`, `COPY TO`, `SORT`, `TOTAL`, `JOIN`, `UPDATE` |
-| Textoberfläche | `? / ??`, `@ ... SAY`, `@ ... GET`, `READ`, `@ ... BOX`, `@ ... TO`, `@ ... PROMPT`, `MENU TO`, `SAVE SCREEN`, `RESTORE SCREEN` |
-| Ausgabe und Dateiaustausch | `LIST`, `DISPLAY`, `TEXT ... ENDTEXT`, `TYPE`, `SAVE ... ALL LIKE/EXCEPT`, `RESTORE ... ADDITIVE`, `REPORT FORM`, `LABEL FORM` |
+| Routines and visibility | `PROCEDURE Name(...)`, `FUNCTION Name(...)`, `INIT PROCEDURE`, `EXIT PROCEDURE`, `RETURN [Value]`, `LOCAL`, `STATIC`, `PRIVATE`, `PUBLIC`, `MEMVAR`, `ANNOUNCE`, `REQUEST`, `EXTERNAL` |
+| Control flow | `IF ... ELSEIF ... ELSE ... ENDIF`, `DO CASE ... ENDCASE`, `FOR ... NEXT`, `DO WHILE ... ENDDO`, `BEGIN SEQUENCE ... RECOVER USING ... END SEQUENCE` |
+| Expressions | `:=`, one-based array indexes, `{\|x\| Expression}` for a code block, `@Variable` for a reference argument, runtime macros with `&` |
+| Database | `USE`, `SELECT`, `APPEND BLANK`, `APPEND FROM`, `REPLACE ... WITH`, `INDEX ON ... TO`, `SEEK`, `SET FILTER TO`, `COPY STRUCTURE`, `COPY TO`, `SORT`, `TOTAL`, `JOIN`, `UPDATE` |
+| Text interface | `? / ??`, `@ ... SAY`, `@ ... GET`, `READ`, `@ ... BOX`, `@ ... TO`, `@ ... PROMPT`, `MENU TO`, `SAVE SCREEN`, `RESTORE SCREEN` |
+| Output and file interchange | `LIST`, `DISPLAY`, `TEXT ... ENDTEXT`, `TYPE`, `SAVE ... ALL LIKE/EXCEPT`, `RESTORE ... ADDITIVE`, `REPORT FORM`, `LABEL FORM` |
 
-Das [Einstiegsprojekt](../beispiele/einstieg/main.prg) zeigt einen Funktionsaufruf über zwei PRG-Module. Die [Syntaxregeln im Standardheader](../plypper/include/STD.CH) zeigen die unterstützten Befehlsvarianten und ihre optionalen Klauseln. Weitere Beispiele gibt es für [Kontrollfluss und Fehlerbehandlung](../referenz/dos/fall36/CHECK.PRG), [Codeblöcke](../referenz/dos/fall46), [Datenbankbefehle](../referenz/dos/fall95) und [Formulare](../referenz/dos/fall93).
+The [starter project](../beispiele/einstieg/main.prg) shows a function call across two PRG modules. The [standard header syntax rules](../plypper/include/STD.CH) show supported command forms and optional clauses. More examples cover [control flow and error handling](../referenz/dos/fall36/CHECK.PRG), [code blocks](../referenz/dos/fall46/README.md), [database commands](../referenz/dos/fall95/README.md), and [forms](../referenz/dos/fall93/README.md).
 
-## Bekannte Grenzen
+## Known limitations
 
-| Bereich | Offen oder abweichend |
+| Area | Open or different behavior |
 | --- | --- |
-| CA-Clipper 5.3 | `APPEND FROM` und `COPY TO` unterstützen DBF, `SDF` und `DELIMITED` in den geprüften Varianten. Für die Datensatzauswahl beim Indexaufbau, die Grafik- und Objektklauseln der GET-Steuerelemente, `DBRLOCKLIST()` sowie die Direktiven `#error` und `#stdout` bestehen weiterhin Lücken. Die geprüfte `LISTBOX` ist eine ständig sichtbare Textliste mit Tastaturnavigation. |
-| Clipper Tools 3 | Unter anderem fehlen `WSETMOVE()`, `WSTEP()`, `DSETNOLINE()` und `SETBELL()`. Direkter DOS-Hardwarezugriff und historische Netzwerk-APIs liegen außerhalb des Umfangs. |
-| Class(y) 2.4b | Varianten wie `MESSAGE ... IS` und die Vererbung von `Get` sind eingeschränkt. `SHARED` verwendet bei Plypper einen gemeinsamen Wert. Der gemessene DOS-Lauf liefert nach der Zuweisung weiter `NIL`. [Fall 63](../referenz/dos/fall63) |
+| CA-Clipper 5.3 | `APPEND FROM` and `COPY TO` support DBF, `SDF`, and `DELIMITED` in the verified variants. Record selection when building indexes, graphics and object clauses for GET controls, `DBRLOCKLIST()`, and the `#error` and `#stdout` directives have gaps. The verified `LISTBOX` is a continuously visible text list with keyboard navigation. |
+| Clipper Tools 3 | Missing calls include `WSETMOVE()`, `WSTEP()`, `DSETNOLINE()`, and `SETBELL()`. Direct DOS hardware access and historical network APIs are out of scope. |
+| Class(y) 2.4b | Forms such as `MESSAGE ... IS` and inheriting from `Get` are limited. Plypper uses one common value for `SHARED`. The DOS run still returned `NIL` after assignment. [Case 63](../referenz/dos/fall63/README.md) |
 
-`CALL` bindet ein in Plypper verfügbares Ziel ein. Für Aufrufe von DOS-Assembler wird dessen Funktionalität als Plypper-Routine oder Laufzeitfunktion bereitgestellt. `RUN` verwendet die Shell des Hostsystems. `SET VIDEOMODE` schaltet die IDE-Ausgabe zwischen Textmodus 3 und der Grafikfläche für Modus 18 um. Die Grafikfläche stellt vorhandenen Text mit der IDE-Schrift dar.
+`CALL` binds to a target available to Plypper. To call the equivalent of a DOS assembly routine, supply its functionality as a Plypper routine or runtime function. `RUN` uses the host shell. `SET VIDEOMODE` switches IDE output between text mode 3 and the graphics surface for mode 18. That surface renders existing text with the IDE font.
 
-## Unterstützte Profile
+## Supported profiles
 
 ### Class(y) 2.4b
 
-`#include "class(y).ch"` aktiviert den Class(y)-Dialekt. plypper
-kompiliert Klassen und ihre Methoden direkt in `.ply`-Bytecode. Den
-Programm-PRG beim Kompilieren zuerst angeben, gefolgt von den Modulen,
-die Klassen definieren. `plypper run` führt den Bytecode aus.
-`plypper bundle` baut daraus eine eigenständige EXE. Bytecode aus
-früheren plypper-Versionen läuft mit dieser Runtime weiter.
+`#include "class(y).ch"` enables the Class(y) dialect. Plypper compiles classes and their methods directly to `.ply` bytecode. List the program PRG first when compiling, followed by the class modules. `plypper run` executes the bytecode. `plypper bundle` builds a standalone EXE. The runtime can still run bytecode from earlier Plypper versions.
 
-Geprüft sind Instanz- und Klassenvariablen, Klassenmethoden,
-`InitClass()`, `New()`, `BasicNew()`, einfache und mehrfache Vererbung, `Super`,
-`EXPORT:`, `PROTECTED:`, `HIDDEN:`, Parameter per Referenz sowie
-`Class`, `ClassName`, `IsKindOf()` und `Perform()`. `READONLY` und `RO`
-begrenzen Schreibzugriffe auf Instanz- und Klassenvariablen. Die Abnahme
-umfasst getrennte Klassenvariablen pro Unterklasse, die Reihenfolge
-der Methodensuche und den Zugriff über den Namen einer Oberklasse.
-Ein Zusatz wie `, (Argumente)` an einer `METHOD`-Definition ruft die
-Oberklassenmethode vor dem Methodenrumpf auf. [Oberklassenaufrufe](../referenz/dos/fall85)
-`SHARED`-Klassenvariablen halten einen Wert für die deklarierende Klasse
-und ihre Unterklassen. Im getesteten Class(y)-DOS-Lauf blieben sie nach
-Zuweisungen `NIL`. `METACLASS` unterstützt benutzerdefinierte Eigenschaften
-und Methoden auf dem Klassenobjekt. [SHARED-Klassenvariablen](../referenz/dos/fall63) · [Metaklassen](../referenz/dos/fall65)
+The verified profile covers instance and class variables, class methods, `InitClass()`, `New()`, `BasicNew()`, single and multiple inheritance, `Super`, `EXPORT:`, `PROTECTED:`, `HIDDEN:`, reference arguments, `Class`, `ClassName`, `IsKindOf()`, and `Perform()`. `READONLY` and `RO` restrict writes to instance and class variables. Tests cover separate class variable values per subclass, method lookup order, and access through a named base class. A clause such as `, (Arguments)` on a `METHOD` definition calls the base method before the method body. [Base method calls](../referenz/dos/fall85/README.md)
 
-[Instanzen und Nachrichten](../referenz/dos/fall60) · [Klassenvariablen](../referenz/dos/fall61) · [Mehrfachvererbung](../referenz/dos/fall62) · [READONLY](../referenz/dos/fall84) · [Class(y)-Referenz](referenz/classy.md) · [Zähler-How-to](howtos/classy-zaehler.md)
+`SHARED` class variables maintain one value for the declaring class and its subclasses. In the DOS test with Class(y), they remained `NIL` after assignment. `METACLASS` supports custom properties and methods on the class object. [SHARED class variables](../referenz/dos/fall63/README.md) · [Metaclasses](../referenz/dos/fall65/README.md)
+
+[Instances and messages](../referenz/dos/fall60/README.md) · [Class variables](../referenz/dos/fall61/README.md) · [Multiple inheritance](../referenz/dos/fall62/README.md) · [READONLY](../referenz/dos/fall84/README.md) · [Class(y) reference](referenz/classy.md) · [Counter how-to](howtos/classy-zaehler.md)
 
 ### SuperClass
 
-Quellen mit `#include "SUPERCLS.CH"` laden den vorhandenen SuperClass-Header
-über das Include-Verzeichnis. In der IDE und bei `compile --project` steht es
-in `build.includeDirectories` der Projektdatei. Für direkte Compileraufrufe
-gibt es `-I /pfad/zu/INCLUDE`. Die Runtime stellt die vom Header verwendeten
-Funktionen zur Klassen- und Objektbildung bereit. Geprüft sind getrennte
-Instanzen, geschützte und schreibgeschützte Felder, Nachrichten mit
-Referenzparametern, Vererbung, `SuperBlock()`, `OClone()` und das Umbenennen
-und Entfernen geerbter Mitglieder. Eine gesperrte Feldzuweisung liefert im
-geprüften Profil `"protected"` und lässt den Feldwert erhalten.
+Sources with `#include "SUPERCLS.CH"` load the existing SuperClass header from an include directory. For the IDE and `compile --project`, set it in `build.includeDirectories`. For direct compiler calls, use `-I /path/to/INCLUDE`. The runtime provides the functions the header uses to build classes and objects. Tests cover independent instances, protected and read-only fields, messages with reference arguments, inheritance, `SuperBlock()`, `OClone()`, and renaming and removing inherited members. An assignment that violates field protection returns `"protected"` and preserves the field value in the verified profile.
 
-Der optionale DOS-Vergleich verwendet eine lokal bereitgestellte
-SuperClass-Installation. Die Fehlerpfade beim externen Aufruf geschützter und
-privater Methoden sind offen. [SuperClass-Referenz](referenz/superclass.md) · [Konto-How-to](howtos/superclass-konto.md) · [DOS-Vergleich](../referenz/dos/fall99)
+The optional DOS comparison uses a local SuperClass installation. Error paths for external calls to protected and private methods are open. [SuperClass reference](referenz/superclass.md) · [Account how-to](howtos/superclass-konto.md) · [DOS comparison](../referenz/dos/fall99/README.md)
 
-### OOP-Textoberfläche
+### OOP text interface
 
-Für Projekte mit dem lokal bereitgestellten `OOP.CH` kann Plypper den Textdesktop,
-Popup-Menüs und die Ja/Nein-Entscheidung im 80×25-Raster ausführen. Die
-Kompatibilität umfasst die Menüauswahl per Tastatur, die Anzeige des Filterdialogs
-und die Rückkehr aus der Artikelliste zum Hauptmenü. `TBrowse`
-unterstützt dafür auch numerische DBF-Spalten, `ColorSpec`, `DefColor` und
-horizontales Verschieben. Der Abgleich verwendet CP437-Zeichen und VGA-Farbattribute.
-Bearbeitungsmasken können Dezimalpreise direkt in DBF-Feldern ändern. OOP
-aktiviert beim Start `SET CONFIRM`. Strg+Ende übernimmt die Eingabe im aktiven
-Feld und beendet `READ`. Esc verwirft die Eingabe im aktiven Feld.
-`TBrowse:RefreshAll()` behält nach dem Anlegen eines Artikels oder nach
-`DELETE` und `PACK` die markierte Bildschirmzeile bei, soweit die verbleibenden
-Datensätze sie füllen.
-Dateiauswahl und die Druck- und Protokollbefehle sind außerhalb dieses Profils.
+For projects with a local copy of `OOP.CH`, Plypper supports a text desktop, pop-up menus, and a yes/no dialog on an 80 × 25 grid. The compatibility profile covers keyboard menu navigation, displaying the filter dialog, and returning from the item list to the main menu. `TBrowse` supports numeric DBF columns, `ColorSpec`, `DefColor`, and horizontal scrolling. The comparison uses CP437 characters and VGA color attributes.
+
+Editing forms can update decimal prices directly in DBF fields. OOP enables `SET CONFIRM` at startup. Ctrl+End accepts the active field and ends `READ`. Esc discards input in the active field. After an item is added or after `DELETE` and `PACK`, `TBrowse:RefreshAll()` preserves the selected screen row if there are enough remaining records. File selection, printing, and logging commands are outside this profile.
 
 ### CA-Clipper 5.3
 
-Der Compiler unterstützt einen impliziten Programmeinstieg sowie explizite `PROCEDURE`- und `FUNCTION`-Definitionen, modulinterne Routinen und datei- oder routinenbezogene Variablen mit `STATIC`. Dazu kommen `LOCAL`, `PUBLIC`, `PRIVATE` und `MEMVAR`. Eine Routine kann Parameter in ihrer Signatur oder mit `PARAMETERS` deklarieren. Argumente lassen sich mit `@Variable` und in `DO … WITH` per Referenz übergeben. Zur Ablaufsteuerung gehören `IF … ELSEIF … ELSE … ENDIF`, `DO CASE`, `DO WHILE`, `FOR … NEXT`, `LOOP`, `EXIT` und `IIF()`. `BEGIN SEQUENCE`, `BREAK` und `RECOVER USING` fangen auch Abbrüche aus aufgerufenen Routinen und Codeblöcken ab. Bei einer Division durch null kann `ERRORBLOCK()` das Fehlerobjekt an `RECOVER` weitergeben oder einen Ersatzwert zurückgeben.
+The compiler supports an implicit entry point, explicit `PROCEDURE` and `FUNCTION` definitions, module-local routines, and file- or routine-scoped `STATIC` variables. It also supports `LOCAL`, `PUBLIC`, `PRIVATE`, and `MEMVAR`. Routines can declare parameters in the signature or with `PARAMETERS`. Pass arguments by reference with `@Variable`, including in `DO … WITH`. Control flow includes `IF … ELSEIF … ELSE … ENDIF`, `DO CASE`, `DO WHILE`, `FOR … NEXT`, `LOOP`, `EXIT`, and `IIF()`. `BEGIN SEQUENCE`, `BREAK`, and `RECOVER USING` also catch breaks from called routines and code blocks. On division by zero, `ERRORBLOCK()` can pass the error object to `RECOVER` or supply a replacement value.
 
-Ausdrücke können mehrdimensionale Arrays mit einsbasiertem Zugriff, Zeichenketten, Ganz- und Dezimalzahlen, Datumswerte, logische Werte und `NIL` verwenden. Arithmetik, Kurzschlussauswertung von `.AND.` und `.OR.`, Zeichenkettenvergleiche mit `SET EXACT`, Zuweisungsketten und Operatoren wie `+=` und `++` sind implementiert. `STR()`, `STRZERO()`, `VAL()`, `ROUND()` und `SET DECIMALS` unterstützen die getesteten Clipper-Zahlenformate. Codeblöcke können mehrere Ausdrücke auswerten und lokale Variablen aus ihrem Erzeugungskontext verwenden. Der Laufzeit-Makrooperator `&` wertet Ausdrücke aus und löst dynamische Variablen- und Feldnamen auf. Arrayfunktionen wie `ASCAN()`, `AEVAL()` und `ASORT()` nehmen Codeblöcke an. Parameterlisten und Ausdrücke in einem Block können mit einem Semikolon am Zeilenende fortgesetzt werden. [Mehrzeilige Codeblöcke](../referenz/dos/fall46)
+Expressions support multidimensional arrays with one-based indexing, strings, integers, decimals, dates, logical values, and `NIL`. The runtime implements arithmetic, short-circuit evaluation of `.AND.` and `.OR.`, string comparisons with `SET EXACT`, chained assignments, and operators such as `+=` and `++`. `STR()`, `STRZERO()`, `VAL()`, `ROUND()`, and `SET DECIMALS` support the tested Clipper numeric formats. A code block can evaluate several expressions and use local variables captured when the block was created. The runtime macro operator `&` evaluates expressions and resolves dynamic variable and field names. Array functions such as `ASCAN()`, `AEVAL()`, and `ASORT()` accept code blocks. Use a semicolon at the end of a line to continue a block's parameter list or expressions. [Multiline code blocks](../referenz/dos/fall46/README.md)
 
-Der Präprozessor verarbeitet `#include`, objekt- und funktionsartige `#define`-Makros mit Beachtung der Groß- und Kleinschreibung, `#undef`, `#ifdef`, `#ifndef`, `#else`, `#endif`, `#command`, `#xcommand`, `#translate` und `#xtranslate` mit einfachen Ausdrucks- und Listenmarkern sowie optionalen Klauseln. plypper lädt den eigenen Header `STD.CH` automatisch. Er übersetzt unter anderem `APPEND BLANK`, `GO`, `SKIP`, `SELECT`, `?` und `??` in Funktionsaufrufe. Der Compiler verarbeitet die Optionen von `USE` und mehrere Feldzuweisungen in einem `REPLACE`. Zusätzliche Include-Verzeichnisse lassen sich mit `-I` angeben. Quellen, Dateiausgabe und Diagnosen verwenden CP437. `-w` aktiviert die Warnungen. [plypper-Header](../plypper/include/STD.CH) · [CA-Clipper 5.3 zum Präprozessor](https://harbour.github.io/ng/c53g01c/ng12000b.html)
+The preprocessor handles `#include`, case-sensitive object-like and function-like `#define` macros, `#undef`, `#ifdef`, `#ifndef`, `#else`, `#endif`, `#command`, `#xcommand`, `#translate`, and `#xtranslate` with simple expression and list markers and optional clauses. Plypper loads its own `STD.CH` automatically. The header converts commands such as `APPEND BLANK`, `GO`, `SKIP`, `SELECT`, `?`, and `??` into function calls. The compiler handles `USE` options and multiple field assignments in one `REPLACE`. Use `-I` to add include directories and `-w` to enable warnings. Sources, file output, and text diagnostics use CP437. [Plypper header](../plypper/include/STD.CH) · [CA-Clipper 5.3 preprocessor](https://harbour.github.io/ng/c53g01c/ng12000b.html)
 
-Die Runtime unterstützt mehrere DBF-Arbeitsbereiche, `FIELD`-Deklarationen, `alias->feld`, `alias->(Ausdruck)` und Tabellenrelationen. OEM-DBF-Tabellen können Zeichenfelder, logische Felder, Dezimal- und Ganzzahlfelder, Datum und Memos im DBT-Begleitformat enthalten. Mehrere aufsteigende oder absteigende NTX-Indizes über Felder oder zusammengesetzte Zeichen-, Zahlen- und Datumsausdrücke können gleichzeitig offen sein. `INDEX ON … TO … DESCENDING` legt einen absteigenden Index an und lässt sich mit `UNIQUE` kombinieren. `SET ORDER` wählt den aktiven Index aus. Anfügen und Änderungen aktualisieren alle geöffneten NTX-Dateien. `SEEK`, `SET SOFTSEEK`, `SET FILTER`, `LOCATE`, `CONTINUE`, `DELETE`, `RECALL`, `SET DELETED`, `PACK`, `REINDEX` und `ZAP` sind in den dokumentierten Profilen abgenommen. [Absteigende NTX-Indizes](../referenz/dos/fall39)
+The runtime supports multiple DBF work areas, `FIELD` declarations, `alias->field`, `alias->(Expression)`, and table relations. OEM DBF tables can contain character, logical, decimal, integer, date, and memo fields with DBT companion files. Several ascending or descending NTX indexes on fields or compound character, numeric, and date expressions can be open at once. `INDEX ON … TO … DESCENDING` creates a descending index and can be combined with `UNIQUE`. `SET ORDER` selects the active index. Appending and updating records maintains all open NTX indexes. The documented profiles verify `SEEK`, `SET SOFTSEEK`, `SET FILTER`, `LOCATE`, `CONTINUE`, `DELETE`, `RECALL`, `SET DELETED`, `PACK`, `REINDEX`, and `ZAP`. [Descending NTX indexes](../referenz/dos/fall39/README.md)
 
-`APPEND FROM` fügt DBF-Datensätze einer geöffneten Tabelle hinzu. `COPY TO` exportiert Datensätze aus der aktuellen Tabelle. Beide verstehen `FIELDS`, `FOR`, `WHILE`, `NEXT`, `RECORD`, `REST`, `ALL` und die Auswahl des Treibers mit `VIA`. [DBF-Import und -Export](formate.md#dbf-importieren-und-exportieren)
+`APPEND FROM` adds DBF records to an open table. `COPY TO` exports records from the current table. Both support `FIELDS`, `FOR`, `WHILE`, `NEXT`, `RECORD`, `REST`, `ALL`, and driver selection with `VIA`. [DBF import and export](formate.md#import-and-export-dbf-records)
 
 ### DBFCDX
 
-`REQUEST DBFCDX`, `USE … VIA "DBFCDX"` und `RDDSETDEFAULT()`
-wählen den Treiber für DBF mit CDX-Tags und FPT-Textmemos. Der
-Treiber lädt strukturelle CDX-Dateien beim Öffnen der Tabelle.
-`INDEX ON … TAG … TO …` und `SET INDEX TO` unterstützen separate
-CDX-Dateien. `SET ORDER TO TAG` wählt einen Tag aus. Indizes können
-Zeichenketten, Zahlen, Datumswerte und logische Werte sowie
-zusammengesetzte Ausdrücke verwenden. Eindeutige, absteigende und
-bedingte Tags sind im Referenzprofil abgenommen.
+`REQUEST DBFCDX`, `USE … VIA "DBFCDX"`, and `RDDSETDEFAULT()` select the driver for DBF with CDX tags and FPT text memos. The driver loads structural CDX files when opening the table. `INDEX ON … TAG … TO …` and `SET INDEX TO` support separate CDX files. `SET ORDER TO TAG` selects a tag. Indexes can use strings, numbers, dates, logical values, and composite expressions. The reference profile verifies unique, descending, and conditional tags.
 
-Die Fälle 66 bis 69 tauschen DBF-, CDX- und FPT-Dateien mit
-CA-Clipper 5.3 aus. Die Laufzeit verwendet 512-Byte-CDX-Seiten
-und vergleicht Zeichenschlüssel nach CP437-Bytes.
-[DBFCDX-Dateiaustausch](../referenz/dos/fall66) · [Schlüsseltypen](../referenz/dos/fall67) · [Separate CDX-Dateien](../referenz/dos/fall68) · [Bedingte Tags](../referenz/dos/fall69)
+Cases 66–69 exchange DBF, CDX, and FPT files with CA-Clipper 5.3. The runtime uses 512-byte CDX pages and compares character keys by their CP437 bytes. [DBFCDX interchange](../referenz/dos/fall66/README.md) · [Key types](../referenz/dos/fall67/README.md) · [Separate CDX files](../referenz/dos/fall68/README.md) · [Conditional tags](../referenz/dos/fall69/README.md)
 
-Bei `USE … SHARED` koordinieren sich plypper-Prozesse über das Verzeichnis `.<Dateiname>.plypper-locks` neben der DBF. `RLOCK()` sperrt einen Datensatz, `FLOCK()` die Tabelle und `UNLOCK` gibt die Sperren frei. Gemeinsame Schreibzugriffe erfordern eine Sperre und berücksichtigen die bereits gespeicherten Änderungen anderer Prozesse. Für den Austausch mit Clipper werden die Dateien nach dem Schließen übergeben. Bei einem Prozessabbruch setzt plypper DBF, DBT und beteiligte NTX-Dateien anhand des Journals `.<Dateiname>.plypper-journal` neben der DBF zurück. Der Wiederanlauftest deckt verteilte NTX-Dateien sowie FPT mit einem strukturellen und einem externen CDX ab.
+With `USE … SHARED`, Plypper processes coordinate through the `.<filename>.plypper-locks` directory next to the DBF. `RLOCK()` locks a record, `FLOCK()` locks the table, and `UNLOCK` releases locks. Shared writes require a lock and take changes already saved by other processes into account. To exchange files with Clipper, close them before transferring them. If a process terminates abnormally, Plypper uses the `.<filename>.plypper-journal` next to the DBF to recover the DBF, DBT, and associated NTX files. Recovery tests also cover NTX files in separate directories and an FPT with both a structural and an external CDX.
 
-`DBEVAL()` unterstützt Aktionen und Bedingungen mit `FOR`, `WHILE`, `NEXT`, `RECORD` und `REST`. `COUNT`, `SUM`, `AVERAGE` und `REPLACE ALL` decken die geprüften Auswertungen und Sammeländerungen ab.
+`DBEVAL()` supports actions and conditions with `FOR`, `WHILE`, `NEXT`, `RECORD`, and `REST`. `COUNT`, `SUM`, `AVERAGE`, and `REPLACE ALL` cover the verified calculations and bulk updates.
 
-Die Textmaske unterstützt `CLS`, `@ … SAY`, `GET`, `READ SAVE`, `VALID` und `WHEN`. GETs binden lokale und dynamische Variablen, Arrayelemente oder DBF-Felder. Bearbeitbar sind Zeichenketten, Ganzzahlen, Dezimalwerte, logische Werte und Datumswerte im dokumentierten Maskenprofil. Dazu kommen `SET CONFIRM`, `SET ESCAPE`, `LASTKEY()`, `UPDATED()` und `SAVESCREEN()`. `SETCOLOR()`, `SET COLOR TO` und `SAY … COLOR` setzen VGA-Attribute, einschließlich blinkender Zeichen im Tk-Textfenster. CA Tools kann überlappende Textfenster mit `WOPEN()`, `WSELECT()`, `WCLOSE()` und `WACLOSE()` verwalten. `WROW()`, `WCOL()`, `WLASTROW()`, `WLASTCOL()` und `SCREENSIZE()` fragen die Fensterabmessungen ab. `WBOX()` und `WFORMAT()` begrenzen den beschreibbaren Bereich. `WSETSHADOW()` färbt die Schatten neuer Fenster. `WMOVE()` und `WCENTER()` verschieben Fenster innerhalb der mit `WBOARD()` und `WMODE()` festgelegten Grenzen. `GETINPUT()` und `GETSECRET()` öffnen einzelne Textfelder mit optionaler Eingabeaufforderung. `GETSECRET()` zeigt Sternchen an. `READINSERT()`, `SET(_SET_INSERT)` und Einfg schalten zwischen Einfügen und Überschreiben um. [Fall 81](../referenz/dos/fall81)
+Text forms support `CLS`, `@ … SAY`, `GET`, `READ SAVE`, `VALID`, and `WHEN`. GETs bind local variables, dynamic variables, array elements, or DBF fields. The documented form profile supports editing strings, integers, decimals, logical values, and dates. It also covers `SET CONFIRM`, `SET ESCAPE`, `LASTKEY()`, `UPDATED()`, and `SAVESCREEN()`. `SETCOLOR()`, `SET COLOR TO`, and `SAY … COLOR` set VGA attributes, including blinking text in the Tk window. CA Tools calls `WOPEN()`, `WSELECT()`, `WCLOSE()`, and `WACLOSE()` manage overlapping text windows. `WROW()`, `WCOL()`, `WLASTROW()`, `WLASTCOL()`, and `SCREENSIZE()` query window dimensions. `WBOX()` and `WFORMAT()` delimit the writable area. `WSETSHADOW()` sets the shadow color for new windows. `WMOVE()` and `WCENTER()` position windows inside the bounds set by `WBOARD()` and `WMODE()`. `GETINPUT()` and `GETSECRET()` open individual text fields with an optional prompt. `GETSECRET()` displays asterisks. `READINSERT()`, `SET(_SET_INSERT)`, and Insert switch between insert and overwrite modes. [Case 81](../referenz/dos/fall81)
 
-`@ … PROMPT` und `MENU TO` bilden Textmenüs mit Pfeiltasten, Auswahl per Anfangsbuchstabe und optionalem Umlauf mit `SET WRAP`. `@ Zeile, Spalte` setzt die Cursorposition. `WAIT` zeigt einen Text und wartet auf eine Taste. [Fall 83](../referenz/dos/fall83)
+`@ … PROMPT` and `MENU TO` build text menus with arrow-key navigation, initial-letter selection, and optional wrapping through `SET WRAP`. `@ Row, Column` positions the cursor. `WAIT` displays a message and waits for a key. [Case 83](../referenz/dos/fall83/README.md)
 
-`ACHOICE()` zeigt scrollbare Listen mit freigegebenen und gesperrten Einträgen. Pfeil-, Bild- und Positionstasten sowie Anfangsbuchstaben ändern die Auswahl. Ohne Benutzerfunktion liefert Enter die Listenposition und Esc `0`. Mit Benutzerfunktion steuern die Rückgabewerte aus `ACHOICE.CH` Auswahl, Abbruch, Fortsetzung, Buchstabensuche und Neuzeichnen. [Fall 87](../referenz/dos/fall87) · [Fall 88](../referenz/dos/fall88)
+`ACHOICE()` displays scrollable lists with enabled and disabled entries. Arrow, Page, and Home/End keys and initial letters change the selection. With no callback, Enter returns the list position and Esc returns `0`. With a callback, the return values from `ACHOICE.CH` control selection, cancellation, continuation, letter search, and redraw. [Case 87](../referenz/dos/fall87/README.md) · [Case 88](../referenz/dos/fall88/README.md)
 
-`DBEDIT()` zeigt die aktuelle DBF in einem scrollbaren Tabellenfenster. Ohne Benutzerfunktion bleibt bei Enter und Esc der zuletzt sichtbare Datensatz positioniert. Eine Benutzerfunktion erhält den Modus und die aktuelle Spalte und kann das Fenster beenden, fortsetzen oder die Daten mit `DE_REFRESH` neu einlesen. `DBEDIT.CH` enthält die Konstanten. Standardspalten und Spaltenausdrücke können Picture-Masken, mehrzeilige Kopf- und Fußzeilen sowie waagrechte und senkrechte Trennzeichen verwenden. Die Optionen lassen sich für das ganze Fenster oder je Spalte angeben. [Fall 89](../referenz/dos/fall89) · [Fall 90](../referenz/dos/fall90) · [Fall 91](../referenz/dos/fall91)
+`DBEDIT()` displays the current DBF in a scrollable window. Without a callback, Enter and Esc leave the record pointer at the last displayed position. A callback receives the mode and current column, and can exit the window, continue, or reload the data with `DE_REFRESH`. `DBEDIT.CH` contains the constants. Default columns and column expressions support picture masks, multiline headers and footers, and horizontal and vertical separators. Set these options for the whole window or per column. [Case 89](../referenz/dos/fall89/README.md) · [Case 90](../referenz/dos/fall90/README.md) · [Case 91](../referenz/dos/fall91/README.md)
 
-`MEMOEDIT()` bearbeitet Zeichenketten und DBF-Memofelder. Strg+W gibt den bearbeiteten Text zurück. Esc gibt den ursprünglichen Text zurück. Der Lesemodus erlaubt das Scrollen. Das Programm kann Fenster, Startposition, Umbruchbreite und Tabulatorgröße vorgeben und über eine Benutzerfunktion Tasten umbelegen. Die Konstanten dafür stehen in `MEMOEDIT.CH`. [Fall 92](../referenz/dos/fall92)
+`MEMOEDIT()` edits strings and DBF memo fields. Ctrl+W returns the edited text. Esc returns the original. Read-only mode allows scrolling. The program can set the window, starting position, wrap width, and tab size and use a callback to reassign keys. See `MEMOEDIT.CH` for the constants. [Case 92](../referenz/dos/fall92/README.md)
 
-`@ nTop, nLeft, nBottom, nRight GET xAuswahl LISTBOX aEintraege` fügt einem `READ`-Formular eine sichtbare Textliste hinzu. Pfeil hoch und runter sowie Anfangsbuchstaben verschieben die Markierung. Die Liste bindet eine numerische Listenposition oder einen Zeichenwert. Einträge können aus Text oder aus Paaren von Anzeigetext und Auswahlwert bestehen. Im geprüften Profil unterstützt die Liste `WHEN`- und `VALID`-Ausdrücke, `CAPTION` als Beschriftung und `COLOR` mit sieben Farbangaben. [Fall 93](../referenz/dos/fall93)
+`@ nTop, nLeft, nBottom, nRight GET xSelection LISTBOX aItems` adds a visible text list to a `READ` form. Up, Down, and initial letters move the selection. The list binds a numeric list position or a character value. Entries can be plain text or pairs of display text and selection value. The verified profile supports `WHEN` and `VALID` expressions, a `CAPTION` label, and `COLOR` with seven color specifications. [Case 93](../referenz/dos/fall93/README.md)
 
-`@ … BOX` zeichnet Rahmen mit optionaler Füllung und Farbe. `@ … CLEAR TO` löscht einen Bildschirmbereich in der aktuellen Textfarbe. [Fall 86](../referenz/dos/fall86)
+`@ … BOX` draws a frame with optional fill and color. `@ … CLEAR TO` clears an area using the current text color. [Case 86](../referenz/dos/fall86/README.md)
 
-`FCREATE()`, `FOPEN()`, `FREAD()`, `FREADSTR()`, `FWRITE()`, `FSEEK()`, `FCLOSE()`, `FERROR()`, `FERASE()`, `FRENAME()` und `FILE()` decken die geprüften Dateioperationen ab. `FILEIO.CH` wird mitgeliefert. `SET DEFAULT` und `SET PATH` steuern die Suche nach DBF- und NTX-Dateien und die Funktion `FILE()`. `SET.CH` liefert die Konstanten für Suchpfade und die geprüften Datums-, Anzeige- und Datenbankoptionen von `SET()`. [Dateisuche und Vorgabepfad](../referenz/dos/fall50)
+`FCREATE()`, `FOPEN()`, `FREAD()`, `FREADSTR()`, `FWRITE()`, `FSEEK()`, `FCLOSE()`, `FERROR()`, `FERASE()`, `FRENAME()`, and `FILE()` cover the verified file operations. `FILEIO.CH` ships with Plypper. `SET DEFAULT` and `SET PATH` control DBF and NTX lookup and `FILE()`. `SET.CH` supplies constants for search paths and the verified date, display, and database options in `SET()`. [File search and default path](../referenz/dos/fall50/README.md)
 
-`TBrowseDB()` und `TBColumnNew()` unterstützen Objektzugriffe mit `:`, sichtbare Spalten mit Zeichenketten aus Codeblöcken sowie zeilen- und seitenweise Navigation. Die Tastatur ist über `INKEY(0)` verfügbar. `SETKEY()`, `SAVESETKEY()` und `RESTSETKEY()` verwalten die beim `READ` genutzten Tastenzuordnungen. `SAVEGETS()` und `RESTGETS()` sichern und laden die dynamische GET-Liste. `SAVECURSOR()` und `RESTCURSOR()` speichern Position und Cursorform. [Eingabezustand](../referenz/dos/fall64)
+`TBrowseDB()` and `TBColumnNew()` support object access with `:`, columns that display strings from code blocks, and navigation by row and page. Read keyboard input with `INKEY(0)`. `SETKEY()`, `SAVESETKEY()`, and `RESTSETKEY()` manage the key bindings used by `READ`. `SAVEGETS()` and `RESTGETS()` save and load the dynamic GET list. `SAVECURSOR()` and `RESTCURSOR()` save and restore cursor position and shape. [Input state](../referenz/dos/fall64/README.md)
 
-Argument- und Bereichsfehler bei den geprüften Operatoren, Arrayzugriffen und Laufzeitfunktionen liefern ein Clipper-Fehlerobjekt an `ERRORBLOCK()`. Der Block kann erlaubte Ersatzwerte zurückgeben oder mit `BREAK()` an `RECOVER` übergeben. [Fehlerobjekte](../referenz/dos/fall49) Bei den geprüften DBFNTX-Öffnungsfehlern kann der Fehlerblock eine Standardreaktion wählen oder den Zugriff wiederholen. [DBFNTX-Fehler](../referenz/dos/fall52)
+Argument and range errors in the verified operators, array access, and runtime functions pass a Clipper error object to `ERRORBLOCK()`. The block can return a permitted replacement value or pass the error to `RECOVER` using `BREAK()`. For the verified DBFNTX open errors, the error block can choose a default action or retry. [Error objects](../referenz/dos/fall49/README.md) · [DBFNTX errors](../referenz/dos/fall52/README.md)
 
 ### Clipper Tools 3
 
-Die [Tools-Referenz](referenz/clipper-tools.md) beschreibt verfügbare Zeichen-, Datei-, Mathematik- und Bildschirmfunktionen sowie die Host-Abbildung für Laufwerke. Referenzübergabe mit `CSETREF()` ist unter anderem für `POSCHAR()`, `CHARSORT()`, `JUSTLEFT()`, `REPLALL()`, `WORDREPL()` und `CHARRELREP()` geprüft. [Teilelisten-How-to](howtos/tools-text.md)
+The [Tools reference](referenz/clipper-tools.md) covers available string, file, math, and screen functions and how drive calls map to the host. Passing by reference with `CSETREF()` is verified for functions including `POSCHAR()`, `CHARSORT()`, `JUSTLEFT()`, `REPLALL()`, `WORDREPL()`, and `CHARRELREP()`. [Parts list how-to](howtos/tools-text.md)
 
 ### Flipper 5.0
 
-Das VGA-Profil bietet 640 × 480 Pixel mit 16 Farben im IDE-Textpanel. Es enthält die geprüften Grafik-, Paletten- und Eingabeaufrufe und den Rückweg in den Textmodus. [Flipper-Referenz](referenz/flipper.md) · [VGA-How-to](howtos/flipper-vga.md)
+The VGA profile provides 640 × 480 pixels with 16 colors in the IDE text panel. It includes the verified graphics, palette, and input calls, plus a return to text mode. [Flipper reference](referenz/flipper.md) · [VGA how-to](howtos/flipper-vga.md)

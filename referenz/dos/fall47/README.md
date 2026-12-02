@@ -1,22 +1,12 @@
-# Fall 47 – Dateiwerkzeuge
+# Case 47 — File tools
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Ein Programm legt Testdateien an, sucht sie per Platzhalter, liest ihre
-Metadaten und kopiert, erweitert und verschiebt ihre Inhalte. Die Abnahme
-vergleicht 54 Ausgabezeilen mit CA-Clipper 5.3 Intl. und CA-Clipper Tools
-3.0 US/Canada. Sie prüft Rückgabewerte und Dateiinhalt nach erfolgreichen
-Operationen, fehlenden Quellen und einer bereits vorhandenen Zieldatei.
+A program creates test files, finds them with wildcards, reads their metadata, and copies, appends, and moves their contents. Verification compares 54 output lines with CA-Clipper 5.3 Intl. and CA-Clipper Tools 3.0 US/Canada. It checks return values and file contents after successful operations, when the source is missing, and when the destination already exists.
 
-`FILENAME()` liefert den zuletzt gefundenen Namen. Ein direkter Aufruf
-von `FILEATTR()`, `FILESIZE()`, `FILEDATE()` oder `FILETIME()` startet
-eine neue Suche und ersetzt damit den Suchzustand. Die Abnahme vergleicht
-Datums- und Zeitwerte als Beziehungen, damit sie bei jedem Testlauf
-unabhängig vom Ausführungszeitpunkt vergleichbar bleiben.
+`FILENAME()` returns the last name found. A direct call to `FILEATTR()`, `FILESIZE()`, `FILEDATE()`, or `FILETIME()` starts a new search and replaces the search state. The test compares dates and times as relationships so runs remain comparable regardless of when they are performed.
 
-Fall 47 prüft den Ein-Datenträger-Betrieb. [Fall 53](../fall53) ergänzt
-Kopierzeitstempel und die Fortsetzung einer Sicherung nach einem vollen
-Datenträger. [Handbuch zu CA-Clipper Tools 3](https://harbour.github.io/doc/clct3.html)
+Case 47 checks operation on a single volume. [Case 53](../fall53/README.md) adds copy timestamps and resuming a backup after a volume fills up. [CA-Clipper Tools 3 manual](https://harbour.github.io/doc/clct3.html)
 
 ```sh
 python3 referenz/programm.py fall47

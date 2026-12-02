@@ -1,17 +1,10 @@
-# Fall 52 – DBFNTX-Fehler und Wiederholung
+# Case 52 — DBFNTX errors and retries
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Der Ablauf prüft Fehler beim Öffnen von Tabellen und Indizes, leere
-Arbeitsbereiche, ungültige Feldnummern und unpassende Feldwerte. Er
-vergleicht die Fehlerobjekte einschließlich Dateiname, DOS-Fehlercode,
-Subsystem und erlaubten Reaktionen. Der Datensatz bleibt nach einem
-abgelehnten Feldzugriff erhalten.
+The program checks table and index open errors, empty work areas, invalid field numbers, and inappropriate field values. It compares error objects, including file names, DOS error codes, subsystems, and permitted actions. A rejected field access leaves the record unchanged.
 
-Ein Fehlerblock lässt zwei Operationen mit der vorgesehenen
-Standardreaktion zurückkehren. In einem weiteren Fall stellt der
-Fehlerblock eine fehlende DBF bereit. Clipper und plypper wiederholen
-daraufhin den Zugriff und melden denselben geöffneten Alias.
+An error block lets two operations take their default action. In another case, the error block makes a missing DBF available. Clipper and Plypper then retry and report the same open alias.
 
 ```sh
 python3 referenz/programm.py fall52

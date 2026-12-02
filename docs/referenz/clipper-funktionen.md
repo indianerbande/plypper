@@ -1,160 +1,160 @@
-# CA-Clipper 5.3 – Funktionsreferenz
+# CA-Clipper 5.3 function reference
 
-[English](clipper-funktionen.en.md)
+[Deutsch](clipper-funktionen.de.md)
 
-Die Signaturen zeigen die in Plypper verfügbaren Aufrufe im dokumentierten Profil. Funktionen für Datenbanken beziehen sich ohne Alias auf den aktuellen Arbeitsbereich. Zahlen für Datensätze, Arrayelemente und Zeichenpositionen beginnen in der Regel bei 1. Textkoordinaten beginnen bei 0. [Befehle](clipper-befehle.md) · [Clipper Tools](clipper-tools.md)
+The signatures show the calls available in Plypper's documented profiles. Database functions use the current work area unless qualified by an alias. Record numbers, array indexes, and character positions usually start at 1. Text coordinates start at 0. [Commands](clipper-befehle.md) · [Clipper Tools](clipper-tools.md)
 
-## Arrays und Codeblöcke
+## Arrays and code blocks
 
-| Aufruf | Ergebnis und Wirkung |
+| Call | Result and effect |
 | --- | --- |
-| `ARRAY(nGroesse [, nGroesse, …])` | Neues Array mit `NIL`-Elementen, gegebenenfalls über mehrere Dimensionen. |
-| `AADD(aArray, xWert)` | Hängt den Wert an und liefert ihn zurück. |
-| `ACLONE(aArray)` | Kopiert ein Array einschließlich untergeordneter Arrays. |
-| `ACOPY(aQuelle, aZiel [, nStart [, nAnzahl [, nZielStart]]])` | Kopiert Elemente im angegebenen Bereich und liefert das Zielarray. Enthaltene Arrays behalten ihre Referenzen. |
-| `ADEL(aArray [, nPosition])` | Entfernt die Belegung, rückt spätere Elemente nach links und füllt den letzten Platz mit `NIL`. Die Arraylänge bleibt erhalten. |
-| `AINS(aArray [, nPosition])` | Fügt an der Position `NIL` ein, verschiebt den Rest nach rechts und verliert das letzte Element. |
-| `AFILL(aArray, xWert [, nStart [, nAnzahl]])` | Belegt Elemente und liefert das Array. |
-| `ASIZE(aArray, nLaenge)` | Kürzt oder erweitert das Array. Neue Elemente sind `NIL`. |
-| `ASCAN(aArray, xWertOderBlock [, nStart [, nAnzahl]])` | Liefert die erste passende Position oder 0. Ein Block gibt für einen Treffer `.T.` zurück. |
-| `AEVAL(aArray, bAktion [, nStart [, nAnzahl]])` | Ruft den Block mit Element und seiner Position auf. Liefert das Array. |
-| `ASORT(aArray [, nStart [, nAnzahl [, bKleiner]]])` | Sortiert das Array am Ort. Der Vergleichsblock entscheidet, ob sein erstes Argument vor dem zweiten einsortiert wird. |
-| `EVAL(bBlock [, Argumente])` | Führt den Codeblock aus und liefert seinen Rückgabewert. |
+| `ARRAY(nSize [, nSize, …])` | Creates an array initialized to `NIL`, with multiple dimensions if supplied. |
+| `AADD(aArray, xValue)` | Appends and returns the value. |
+| `ACLONE(aArray)` | Copies the array, including nested arrays. |
+| `ACOPY(aSource, aDestination [, nStart [, nCount [, nDestinationStart]]])` | Copies elements in the specified range and returns the destination array. Nested arrays retain their references. |
+| `ADEL(aArray [, nPosition])` | Removes the element, shifts later elements left, and puts `NIL` in the last slot. The array length stays the same. |
+| `AINS(aArray [, nPosition])` | Inserts `NIL`, shifts the remaining elements right, and drops the last element. |
+| `AFILL(aArray, xValue [, nStart [, nCount]])` | Fills elements and returns the array. |
+| `ASIZE(aArray, nLength)` | Shrinks or grows the array. New elements are `NIL`. |
+| `ASCAN(aArray, xValueOrBlock [, nStart [, nCount]])` | Returns the first matching position or 0. A supplied block returns `.T.` for a match. |
+| `AEVAL(aArray, bAction [, nStart [, nCount]])` | Calls the block with each element and its position. Returns the array. |
+| `ASORT(aArray [, nStart [, nCount [, bLess]]])` | Sorts the array in place. The comparison block returns whether its first argument should be ordered before the second. |
+| `EVAL(bBlock [, Arguments])` | Evaluates a code block and returns its result. |
 
-[Arrayreferenzfälle](../../referenz/dos/fall16) · [Codeblöcke](../../referenz/dos/fall21)
+[Array reference cases](../../referenz/dos/fall16) · [Code blocks](../../referenz/dos/fall21)
 
-## Zeichenketten und Bilder
+## Strings and picture masks
 
-| Aufruf | Ergebnis und Wirkung |
+| Call | Result and effect |
 | --- | --- |
-| `LEN(cTextOderArray)` | Zeichenanzahl oder Arraylänge. |
-| `ASC(cText)`, `CHR(nByte)` | Lesen den CP437-Wert des ersten Zeichens bzw. erzeugen das Zeichen eines Bytes. |
-| `LEFT(cText, nAnzahl)`, `RIGHT(cText, nAnzahl)` | Liefern bis zu dieser Anzahl Zeichen vom linken bzw. rechten Rand. |
-| `SUBSTR(cText, nStart [, nAnzahl])` | Liefert den Ausschnitt ab der angegebenen Position. Ohne Anzahl läuft er bis zum Ende. Negative Positionen beziehen sich auf das Ende. |
-| `AT(cSuche, cText)` | Position der ersten Fundstelle oder 0. |
-| `STRTRAN(cText, cSuche [, cErsatz [, nStartTreffer [, nAnzahl]]])` | Ersetzt Fundstellen, optional erst ab einem bestimmten Treffer und mit Begrenzung der Anzahl. |
-| `ALLTRIM(cText)`, `LTRIM(cText)`, `RTRIM(cText)` | Entfernen Leerzeichen beidseitig, links bzw. rechts. |
-| `LOWER(cText)`, `UPPER(cText)` | Ändern die Groß- und Kleinschreibung im unterstützten Zeichenprofil. |
-| `REPLICATE(cText, nAnzahl)`, `SPACE(nAnzahl)` | Wiederholen eine Zeichenkette oder erzeugen eine Folge von Leerzeichen. |
-| `TRANSFORM(xWert, cMaske)` | Formatiert den Wert nach der Clipper-Picture-Maske. Die dokumentierten Formen sind auch in `SAY` und `GET` nutzbar. |
-| `EMPTY(xWert)` | Prüft typabhängig auf leeren Text, 0, falsche Logik, leeres Datum oder einen anderen leeren Wert. |
+| `LEN(cTextOrArray)` | Returns the number of characters or the array length. |
+| `ASC(cText)`, `CHR(nByte)` | Read the CP437 byte value of the first character or create the character for a byte. |
+| `LEFT(cText, nCount)`, `RIGHT(cText, nCount)` | Return up to the specified number of characters from the left or right edge. |
+| `SUBSTR(cText, nStart [, nCount])` | Returns a substring from the given position. With no count, it extends to the end. Negative positions count back from the end. |
+| `AT(cSearch, cText)` | Returns the first match position or 0. |
+| `STRTRAN(cText, cSearch [, cReplacement [, nFirstMatch [, nCount]]])` | Replaces occurrences, optionally starting at a specified match and limiting the number of replacements. |
+| `ALLTRIM(cText)`, `LTRIM(cText)`, `RTRIM(cText)` | Trim spaces from both ends, the left end, or the right end, respectively. |
+| `LOWER(cText)`, `UPPER(cText)` | Convert case within the supported character profile. |
+| `REPLICATE(cText, nCount)`, `SPACE(nCount)` | Repeat a string or generate a string of spaces, respectively. |
+| `TRANSFORM(xValue, cMask)` | Formats a value with a Clipper picture mask. The documented formats also work in `SAY` and `GET`. |
+| `EMPTY(xValue)` | Checks for a type-specific empty value, such as empty text, zero, false, or an empty date. |
 
-[Textfunktionen](../../referenz/dos/fall06) · [Zahlenformate](../../referenz/dos/fall31)
+[String functions](../../referenz/dos/fall06) · [Numeric formats](../../referenz/dos/fall31)
 
-## Zahlen, Datum und Zeit
+## Numbers, dates, and time
 
-| Aufruf | Ergebnis und Wirkung |
+| Call | Result and effect |
 | --- | --- |
-| `ABS(nWert)`, `INT(nWert)` | Betrag bzw. Ganzzahl durch Abschneiden der Nachkommastellen. |
-| `MIN(xLinks, xRechts)`, `MAX(xLinks, xRechts)` | Liefern den kleineren bzw. größeren vergleichbaren Wert. |
-| `ROUND(nWert, nStellen)` | Rundet auf die angegebene Dezimalstelle. |
-| `STR(nWert [, nBreite [, nStellen]])`, `STRZERO(nWert [, nBreite [, nStellen]])` | Liefern einen numerischen Text mit Leerzeichen bzw. Nullen als Auffüllung. Bei Überlauf enthält das Ergebnis Sternchen. |
-| `VAL(cText)` | Liest einen führenden numerischen Wert aus einer Zeichenkette. |
-| `I2BIN(nWert)`, `L2BIN(nWert)` | Kodieren eine Ganzzahl als zwei bzw. vier Little-Endian-Bytes. |
-| `BIN2I(cBytes)`, `BIN2L(cBytes)`, `BIN2W(cBytes)` | Dekodieren zwei Bytes vorzeichenbehaftet, vier Bytes vorzeichenbehaftet bzw. zwei Bytes ohne Vorzeichen. |
-| `DATE()`, `TIME()`, `SECONDS()` | Liefern Hostdatum, Uhrzeit als `hh:mm:ss` bzw. Sekunden seit Mitternacht. |
-| `CTOD(cDatum)`, `DTOC(dDatum)` | Konvertieren mit dem aktuellen Datumsformat zwischen Text und Datum. |
-| `DTOS(dDatum)` | Gibt das Datum in der für Sortierung geeigneten Form `JJJJMMTT` zurück. |
-| `DAY(dDatum)`, `MONTH(dDatum)`, `YEAR(dDatum)` | Geben Tag, Monat oder Jahr als Zahl zurück. |
-| `DOW(dDatum)`, `CDOW(dDatum)`, `CMONTH(dDatum)` | Geben die Wochentagsnummer ab Sonntag gleich 1, den Wochentagsnamen oder den Monatsnamen zurück. |
+| `ABS(nValue)`, `INT(nValue)` | Return the absolute value or truncate the fractional part, respectively. |
+| `MIN(xLeft, xRight)`, `MAX(xLeft, xRight)` | Return the lesser or greater of two comparable values. |
+| `ROUND(nValue, nDecimals)` | Rounds to the specified number of decimal places. |
+| `STR(nValue [, nWidth [, nDecimals]])`, `STRZERO(nValue [, nWidth [, nDecimals]])` | Format a number as a string padded with spaces or zeros, respectively. If it overflows the width, the result contains asterisks. |
+| `VAL(cText)` | Parses a leading numeric value from a string. |
+| `I2BIN(nValue)`, `L2BIN(nValue)` | Encode an integer as two or four little-endian bytes. |
+| `BIN2I(cBytes)`, `BIN2L(cBytes)`, `BIN2W(cBytes)` | Decode a signed 16-bit, signed 32-bit, or unsigned 16-bit little-endian integer, respectively. |
+| `DATE()`, `TIME()`, `SECONDS()` | Return the host date, the time as `hh:mm:ss`, and the number of seconds since midnight, respectively. |
+| `CTOD(cDate)`, `DTOC(dDate)` | Convert between a string and a date using the current date format. |
+| `DTOS(dDate)` | Returns a date as a sortable `YYYYMMDD` string. |
+| `DAY(dDate)`, `MONTH(dDate)`, `YEAR(dDate)` | Return the day, month, or year as a number. |
+| `DOW(dDate)`, `CDOW(dDate)`, `CMONTH(dDate)` | Return the weekday number starting with Sunday at 1, the weekday name, or the month name, respectively. |
 
-## Dateien und Umgebung
+## Files and environment
 
-| Aufruf | Ergebnis und Wirkung |
+| Call | Result and effect |
 | --- | --- |
-| `FILE(cDatei)` | Prüft, ob die Datei über die unterstützten Suchpfade gefunden wird. |
-| `DIRECTORY([cMaske [, cAttribute]])` | Liefert ein Array mit Name, Größe, Datum, Uhrzeit und Attributen pro Treffer. [Konstanten](../../plypper/include/DIRECTRY.CH) |
-| `FCREATE(cDatei [, nAttribut])`, `FOPEN(cDatei [, nModus])` | Geben ein Handle oder `-1` zurück. `FCREATE()` kürzt eine bereits vorhandene Datei. [Modi](../../plypper/include/FILEIO.CH) |
-| `FREAD(nHandle, @cPuffer, nBytes)` | Liest in die Übergabevariable. Der Rückgabewert ist die tatsächlich gelesene Byteanzahl. |
-| `FREADSTR(nHandle, nBytes)` | Liefert die gelesenen Zeichen aus der Datei. |
-| `FWRITE(nHandle, cBytes [, nAnzahl])` | Schreibt Bytes und liefert die tatsächlich geschriebene Anzahl. |
-| `FSEEK(nHandle, nOffset [, nBasis])` | Positioniert ab Dateianfang (0), aktueller Position (1) oder Dateiende (2). Liefert die neue Position oder `-1`. |
-| `FCLOSE(nHandle)`, `FERROR()` | Schließen mit logischem Ergebnis bzw. fragen den letzten Datei-Fehlercode ab. |
-| `FERASE(cDatei)`, `FRENAME(cAlt, cNeu)` | Löschen oder benennen um. Rückgabe ist 0 bei Erfolg und `-1` bei Fehler. |
-| `MEMOREAD(cDatei)` | Liest eine Textdatei als Zeichenkette. |
-| `DIRCHANGE(cOrdner)`, `DIRMAKE(cOrdner)`, `DIRREMOVE(cOrdner)` | Wechseln, erstellen oder entfernen ein Verzeichnis. |
-| `DISKCHANGE([cLaufwerk])`, `DISKNAME()` | Wechseln bzw. lesen das Laufwerk im Hostprofil. |
-| `GETENV(cName)` | Liest den Wert einer Host-Umgebungsvariablen oder liefert eine leere Zeichenkette. |
+| `FILE(cFile)` | Checks whether a file can be found on the supported search paths. |
+| `DIRECTORY([cMask [, cAttribute]])` | Returns an array containing name, size, date, time, and attributes for each match. [Constants](../../plypper/include/DIRECTRY.CH) |
+| `FCREATE(cFile [, nAttribute])`, `FOPEN(cFile [, nMode])` | Return a handle or `-1`. `FCREATE()` truncates an existing file. |
+| `FREAD(nHandle, @cBuffer, nBytes)` | Reads into the reference argument and returns the number of bytes actually read. |
+| `FREADSTR(nHandle, nBytes)` | Returns characters read from the file. |
+| `FWRITE(nHandle, cBytes [, nCount])` | Writes bytes and returns the number actually written. |
+| `FSEEK(nHandle, nOffset [, nBase])` | Seeks relative to the file start (0), current position (1), or file end (2). Returns the new position or `-1`. |
+| `FCLOSE(nHandle)`, `FERROR()` | Close with a logical result or report the most recent file error code, respectively. |
+| `FERASE(cFile)`, `FRENAME(cOld, cNew)` | Delete or rename a file. Return 0 on success and `-1` on error. |
+| `MEMOREAD(cFile)` | Reads a text file into a string. |
+| `DIRCHANGE(cDirectory)`, `DIRMAKE(cDirectory)`, `DIRREMOVE(cDirectory)` | Change, create, or remove a directory. |
+| `DISKCHANGE([cDrive])`, `DISKNAME()` | Change or report the drive in the host profile, respectively. |
+| `GETENV(cName)` | Reads a host environment variable or returns an empty string. |
 
-[Dateioperationen](../../referenz/dos/fall11) · [Verzeichnisse und Laufwerke](clipper-tools.md#dateien-und-verzeichnisse)
+[File modes](../../plypper/include/FILEIO.CH) · [File operations](../../referenz/dos/fall11) · [Directories and drives](clipper-tools.md#files-and-directories)
 
-## Datenbanken, Felder und Sperren
+## Databases, fields, and locks
 
-| Aufruf | Ergebnis und Wirkung |
+| Call | Result and effect |
 | --- | --- |
-| `DBCREATE(cDatei, aStruktur [, cTreiber])` | Legt eine DBF anhand von Feldbeschreibungen wie `{"PREIS", "N", 8, 2}` an. |
-| `DBUSEAREA([lNeu [, cTreiber]], cDatei [, cAlias [, lShared [, lReadonly]]])` | Öffnet die DBF und bindet bei Bedarf einen Alias. |
-| `DBSELECTAREA(xBereich)`, `SELECT([cAlias])`, `ALIAS([nBereich])` | Wechseln den Arbeitsbereich, liefern seine Nummer bzw. lesen den Alias. |
-| `DBCLOSEAREA()`, `DBCLOSEALL()` | Schließen den aktuellen bzw. alle Arbeitsbereiche. |
-| `DBAPPEND([lUnlock])`, `DBDELETE()`, `DBRECALL()` | Fügen einen leeren Datensatz hinzu, setzen eine Löschmarkierung oder nehmen sie zurück. |
-| `DBCOMMIT()`, `DBCOMMITALL()` | Schreiben ausstehende Änderungen im aktuellen bzw. in allen Arbeitsbereichen. |
-| `DBGOTOP()`, `DBGOBOTTOM()`, `DBGOTO(nSatz)`, `DBSKIP([nAnzahl])` | Positionieren am Anfang, Ende, bei einer physischen Datensatznummer oder relativ zur aktuellen Position. |
-| `BOF()`, `EOF()`, `FOUND()`, `DELETED()` | Melden Anfangsgrenze, Endgrenze, Treffer der Suche und Löschmarkierung als logische Werte. |
-| `RECNO()`, `LASTREC()`, `RECCOUNT()` | Liefern die aktuelle Datensatznummer bzw. die physische Datensatzanzahl. |
-| `DBSTRUCT()` | Liefert ein Array von Feldbeschreibungen mit Name, Typ, Länge und Dezimalstellen. |
-| `FIELDNAME(nFeld)`, `FIELDPOS(cName)` | Lesen den Feldnamen bzw. die einsbasierte Feldposition. |
-| `FIELDGET(nFeld)`, `FIELDPUT(nFeld, xWert)` | Lesen bzw. schreiben das Feld des aktuellen Datensatzes. |
-| `DBSETFILTER(bBedingung [, cText])`, `DBCLEARFILTER()`, `DBFILTER()` | Setzen bzw. löschen den Filter oder geben dessen gespeicherten Ausdruckstext zurück. |
-| `DBSETRELATION(xZiel, bSchluessel [, cText [, lAdditive]])`, `DBCLEARRELATION()` | Verknüpfen die Navigation mit einem Zielarbeitsbereich oder löschen die Relationen. |
-| `DBEVAL(bAktion [, bFor [, bWhile [, nNext [, nRecord [, lRest]]]]])` | Führt die Aktion für die Datensätze des angegebenen Bereichs aus. |
-| `RLOCK()`, `DBRLOCK([nSatz])`, `FLOCK()` | Versuchen eine Datensatzsperre, eine gezielte Datensatzsperre bzw. eine Tabellensperre. Prüfe das logische Ergebnis vor Änderungen im gemeinsamen Betrieb. |
-| `DBUNLOCK()`, `DBUNLOCKALL()` | Geben die Sperren des aktuellen bzw. aller Arbeitsbereiche frei. |
-| `RDDNAME()`, `RDDSETDEFAULT([cTreiber])` | Liefern den Treiber des Arbeitsbereichs oder lesen bzw. setzen den Standardtreiber. |
-| `DBEDIT([nOben, nLinks, nUnten, nRechts, aSpalten, cBenutzerfunktion, …])` | Zeigt die DBF in einem Text-Browse. Spalten können Ausdrücke, Masken sowie Kopf- und Fußzeilen verwenden. [Parameter und Rückgaben im Testprofil](../../referenz/dos/fall91) |
+| `DBCREATE(cFile, aStructure [, cDriver])` | Creates a DBF from field descriptions such as `{"PREIS", "N", 8, 2}`. |
+| `DBUSEAREA([lNew [, cDriver]], cFile [, cAlias [, lShared [, lReadonly]]])` | Opens a DBF and optionally binds an alias. |
+| `DBSELECTAREA(xArea)`, `SELECT([cAlias])`, `ALIAS([nArea])` | Switch work areas, return a work area number, or read its alias, respectively. |
+| `DBCLOSEAREA()`, `DBCLOSEALL()` | Close the current work area or all open work areas. |
+| `DBAPPEND([lUnlock])`, `DBDELETE()`, `DBRECALL()` | Append an empty record, mark it as deleted, or remove the deletion mark, respectively. |
+| `DBCOMMIT()`, `DBCOMMITALL()` | Flush pending changes in the current work area or all work areas. |
+| `DBGOTOP()`, `DBGOBOTTOM()`, `DBGOTO(nRecord)`, `DBSKIP([nCount])` | Move to the first record, last record, a physical record number, or a position relative to the current record, respectively. |
+| `BOF()`, `EOF()`, `FOUND()`, `DELETED()` | Report the beginning or end boundary, a search match, or a deletion mark as logical values. |
+| `RECNO()`, `LASTREC()`, `RECCOUNT()` | Return the current record number or the physical record count. |
+| `DBSTRUCT()` | Returns field descriptions containing each field's name, type, width, and number of decimal places. |
+| `FIELDNAME(nField)`, `FIELDPOS(cName)` | Return a field name or its one-based position, respectively. |
+| `FIELDGET(nField)`, `FIELDPUT(nField, xValue)` | Read or write a field in the current record, respectively. |
+| `DBSETFILTER(bCondition [, cText])`, `DBCLEARFILTER()`, `DBFILTER()` | Set or clear a filter, or return the stored text of its expression. |
+| `DBSETRELATION(xDestination, bKey [, cText [, lAdditive]])`, `DBCLEARRELATION()` | Link navigation to a target work area or remove relations. |
+| `DBEVAL(bAction [, bFor [, bWhile [, nNext [, nRecord [, lRest]]]]])` | Runs an action for records in the specified scope. |
+| `RLOCK()`, `DBRLOCK([nRecord])`, `FLOCK()` | Try to lock the current record, a specified record, or the table, respectively. Check the logical result before writing in shared mode. |
+| `DBUNLOCK()`, `DBUNLOCKALL()` | Release locks in the current work area or all work areas. |
+| `RDDNAME()`, `RDDSETDEFAULT([cDriver])` | Return the work area's driver or read or set the default driver. |
+| `DBEDIT([nTop, nLeft, nBottom, nRight, aColumns, cCallback, …])` | Displays the DBF in a text browse. Columns can use expressions, masks, headers, and footers. [Parameters and return values in the test profile](../../referenz/dos/fall91/README.md) |
 
-[DBF-How-to](../howtos/clipper-dbf.md) · [DBF-Formate und Sperren](../formate.md#dbf-indizes-und-memos) · [DBEVAL-Auswahl](../../referenz/dos/fall111)
+[DBF how-to](../howtos/clipper-dbf.md) · [DBF formats and locks](../formate.md#dbf-indexes-and-memos) · [DBEVAL scope](../../referenz/dos/fall111)
 
-## Indizes
+## Indexes
 
-| Aufruf | Ergebnis und Wirkung |
+| Call | Result and effect |
 | --- | --- |
-| `DBCREATEINDEX(cDatei, cAusdruck [, bSchluessel [, lUnique]])` | Baut einen NTX-Index mit dem angegebenen Schlüsselausdruck auf. |
-| `DBSETINDEX(cDatei)`, `DBCLEARINDEX()` | Öffnen einen Index bzw. schließen die offenen Indizes. |
-| `DBSETORDER(nIndex)`, `INDEXORD()` | Wählen den aktiven Index oder fragen dessen Nummer ab. |
-| `INDEXKEY([nIndex])`, `ORDNAME([nIndex])` | Liefern den gespeicherten Schlüsselausdruck bzw. den Namen der Ordnung. |
-| `DBREINDEX()` | Baut die geöffneten Indizes neu. |
-| `DBSEEK(xSchluessel [, lSoft [, lLast]])` | Sucht im aktiven Index und liefert den Trefferstatus. Mit `lLast` wird der letzte gleiche Schlüssel gesucht. |
-| `ORDSCOPE(nSeite [, xGrenze])` | Liest oder setzt die Schlüsselgrenze. Seite 0 steht für oben, Seite 1 für unten. `NIL` als zweites Argument löscht die Grenze. |
-| `ORDDESCEND([xTag [, cDatei [, lAbsteigend]]])` | Fragt die Richtung der aktiven Ordnung ab oder setzt sie. Die aktuelle Implementierung bezieht sich auf den aktiven Index. |
-| `ORDDESTROY(cTag [, cDatei])` | Entfernt einen CDX-Tag. |
+| `DBCREATEINDEX(cFile, cExpression [, bKey [, lUnique]])` | Builds an NTX index with the specified key expression. |
+| `DBSETINDEX(cFile)`, `DBCLEARINDEX()` | Open an index or close all open indexes. |
+| `DBSETORDER(nIndex)`, `INDEXORD()` | Select or report the active index number. |
+| `INDEXKEY([nIndex])`, `ORDNAME([nIndex])` | Return the stored key expression or the order name. |
+| `DBREINDEX()` | Rebuilds the open indexes. |
+| `DBSEEK(xKey [, lSoft [, lLast]])` | Looks up a key in the active index and reports whether it matched. With `lLast`, it looks for the last occurrence of an equal key. |
+| `ORDSCOPE(nSide [, xBoundary])` | Reads or sets the key boundary. Use 0 for the top and 1 for the bottom. Pass `NIL` as the second argument to clear it. |
+| `ORDDESCEND([xTag [, cFile [, lDescending]]])` | Reads or sets the direction of the active order. The current implementation acts on the active index. |
+| `ORDDESTROY(cTag [, cFile])` | Removes a CDX tag. |
 
-[Indizes und Suchreihenfolge](clipper-befehle.md#indizes-und-suchreihenfolge)
+[Indexes and search order](clipper-befehle.md#indexes-and-search-order)
 
-## Bildschirm und Eingabe
+## Display and input
 
-| Aufruf | Ergebnis und Wirkung |
+| Call | Result and effect |
 | --- | --- |
-| `ROW()`, `COL()`, `MAXROW()`, `MAXCOL()` | Position des Cursors bzw. höchste gültige Zeilen- und Spaltennummer. |
-| `QOUT([Werte])`, `QQOUT([Werte])` | Schreiben Werte mit bzw. ohne vorherigen Zeilenumbruch. |
-| `SETPOS(nZeile, nSpalte)`, `DEVPOS(nZeile, nSpalte)`, `SETPRC(nZeile, nSpalte)` | Positionieren den Cursor auf Textschirm, gewähltem Gerät bzw. in der Druckausgabe. |
-| `SETMODE(nZeilen, nSpalten)`, `GMODE([nModus])` | Setzen das Textformat bzw. lesen oder wechseln den logischen Videomodus im Hostprofil. |
-| `SETCOLOR([cFarbe])`, `SETCURSOR([nForm])` | Lesen die bisherige Farbe bzw. Cursorform und setzen bei Übergabe den neuen Wert. |
-| `DISPBOX(nOben, nLinks, nUnten, nRechts, xRahmen [, cFarbe])` | Zeichnet einen Rahmen. `xRahmen` kann eine der eingebauten Rahmenarten oder eine Folge von Rahmenzeichen sein. |
-| `SCROLL(nOben, nLinks, nUnten, nRechts [, nZeilen [, nSpalten]])` | Verschiebt Inhalte im Rechteck oder leert es mit den Verschiebungen 0. |
-| `SAVESCREEN([nOben, nLinks, nUnten, nRechts])`, `RESTSCREEN(nOben, nLinks, nUnten, nRechts, cBild)` | Sichern und restaurieren Zeichen mit VGA-Attributen. |
-| `INKEY()`, `INKEY(0 [, nMaske])`, `LASTKEY()` | Lesen den Tastencode bzw. den zuletzt gelesenen Code. `INKEY(0)` wartet auf Eingabe. Positive Wartezeiten sind offen. |
-| `SETKEY(nTaste [, bAktion])` | Liest bzw. ändert die Zuordnung eines Tastencodes. `NIL` als zweites Argument löscht sie. |
-| `READINSERT([lAktiv])`, `READKILL([lAktiv])`, `UPDATED()` | Lesen bzw. ändern Einfüge- und Abbruchzustand, oder melden eine Änderung aus dem zuletzt verarbeiteten Formular. |
-| `ACHOICE(nOben, nLinks, nUnten, nRechts, aTexte [, xAuswahl [, cFunktion, …]])` | Gibt die einsbasierte Auswahl in einer Textliste zurück. Ohne Benutzerfunktion liefert Esc 0. [Callback-Profil](../../referenz/dos/fall88) |
-| `MEMOEDIT(cText [, nOben, nLinks, nUnten, nRechts, lEdit, …])` | Öffnet den Texteditor. Strg+W liefert den übernommenen, Esc den ursprünglichen Text. [Parameter und Callback](../../referenz/dos/fall92) |
-| `TBROWSEDB(nOben, nLinks, nUnten, nRechts)`, `TBCOLUMNNEW(cTitel, bWert)` | Erzeugen einen DBF-Browse und eine Spaltenbeschreibung mit einem Block zur Wertabfrage. |
+| `ROW()`, `COL()`, `MAXROW()`, `MAXCOL()` | Return the cursor position or the highest valid row and column numbers. |
+| `QOUT([Values])`, `QQOUT([Values])` | Write values with or without a preceding line break, respectively. |
+| `SETPOS(nRow, nColumn)`, `DEVPOS(nRow, nColumn)`, `SETPRC(nRow, nColumn)` | Position the cursor on the text display, current output device, or printer output, respectively. |
+| `SETMODE(nRows, nColumns)`, `GMODE([nMode])` | Set the text grid or read or change the logical video mode in the host profile, respectively. |
+| `SETCOLOR([cColor])`, `SETCURSOR([nShape])` | Return the previous color or cursor shape and set the new value if supplied. |
+| `DISPBOX(nTop, nLeft, nBottom, nRight, xFrame [, cColor])` | Draws a frame. `xFrame` can be a built-in frame type or a sequence of frame characters. |
+| `SCROLL(nTop, nLeft, nBottom, nRight [, nRows [, nColumns]])` | Scrolls content inside the rectangle or clears it when both offsets are 0. |
+| `SAVESCREEN([nTop, nLeft, nBottom, nRight])`, `RESTSCREEN(nTop, nLeft, nBottom, nRight, cScreen)` | Save and restore characters with their VGA attributes. |
+| `INKEY()`, `INKEY(0 [, nMask])`, `LASTKEY()` | Read a key code or return the last key code read. `INKEY(0)` waits for input. Positive timeouts are open. |
+| `SETKEY(nKey [, bAction])` | Reads or changes a key binding. Passing `NIL` as the second argument clears it. |
+| `READINSERT([lEnabled])`, `READKILL([lEnabled])`, `UPDATED()` | Read or modify insert mode and the read-abort flag, or report a change in the most recently processed form. |
+| `ACHOICE(nTop, nLeft, nBottom, nRight, aItems [, xSelection [, cFunction, …]])` | Returns the one-based selection in a text list. With no callback, Esc returns 0. [Callback profile](../../referenz/dos/fall88/README.md) |
+| `MEMOEDIT(cText [, nTop, nLeft, nBottom, nRight, lEdit, …])` | Opens the text editor. Ctrl+W returns accepted text and Esc returns the original. [Parameters and callback](../../referenz/dos/fall92/README.md) |
+| `TBROWSEDB(nTop, nLeft, nBottom, nRight)`, `TBCOLUMNNEW(cTitle, bValue)` | Create a DBF browse and a column definition with a block that supplies its value. |
 
-[Textoberfläche und unterstützte Raster](../textbildschirm.md)
+[Text interface and supported grids](../textbildschirm.md)
 
-## Programmzustand und Fehler
+## Program state and errors
 
-| Aufruf | Ergebnis und Wirkung |
+| Call | Result and effect |
 | --- | --- |
-| `BREAK([xWert])` | Verlässt die laufende Sequenz und übergibt den Wert an `RECOVER USING`. |
-| `ERRORBLOCK([bNeu])` | Liefert den bisher installierten Fehlerblock und setzt bei Übergabe einen neuen. |
-| `ERRORNEW()` | Erzeugt ein Clipper-Fehlerobjekt. |
-| `ERRORLEVEL([nStatus])` | Liest den aktuellen Prozessstatus und setzt ihn bei Übergabe. |
-| `IF(lBedingung, xDann, xSonst)`, `IIF(lBedingung, xDann, xSonst)` | Liefern den Wert des gewählten Zweigs. Der Compiler wertet nur diesen Zweig aus. |
-| `MEMORY([nModus])` | Liefert einen Laufzeitwert zum Speicherprofil. Die Ergebnisse beziehen sich auf Plypper. |
-| `PCOUNT()` | Liefert die Zahl der übergebenen Argumente der laufenden Routine. |
-| `SET(nOption [, xWert])` | Liest und ändert unterstützte Laufzeitoptionen. Der Header enthält ihre Konstanten. [SET.CH](../../plypper/include/SET.CH) |
-| `SETCANCEL([lAktiv])` | Fragt den Zustand des Programmabbruchs per Tastatur ab oder setzt ihn. |
-| `TYPE(cAusdruck)`, `VALTYPE(xWert)` | Liefern einen Typbuchstaben aus einem Ausdruckstext bzw. aus einem bereits ausgewerteten Wert. `NIL` ergibt `U`. |
-| `VERSION()` | Liefert die Versionskennung der Laufzeit. |
+| `BREAK([xValue])` | Leaves the current sequence and passes the value to `RECOVER USING`. |
+| `ERRORBLOCK([bNew])` | Returns the current error block and installs a new one if provided. |
+| `ERRORNEW()` | Creates a Clipper error object. |
+| `ERRORLEVEL([nStatus])` | Reads the current process exit status and sets it if an argument is supplied. |
+| `IF(lCondition, xThen, xElse)`, `IIF(lCondition, xThen, xElse)` | Return the value of the selected branch. The compiler evaluates only that branch. |
+| `MEMORY([nMode])` | Returns a runtime compatibility value for the memory profile. |
+| `PCOUNT()` | Returns the number of arguments supplied to the current routine. |
+| `SET(nOption [, xValue])` | Reads and changes supported runtime options. The header defines their constants. [SET.CH](../../plypper/include/SET.CH) |
+| `SETCANCEL([lEnabled])` | Reads or changes whether the program can be interrupted from the keyboard. |
+| `TYPE(cExpression)`, `VALTYPE(xValue)` | Return a type letter for an expression string or an evaluated value, respectively. `NIL` gives `U`. |
+| `VERSION()` | Returns the runtime version identifier. |
 
-[Fehlerbehandlung und Ersatzwerte](../../referenz/dos/fall49) · [Laufzeitregister](../../plypper/runtime.py)
+[Error handling and replacement values](../../referenz/dos/fall49/README.md) · [Runtime registry](../../plypper/runtime.py)

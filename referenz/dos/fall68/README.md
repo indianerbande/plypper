@@ -1,15 +1,10 @@
-# Fall 68 – Separate CDX-Dateien
+# Case 68 — Separate CDX files
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Clipper und plypper legen neben dem strukturellen CDX ein zweites
-CDX an. Der Ablauf vergleicht die Tags beim Öffnen, die aktive
-Reihenfolge nach `SET INDEX TO` und `USE … INDEX` und prüft
-Schlüsseländerungen in beiden Dateien.
+Clipper and Plypper create a second CDX file alongside the structural CDX. The program compares tags when opening the files, checks the active order after `SET INDEX TO` and `USE … INDEX`, and verifies key changes in both files.
 
-Der frische Vergleich verwendet CA-Clipper 5.3 Intl. und die
-mitgelieferten Treiberbibliotheken. Er prüft die Diagnose, den
-Exit-Status und die Dateiausgabe nach dem Austausch.
+A fresh comparison uses CA-Clipper 5.3 Intl. and its supplied driver libraries. It checks diagnostics, exit status, and file output after interchange.
 
 ```sh
 python3 referenz/programm.py fall68

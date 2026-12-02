@@ -1,16 +1,10 @@
-# Fall 66 – DBFCDX mit FPT und mehrseitigen Tags
+# Case 66 — DBFCDX with FPT and multi-page tags
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-243 Datensätze belegen mehrere CDX-Blätter. Drei Tags prüfen
-Zeichenschlüssel und auf- und absteigende Zahlenschlüssel.
-Nach einem Wechsel zwischen den Laufzeiten wird ein Memo auf
-800 Zeichen erweitert. Der zweite Lauf öffnet DBF, CDX und FPT
-erneut und prüft die Werte und Suchergebnisse.
+The 243 records occupy several CDX leaves. Three tags check character keys and ascending and descending numeric keys. After a switch between runtimes, the memo grows to 800 characters. The second run reopens the DBF, CDX, and FPT files and checks values and search results.
 
-Der frische Vergleich verwendet CA-Clipper 5.3 Intl. und die
-mitgelieferten Treiberbibliotheken. Er prüft die Diagnose, den
-Exit-Status und die Dateiausgabe nach dem Austausch.
+A fresh comparison uses CA-Clipper 5.3 Intl. and its supplied driver libraries. It checks diagnostics, exit status, and file output after interchange.
 
 ```sh
 python3 referenz/programm.py fall66

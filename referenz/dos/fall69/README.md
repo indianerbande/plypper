@@ -1,15 +1,10 @@
-# Fall 69 – Bedingte CDX-Tags
+# Case 69 — Conditional CDX tags
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Die `FOR`-Klausel verwendet ein logisches Feld und die
-Löschmarkierung. Änderungen am Feld, `DELETE` und `RECALL`
-aktualisieren die Tag-Mitgliedschaft. Die gespeicherte Bedingung
-bleibt beim Wiederöffnen und Tauschen der Dateien wirksam.
+The `FOR` clause checks a logical field and the deletion flag. Field changes, `DELETE`, and `RECALL` update tag membership. The stored condition remains in effect when the files are reopened and exchanged.
 
-Der frische Vergleich verwendet CA-Clipper 5.3 Intl. und die
-mitgelieferten Treiberbibliotheken. Er prüft die Diagnose, den
-Exit-Status und die Dateiausgabe nach dem Austausch.
+A fresh comparison uses CA-Clipper 5.3 Intl. and its supplied driver libraries. It checks diagnostics, exit status, and file output after interchange.
 
 ```sh
 python3 referenz/programm.py fall69

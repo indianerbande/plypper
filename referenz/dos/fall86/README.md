@@ -1,21 +1,12 @@
-# Fall 86 – Rahmen und Bildschirmbereiche
+# Case 86 — Frames and screen regions
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-`@ … BOX` zeichnet einen Rahmen mit acht Rahmenzeichen und einem
-optionalen neunten Füllzeichen. Geprüft werden kurze und leere Rahmen,
-numerische Rahmenstile, die aktuelle Textfarbe sowie `COLOR` mit einer
-Farbangabe. Der Lauf erfasst außerdem einzeilige und einspaltige Rahmen,
-vertauschte Eckkoordinaten und Zeichnen am Bildschirmrand.
+`@ … BOX` draws a frame with eight border characters and an optional ninth fill character. The case checks short and empty frames, numeric frame styles, the current text color, and a `COLOR` specification. It also covers single-row and single-column frames, swapped corner coordinates, and drawing at the edge of the screen.
 
-`@ … CLEAR TO` füllt das sichtbare Rechteck mit Leerzeichen in der
-aktuellen Textfarbe und setzt den Cursor auf die angegebene linke obere
-Ecke. Das Protokoll erfasst auch einen einzelnen gelöschten Bildschirmplatz,
-vertauschte Koordinaten und Rechtecke über den Bildschirmrand hinaus.
+`@ … CLEAR TO` fills the visible rectangle with spaces in the current text color and moves the cursor to the specified upper-left corner. The log also covers clearing a single cell, swapped coordinates, and rectangles extending beyond the screen.
 
-71 Ausgabezeilen mit Bildschirmzeichen, VGA-Attributen und Cursorposition,
-Compilerdiagnosen und Programmstatus stimmen mit CA-Clipper 5.3 Intl.
-in DOSBox-X überein.
+All 71 output lines with screen characters, VGA attributes, and cursor positions match CA-Clipper 5.3 Intl. in DOSBox-X, as do the compiler diagnostics and program exit status.
 
 ```sh
 python3 referenz/programm.py fall86

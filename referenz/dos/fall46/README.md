@@ -1,19 +1,10 @@
-# Fall 46 – Mehrzeilige Codeblöcke
+# Case 46 — Multiline code blocks
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Das Programm setzt Blockparameter und Ausdrücke mit einem Semikolon am
-Zeilenende fort. Es prüft mehrere Auswertungen desselben Blocks, den Zugriff
-auf eine eingefangene Variable, einen verschachtelten Block und einen Block,
-der nach der Rückkehr seiner Erzeugerfunktion weiter auf seinen lokalen
-Zustand zugreift. Die acht Ergebniszeilen, Compilerdiagnosen und der
-Exit-Status stimmen mit CA-Clipper 5.3 Intl. überein.
+The program continues block parameters and expressions with a semicolon at the end of a line. It checks repeated evaluation of the same block, access to a captured variable, a nested block, and a block that continues to use local state after its creating function returns. All eight result lines, compiler diagnostics, and the exit status match CA-Clipper 5.3 Intl.
 
-Ein Kommentar hinter dem Semikolon lässt die Fortsetzung bestehen. Eine
-Leerzeile oder eine reine Kommentarzeile ohne Semikolon beendet sie. Ein
-Stern am Zeilenanfang kann in einer fortgesetzten Anweisung der
-Multiplikationsoperator sein. Die Clipper-Dokumentation beschreibt Codeblöcke
-als Ausdruckslisten. [CA-Clipper-5.3-Handbuch](https://www.itlnet.net/programming/program/reference/c53g01c/ng418f5.html)
+A comment after the semicolon preserves continuation. A blank or comment-only line without a semicolon ends it. An asterisk at the beginning of a continued line can be the multiplication operator. The Clipper documentation describes code blocks as expression lists. [CA-Clipper 5.3 manual](https://www.itlnet.net/programming/program/reference/c53g01c/ng418f5.html)
 
 ```sh
 python3 referenz/programm.py fall46

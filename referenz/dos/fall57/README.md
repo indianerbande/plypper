@@ -1,19 +1,10 @@
-# Fall 57 – Bildschirmfarben und Textdateien
+# Case 57 — Screen colors and text files
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Der Ablauf prüft `COLORWIN()` und `COLORREPL()` an Ausschnitten
-mit mehreren Farbattributen. `SCREENFILE()` speichert Zeichen und
-Attribute. Der Test prüft Anhängen, Schreiben ab Dateioffset und
-Kürzen. `FILESCREEN()` stellt auch Teilinhalte wieder her.
-Endet die Datei mit einem einzelnen Zeichenbyte, behält diese
-Zelle ihr bisheriges Farbattribut.
+The program checks `COLORWIN()` and `COLORREPL()` on regions with several color attributes. `SCREENFILE()` saves characters and attributes. The test checks appending, writing at a file offset, and truncating. `FILESCREEN()` can restore partial contents. If the file ends with an unpaired character byte, that cell keeps its previous color attribute.
 
-Der getestete VGA-Treiber speichert und lädt einen Ausschnitt von
-25 × 80 Zeichen und Attributen mit insgesamt 4.000 Bytes. Auch
-`SETMODE(50, 80)` ändert diese Dateigröße nicht. Beim Laden
-bleiben die Zeilen ab 25 erhalten. Alle 29 Ausgabezeilen stimmen
-mit CA-Clipper 5.3 Intl. und Tools 3.0 US/Canada überein.
+The tested VGA driver saves and loads a 25 × 80 region of characters and attributes, totaling 4,000 bytes. `SETMODE(50, 80)` leaves that file size unchanged. Loading preserves rows from index 25 onward. All 29 output lines match CA-Clipper 5.3 Intl. and Tools 3.0 US/Canada.
 
 ```sh
 python3 referenz/programm.py fall57

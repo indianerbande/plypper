@@ -1,23 +1,10 @@
-# Fall 56 – Suchzustände und Zeichenketten
+# Case 56 — Search state and strings
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Der Ablauf speichert und reaktiviert die laufende Token- und Dateisuche.
-Er prüft die unmittelbar angrenzenden Trenner von `TOKEN()` sowie
-`STRSWAP()` mit einem oder zwei Referenzparametern. Alle 42
-Ausgabezeilen stimmen mit CA-Clipper 5.3 Intl. und Tools 3.0 US/Canada
-überein, sofern das Host-Dateisystem dieselbe Suchreihenfolge liefert.
-`FILESEEK()` übernimmt die Aufzählungsreihenfolge des Hosts. Auf einem
-anderen Dateisystem kann dieser Vergleich daher bei den Dateinamen und
-deren Metadaten abweichen.
+This program saves and restores active token and file searches. It checks the delimiters immediately surrounding the result of `TOKEN()` and uses `STRSWAP()` with one and two reference arguments. All 42 output lines match CA-Clipper 5.3 Intl. and Tools 3.0 US/Canada as long as the host file system uses the same search order. `FILESEEK()` follows the host's enumeration order. File names and metadata can therefore differ on another file system.
 
-`SAVETOKEN()` liefert 15 Byte und `SAVEFSEEK()` 45 Byte. Die
-Schnappschüsse enthalten in Clipper laufzeitgebundene Informationen.
-Plypper verwendet eigene undurchsichtige Werte derselben Länge, die das
-jeweilige Programm während desselben Laufs wiederherstellen kann. Eine
-wiederhergestellte Dateisuche setzt denselben DOS-Suchcursor fort. Wurde
-dieser Cursor bereits weitergeschaltet, beginnt er auch nach einer
-zweiten Wiederherstellung an seiner aktuellen Position.
+`SAVETOKEN()` returns 15 bytes and `SAVEFSEEK()` returns 45 bytes. The snapshots hold runtime-specific data in Clipper. Plypper uses its own opaque values of the same length and restores them within the same run. Restoring a file search resumes the same DOS search cursor. If the cursor has already advanced, restoring it again resumes at its current position.
 
 ```sh
 python3 referenz/programm.py fall56

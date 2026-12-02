@@ -1,48 +1,48 @@
 # Class(y) 2.4b
 
-[English](classy.en.md)
+[Deutsch](classy.de.md)
 
-`#include "CLASS(Y).CH"` aktiviert die Klassensyntax für das aktuelle PRG-Modul. Der Header gehört zur Toolchain. Beim direkten Build steht das Modul mit dem Programmeinstieg zuerst. [Zählerbeispiel](../howtos/classy-zaehler.md)
+`#include "CLASS(Y).CH"` enables class syntax in the current PRG module. The header ships with the toolchain. When building directly, list the module that contains the program entry point first. [Counter example](../howtos/classy-zaehler.md)
 
-## Klassen und Mitglieder deklarieren
+## Declare classes and members
 
-| Syntax | Bedeutung |
+| Syntax | Meaning |
 | --- | --- |
-| `CREATE CLASS Name [FROM Basis1, Basis2] [METACLASS Meta] [STATIC] [FUNCTION Fabrik]` | Beginnt die Deklaration. `INHERIT` ist alternativ zu `FROM` möglich. Ohne `FUNCTION` erhält die Fabrik den Klassennamen. `STATIC` bindet die Fabrik an das Modul. |
-| `END CLASS` | Schließt die Deklaration. Die zugehörigen Methodenrümpfe folgen außerhalb dieses Blocks. |
-| `VAR Feld1, Feld2 [READONLY]` | Deklariert Instanzvariablen mit Anfangswert `NIL`. `RO` steht ebenfalls für `READONLY`. Die Klausel gilt für alle Felder der Deklaration. |
-| `CLASS VAR Feld [READONLY] [SHARED]` | Deklariert einen Wert auf Klassenebene. Ohne `SHARED` erhält jede Unterklasse für die geerbte Variable eine eigene Belegung. |
-| `METHOD Name1, Name2` | Meldet Instanzmethoden an. Der Methodenrumpf hat denselben Namen wie die Nachricht. |
-| `CLASS METHOD Name1, Name2` | Meldet Methoden an, deren Empfänger das Klassenobjekt ist. |
-| `HIDDEN:` | Macht folgende Mitglieder nur im definierenden Klassenkontext sichtbar. Die Deklaration beginnt mit dieser Sichtbarkeit. |
-| `PROTECTED:` | Gibt folgende Mitglieder für die definierende Klasse und davon abgeleitete Klassen frei. |
-| `EXPORT:`, `VISIBLE:` | Macht folgende Mitglieder öffentlich. |
-| `METHOD Name([Parameter, …])` | Beginnt eine deklarierte Instanz- oder Klassenmethode. Die Deklaration legt die Art der Methode fest. |
-| `METHOD Name(…), (Ausdruck, …)` | Ruft die gleichnamige Basismethode vor dem Methodenrumpf auf. Mit `, BasisMethode(…)` lässt sich ihr Name angeben. |
+| `CREATE CLASS Name [FROM Base1, Base2] [METACLASS Meta] [STATIC] [FUNCTION Factory]` | Begins a declaration. `INHERIT` is an alternative to `FROM`. The factory uses the class name by default. `STATIC` makes the factory local to the module. |
+| `END CLASS` | Ends the declaration. Write the associated method bodies after this block. |
+| `VAR Field1, Field2 [READONLY]` | Declares instance variables initially set to `NIL`. `RO` is an alias for `READONLY`. The clause applies to all fields in the declaration. |
+| `CLASS VAR Field [READONLY] [SHARED]` | Declares a class-level value. Unless it is `SHARED`, each subclass has its own value for the inherited variable. |
+| `METHOD Name1, Name2` | Declares instance methods. Each method body has the same name as its message. |
+| `CLASS METHOD Name1, Name2` | Declares methods whose receiver is the class object. |
+| `HIDDEN:` | Restricts the following members to the defining class's scope. This is the declaration's initial visibility. |
+| `PROTECTED:` | Makes the following members accessible to the defining class and its subclasses. |
+| `EXPORT:`, `VISIBLE:` | Makes the following members public. |
+| `METHOD Name([Parameter, …])` | Begins the body of a declared instance or class method. The declaration determines the method type. |
+| `METHOD Name(…), (Expression, …)` | Calls the base method of the same name before executing the method body. Use `, BaseMethod(…)` to specify the base method by name. |
 
-Ein öffentliches `READONLY`-Feld ist von außen lesbar. Die definierende Klasse und ihre Unterklassen dürfen es beschreiben. Bei `PROTECTED: VAR … READONLY` ist der Schreibzugriff auf die definierende Klasse beschränkt. `HIDDEN: VAR … READONLY` sperrt auch im Besitzer den Schreibzugriff. Schreibverletzungen gehen als `CLASS(Y)`-Fehler an `ERRORBLOCK()`. [Sichtbarkeit und READONLY](../../referenz/dos/fall84)
+Any caller can read a public `READONLY` field. The defining class and its subclasses can write to it. With `PROTECTED: VAR … READONLY`, only the defining class can write. `HIDDEN: VAR … READONLY` prevents writes even from the owner. Write violations reach `ERRORBLOCK()` as `CLASS(Y)` errors. [Visibility and READONLY](../../referenz/dos/fall84/README.md)
 
-## Objekte erzeugen und Nachrichten senden
+## Create objects and send messages
 
-| Aufruf | Ergebnis und Verhalten |
+| Call | Result and behavior |
 | --- | --- |
-| `Klasse()` | Gibt das Klassenobjekt zurück. `InitClass()` wird bei dessen erstem Aufbau ausgeführt, sofern implementiert bzw. geerbt. |
-| `Klasse():New([Arg, …])` | Erzeugt eine Instanz. Ist `Init()` vorhanden, erhält der Aufrufer dessen Rückgabewert. Gib aus einem Initialisierer `Self` zurück, wenn `New()` das Objekt liefern soll. |
-| `Klasse():BasicNew()` | Erzeugt eine Instanz, deren Felder noch `NIL` sind. Der Aufruf überspringt `Init()`. |
-| `oObjekt:Feld`, `oObjekt:Feld := xWert` | Liest oder schreibt ein Feld abhängig von seiner Sichtbarkeit. |
-| `oObjekt:Methode([Arg, …])` | Sendet eine Nachricht. Ein `@Arg` kann die Variable des Aufrufers an die Methode binden. |
-| `Self`, `::Feld`, `::Methode(…)` | `Self` bezeichnet den Empfänger. `::` ist die Kurzform für eine Nachricht an ihn. |
-| `oObjekt:Class`, `oObjekt:ClassName` | Liefern das Klassenobjekt bzw. den Namen der Klasse. |
-| `oObjekt:IsKindOf(oKlasse)` | Liefert `.T.`, wenn die Instanz zur übergebenen Klasse gehört oder von ihr erbt. |
-| `oObjekt:Perform(cNachricht [, Arg, …])` | Sucht die Nachricht dynamisch und gibt das Ergebnis zurück. Der Name ist unabhängig von der Groß- und Kleinschreibung. |
-| `::Super:Methode(…)` | Sucht die Nachricht ab der ersten direkten Basisklasse. Der Empfänger bleibt dasselbe Objekt. |
-| `::Basisname:Methode(…)` | Wählt bei Mehrfachvererbung den Suchzweig über die benannte Basisklasse. |
-| `::Class:Feld` | Greift aus einer Instanzmethode auf die Klassenvariable zu. |
+| `ClassName()` | Returns the class object. If `InitClass()` is implemented or inherited, it runs when the object is first created. |
+| `ClassName():New([Arg, …])` | Creates an instance. If `Init()` exists, the caller receives its return value. Return `Self` from the initializer to have `New()` return the object. |
+| `ClassName():BasicNew()` | Creates an instance with fields set to `NIL` and skips `Init()`. |
+| `oObject:Field`, `oObject:Field := xValue` | Reads or writes a field as permitted by its visibility. |
+| `oObject:Method([Arg, …])` | Sends a message. `@Arg` can bind a caller's variable to the method parameter. |
+| `Self`, `::Field`, `::Method(…)` | `Self` refers to the receiver. `::` is shorthand for sending a message to it. |
+| `oObject:Class`, `oObject:ClassName` | Return the class object and the class name, respectively. |
+| `oObject:IsKindOf(oClass)` | Returns `.T.` if the instance belongs to or inherits from the given class. |
+| `oObject:Perform(cMessage [, Arg, …])` | Looks up the message dynamically and returns its result. The name is case-insensitive. |
+| `::Super:Method(…)` | Looks up the message starting with the first direct base class. The receiver stays the same. |
+| `::BaseName:Method(…)` | Selects the named base class as the lookup branch under multiple inheritance. |
+| `::Class:Field` | Accesses a class variable from an instance method. |
 
-Bei Mehrfachvererbung entscheidet die Reihenfolge der Basisklassen über die Methodensuche. Der explizite Basisname macht die Wahl im Aufruf sichtbar. [Instanznachrichten](../../referenz/dos/fall60) · [Klassenvariablen](../../referenz/dos/fall61) · [Mehrfachvererbung](../../referenz/dos/fall62) · [Automatische Basisaufrufe](../../referenz/dos/fall85)
+Under multiple inheritance, the order of the base classes determines method lookup. Naming a base class explicitly makes the choice visible at the call site. [Instance messages](../../referenz/dos/fall60/README.md) · [Class variables](../../referenz/dos/fall61/README.md) · [Multiple inheritance](../../referenz/dos/fall62/README.md) · [Automatic base calls](../../referenz/dos/fall85/README.md)
 
-## Klassenvariablen und Metaklassen
+## Class variables and metaclasses
 
-Plypper hält eine `SHARED`-Variable bei der deklarierenden Klasse und teilt ihren Wert mit den Unterklassen. Im aufgezeichneten DOS-Vergleich blieb der Wert trotz Zuweisung `NIL`. `METACLASS Name` bindet zusätzliche Instanzfelder und Instanzmethoden der Metaklasse an das Klassenobjekt. [SHARED](../../referenz/dos/fall63) · [METACLASS](../../referenz/dos/fall65)
+Plypper stores a `SHARED` variable on the declaring class and shares its value with subclasses. In the recorded DOS comparison, the value remained `NIL` after assignment. `METACLASS Name` adds instance fields and methods from the metaclass to the class object. [SHARED](../../referenz/dos/fall63/README.md) · [METACLASS](../../referenz/dos/fall65/README.md)
 
-Explizite Nachrichtenaliasse und Weiterleitungen wie `MESSAGE … IS` oder `MESSAGE … TO`, abstrakte Nachrichtendeklarationen, `@:` und skalare Klassen gehören noch zu den offenen Profilen. Dasselbe gilt für die Vererbung von Clipper-Systemklassen wie `Get`. [Kompatibilitätsübersicht](../clipper-syntax.md#classy-24b)
+Explicit message aliases and forwarding such as `MESSAGE … IS` or `MESSAGE … TO`, abstract message declarations, `@:`, and scalar classes are still open. Inheritance from Clipper system classes such as `Get` is also open. [Compatibility overview](../clipper-syntax.md#classy-24b)

@@ -1,12 +1,12 @@
-# Fall 44 – Datumsnamen und Datumstext
+# Case 44 — Calendar names and date text
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-`CTODOW()` und `CTOMONTH()` suchen englische Namen unabhängig von der Groß- und Kleinschreibung. Bei einem mehrdeutigen Präfix liefert die Bibliothek die höchste passende Nummer. So ergibt `CToMonth("J")` Juli und `CToDoW("T")` Donnerstag.
+`CTODOW()` and `CTOMONTH()` look up English names without regard to case. If a prefix is ambiguous, the library returns the highest matching number. For example, `CToMonth("J")` selects July and `CToDoW("T")` selects Thursday.
 
-`DMY()` und `MDY()` formatieren einen explizit übergebenen Datumswert mit ausgeschriebenem Monatsnamen. `SET CENTURY` bestimmt die Jahresbreite. `DMY()` kann einen Punkt nach dem Tag setzen. Ein leerer Datumswert ergibt eine leere Zeichenfolge. Aufrufe ohne gültiges Datumsargument lieferten im Original teils Bytes aus der Laufzeitumgebung. Die Abnahme beschränkt sich bei diesen beiden Funktionen auf Datumsargumente.
+`DMY()` and `MDY()` format an explicitly supplied date with the full month name. `SET CENTURY` determines the year width. `DMY()` can put a period after the day. An empty date yields an empty string. Some original calls without a valid date returned bytes from the runtime environment. Verification of these two functions is limited to date arguments.
 
-Dieser Fall bindet die Real-Mode-Bibliothek für Clipper 5.3 aus CA-Clipper Tools 3.0b. Die ursprüngliche 3.0-Bibliothek lieferte bei diesen Funktionen mit Clipper 5.3 fehlerhafte Ergebnisse. [Installation der 3.0b-Referenzbibliothek](../README.md#tools-30b-für-clipper-53)
+This case links the real-mode library for Clipper 5.3 from CA-Clipper Tools 3.0b. The original 3.0 library returned incorrect results for these functions when used with Clipper 5.3. [Installing the 3.0b reference library](../README.md#tools-30b-for-clipper-53)
 
 ```sh
 python referenz/programm.py fall44

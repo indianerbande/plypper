@@ -1,11 +1,10 @@
-# Fall 72 – Bildschirmbereiche
+# Case 72 — Screen regions
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Löschzeichen und -attribute, Rechtecke, Ersetzen von Zeichen und Markieren mit Trennzeichen. `SCREENMARK()` sucht zeilenweise.
+The case checks clearing characters and attributes, rectangles, replacing characters, and highlighting with delimiters. `SCREENMARK()` searches one row at a time.
 
-Der frische DOS-Lauf verwendet CA-Clipper 5.3 Intl. und die lokal
-gepatchte Bibliothek der CA-Clipper Tools 3.0b.
+A fresh DOS run uses CA-Clipper 5.3 Intl. and the locally patched CA-Clipper Tools 3.0b library.
 
 ```sh
 python3 referenz/programm.py fall72

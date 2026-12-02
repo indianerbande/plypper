@@ -1,32 +1,20 @@
-# Fall 88 – Benutzerfunktion in ACHOICE()
+# Case 88 — ACHOICE() callback
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Das siebte Argument ist der Name einer Benutzerfunktion. Sie erhält den
-Modus, die einsbasierte Listenposition und die nullbasierte Fensterzeile.
-`LASTKEY()` liefert den Tastencode. Die Konstanten stehen in `ACHOICE.CH`.
+The seventh argument names a user callback. It receives the mode, one-based list position, and zero-based window row. `LASTKEY()` reports the key code. The constants are in `ACHOICE.CH`.
 
-| Modus | Im Referenzlauf beobachtet |
+| Mode | Observed in the reference run |
 | --- | --- |
-| `AC_IDLE` (0) | Nach Navigation bei leerem Tastaturpuffer. Vor der ersten Taste erfolgt kein Leerlauf-Rückruf. |
-| `AC_HITTOP` (1) | Auf am ersten auswählbaren Eintrag. |
-| `AC_HITBOTTOM` (2) | Ab am letzten auswählbaren Eintrag. |
-| `AC_EXCEPT` (3) | Unter anderem bei Buchstaben, Enter, Esc, Pos1, Ende und den seitlichen Pfeiltasten. |
-| `AC_NOITEM` (4) | Einmal bei einer vollständig gesperrten Liste oder wenn Neuzeichnen alle Einträge sperrt. Eine leere Liste endet ohne Aufruf. |
+| `AC_IDLE` (0) | After navigation when the key buffer is empty. The first idle callback happens after the first key. |
+| `AC_HITTOP` (1) | Up at the first selectable entry. |
+| `AC_HITBOTTOM` (2) | Down at the last selectable entry. |
+| `AC_EXCEPT` (3) | Includes letters, Enter, Esc, Home, End, Left, and Right. |
+| `AC_NOITEM` (4) | Once for a list with all entries disabled, or when redrawing disables the last selectable entry. An empty list ends without a callback. |
 
-`AC_ABORT` (0) liefert `0`, `AC_SELECT` (1) liefert die aktuelle
-Listenposition, `AC_CONT` (2) wartet auf weitere Tasten und `AC_GOTO` (3)
-sucht den nächsten auswählbaren Eintrag zum Anfangsbuchstaben.
-`AC_REDRAW` (4) liest die Einträge und Freigaben neu und zeichnet die Liste.
-Bei `AC_NOITEM` bleibt die Rückgabe `0`, auch wenn die Benutzerfunktion
-einen Eintrag freigibt und `AC_REDRAW` zurückgibt. Im Versuch mit dem
-unbekannten numerischen Rückgabewert `9` lief das Menü weiter, `NIL`
-beendete es und `1.8` wählte den aktuellen Eintrag.
+`AC_ABORT` (0) returns `0`, `AC_SELECT` (1) returns the current list position, `AC_CONT` (2) waits for more keys, and `AC_GOTO` (3) finds the next selectable entry with the typed initial. `AC_REDRAW` (4) reloads the entries and selection flags and redraws the list. In `AC_NOITEM`, the return value remains `0` even if the callback enables an entry and returns `AC_REDRAW`. In the tested case with an unrecognized return value, `9` let the menu continue, `NIL` ended it, and `1.8` selected the current entry.
 
-Die 23 gepufferten Folgen erfassen 38 Aufrufe. Die drei Einzeltastenfolgen
-erfassen weitere 13 Aufrufe. Das Protokoll erfasst auch Cursorposition,
-sichtbare Farbe beim Aufruf, je 48 VGA-Zellen nach der Rückkehr und den
-Programmstatus. Die Sollwerte stammen aus CA-Clipper 5.3 Intl.
+The 23 buffered sequences record 38 calls. The three sequences sent one key at a time record 13 more. The log also records cursor position, the visible color during the callback, 48 VGA cells after each return, and program exit status. Expected results come from CA-Clipper 5.3 Intl.
 
 ```sh
 python3 referenz/programm.py fall88
@@ -35,17 +23,12 @@ python3 referenz/fall88.py
 python3 referenz/fall88.py --dos
 ```
 
-Für den Test im Clipper-Textpanel `CHECK.PRG` und `plypper.project.json` in
-einen Arbeitsordner kopieren, dort eine leere `LIVE.TXT` anlegen, den
-Ordner in Theia öffnen und `Strg+F9` drücken. Nach dem angezeigten Ergebnis
-führt Enter zur nächsten Folge.
+For the Clipper text panel test, copy `CHECK.PRG` and `plypper.project.json` into a working directory, create an empty `LIVE.TXT`, open the directory in Theia, and press Ctrl+F9. After each result, press Enter to continue.
 
-| Folge | Tasten | Rückgabe |
+| Sequence | Keys | Return value |
 | --- | --- | ---: |
-| Navigation | Auf, Ab, a, a, Enter | 7 |
-| Cancel | Bild ab, Pos1, Esc | 0 |
-| Redraw | r, Ab, Enter | 2 |
+| Navigation | Up, Down, a, a, Enter | 7 |
+| Cancel | Page Down, Home, Esc | 0 |
+| Redraw | r, Down, Enter | 2 |
 
-In der Windows-Theia-IDE stimmten alle drei Folgen bei Callback-Protokoll,
-Rückgabe, Cursor und VGA-Zellen mit CA-Clipper überein. Die IDE meldete den
-für das Prüfprogramm erwarteten Exit-Status 7.
+All three Windows Theia IDE sequences matched CA-Clipper for the callback log, return value, cursor, and VGA cells. The IDE reported exit status 7, as expected by the test.

@@ -1,8 +1,8 @@
-# Fall 95 – Kopieren einer DBF-Struktur
+# Case 95 — Copying a DBF structure
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Die Ausgangstabelle enthält einen Datensatz mit Memo. Der Lauf prüft `DBSTRUCT()`, das Kopieren einer leeren Struktur sowie das Ersetzen einer befüllten Ziel-DBF. `FIELDS` steht vor oder hinter `TO`. Die Reihenfolge der ausgewählten Felder bleibt erhalten und ein unbekannter Name in einer sonst gültigen Auswahl wird übersprungen. Zielnamen werden als Literal und als Ausdruck übergeben. Neben den 23 Ausgabezeilen werden die Felder und Datensätze aller fünf DBF-Dateien verglichen.
+The source table contains a record with a memo. The run checks `DBSTRUCT()`, copying an empty structure, and replacing a populated destination DBF. `FIELDS` can appear before or after `TO`. The selected field order is preserved and an unknown field name in an otherwise valid selection is skipped. Destinations are passed as both literals and expressions. The comparison covers the 23 output lines as well as fields and records in all five DBFs.
 
 ```sh
 python3 referenz/programm.py --dos fall95

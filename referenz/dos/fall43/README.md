@@ -1,10 +1,10 @@
-# Fall 43 – Binäre Konvertierung
+# Case 43 — Binary conversion
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-`FTOC()` schreibt eine Zahl als acht IEEE-754-Bytes in Little-Endian-Reihenfolge. `CTOF()` liest die ersten acht Bytes einer solchen Zeichenfolge als endliche Zahl. Kürzere Zeichenfolgen ergeben null. Der Test prüft beide Richtungen einschließlich vorzeichenbehafteter Null und eines unverändert zurückgewonnenen Bitmusters.
+`FTOC()` writes a number as eight IEEE 754 bytes in little-endian order. `CTOF()` reads the first eight bytes of such a string as a finite number. Shorter strings yield zero. The test checks both directions, including signed zero and a bit pattern that survives the round trip unchanged.
 
-`XTOC()` wurde mit Zahlen, Zeichenfolgen, logischen Werten, Datum, `NIL` und Arrays verglichen. Datumswerte werden im ANSI-Format `YYYYMMDD` ausgegeben. Ein leeres Datum ergibt acht Leerzeichen. Die 31 Ausgabezeilen stammen aus CA-Clipper Tools 3.0 US/Kanada. [Originalhandbuch zu den Konvertierungsfunktionen](https://harbour.github.io/doc/clct3.html)
+The `XTOC()` comparison exercised numbers, strings, logical values, dates, `NIL`, and arrays. Dates are formatted as ANSI `YYYYMMDD`. An empty date yields eight spaces. The 31 output lines come from CA-Clipper Tools 3.0 US/Canada. [Historical conversion functions manual](https://harbour.github.io/doc/clct3.html)
 
 ```sh
 python referenz/programm.py --dos fall43

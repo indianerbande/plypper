@@ -1,16 +1,10 @@
-# Fall 83 – Textmenü und Tastendialog
+# Case 83 — Text menus and key prompts
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-`@ … PROMPT` schreibt Menüeinträge ins Textfenster. `MENU TO` prüft die
-Startauswahl, Navigation per Pfeiltasten, Pos1 und Ende, Auswahl mit Enter,
-Bildtasten und Anfangsbuchstaben sowie den Abbruch mit Esc. Das Protokoll
-erfasst unter anderem `SET WRAP`, den Zielwert, sichtbare VGA-Attribute
-und die Cursorposition nach dem Menü. Zusätzlich werden Cursorpositionierung
-mit `@ Zeile, Spalte` und `WAIT` mit Standardtext und Ausgabevariable geprüft.
+`@ … PROMPT` displays menu items in the text window. The `MENU TO` test checks the initial selection, arrow keys, Home and End, selection with Enter, Page keys and initial letters, and cancellation with Esc. The log records `SET WRAP`, the target value, visible VGA attributes, the cursor position after the menu, and other details. The test also checks cursor positioning with `@ Row, Column` and `WAIT` with its default prompt and an output variable.
 
-21 Ausgabezeilen, die Compilerdiagnosen und der Programmstatus stimmen
-mit CA-Clipper 5.3 Intl. in DOSBox-X überein.
+All 21 output lines, compiler diagnostics, and program exit status match CA-Clipper 5.3 Intl. in DOSBox-X.
 
 ```sh
 python3 referenz/programm.py fall83

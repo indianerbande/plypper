@@ -1,8 +1,8 @@
-# Eine Teileliste mit Clipper Tools aufbereiten
+# Format a parts list with Clipper Tools
 
-[English](tools-text.en.md)
+[Deutsch](tools-text.de.md)
 
-Eine Teileliste enthält pro Zeile eine dezimale Teilenummer, einen Namen und einen Preis. Der senkrechte Strich trennt die Felder. Das Beispiel verarbeitet `02|Joystick|19.90` und formatiert die Nummer als vierstellige Hex-Kennung. [Vollständiger Quelltext](../../beispiele/tools/teile.prg)
+Each line in the parts list contains a decimal part number, a name, and a price. A vertical bar separates the fields. The example parses `02|Joystick|19.90` and formats the part number as a four-digit hexadecimal identifier. [Complete source](../../beispiele/tools/teile.prg)
 
 ```sh
 python -m plypper compile -w -o teile.ply beispiele/tools/teile.prg
@@ -15,9 +15,9 @@ Zweiter Trenner: 12
 Binaerdaten als Hex: 00FF
 ```
 
-1. `Token(cListe, "|", 1)` liest das erste Feld. Verwende für Name und Preis die Positionen 2 und 3. `TOKEN()` zählt ab 1.
-2. `CToN(cCode, 10)` liest die Dezimalnummer. `NToC(nNummer, 16)` liefert ihre Darstellung zur Basis 16.
-3. `PadLeft(cHex, 4, "0")` füllt von links mit Nullen auf. `AtNum("|", cListe, 2)` liefert die Zeichenposition des zweiten Trenners.
-4. `HexToStr(Chr(0) + Chr(255))` stellt zwei CP437-Bytes als Hex-Paare dar. So werden auch Steuerzeichen im Text sichtbar.
+1. `Token(cListe, "|", 1)` reads the first field. Use positions 2 and 3 for the name and price. `TOKEN()` counts from 1.
+2. `CToN(cCode, 10)` parses the decimal number. `NToC(nNummer, 16)` formats it in base 16.
+3. `PadLeft(cHex, 4, "0")` pads the value on the left with zeros. `AtNum("|", cListe, 2)` returns the character position of the second separator.
+4. `HexToStr(Chr(0) + Chr(255))` displays two CP437 bytes as pairs of hex digits. This makes control characters visible too.
 
-Ändere die Teilenummer auf `31`. Nach erneutem Kompilieren beginnt die Ausgabe mit `001F`. Für Dateien mit leeren Feldern, Anführungszeichen oder eingebetteten Trennzeichen prüfe das Format vor der Übernahme. Einzelne `TOKEN()`-Aufrufe zerlegen nach Trennzeichen. Der DBF-Import verarbeitet separat die dokumentierten `DELIMITED`-Varianten. [Tools-Referenz](../referenz/clipper-tools.md) · [Dateiimport](../formate.md#dbf-importieren-und-exportieren)
+Change the part number to `31` and rebuild. The output now starts with `001F`. Before importing files with empty fields, quotes, or embedded separators, check their format. Individual `TOKEN()` calls split on separators. DBF import handles the documented `DELIMITED` variants separately. [Tools reference](../referenz/clipper-tools.md) · [File import](../formate.md#import-and-export-dbf-records)

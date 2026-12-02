@@ -1,33 +1,20 @@
-# Fall 90 – Benutzerfunktion in DBEDIT()
+# Case 90 — DBEDIT() callback
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Das sechste Argument von `DBEDIT()` benennt die Benutzerfunktion. Sie
-erhält den Modus und die einsbasierte Spaltennummer. Für Tastenausnahmen
-liefert `LASTKEY()` den Tastencode. Die Konstanten stehen in `DBEDIT.CH`.
+The sixth argument to `DBEDIT()` names the user callback. It receives the mode and the one-based column number. For unhandled keys, `LASTKEY()` gives the key code. The constants are in `DBEDIT.CH`.
 
-| Modus | Im Referenzlauf beobachtet |
+| Mode | Observed in the reference run |
 | --- | --- |
-| `DE_IDLE` (0) | Beim Einstieg, nach Navigation oder nach Aktualisierung, sobald keine Taste mehr im Puffer liegt. |
-| `DE_HITTOP` (1) | Auf am ersten sichtbaren Datensatz, wenn der Puffer danach leer ist. |
-| `DE_HITBOTTOM` (2) | Ab am letzten sichtbaren Datensatz, wenn der Puffer danach leer ist. |
-| `DE_EMPTY` (3) | Leerlauf bei leerer DBF. Gepufferte Tasten werden zuerst verarbeitet. |
-| `DE_EXCEPT` (4) | Für unbehandelte Tasten einschließlich Enter und Esc. |
+| `DE_IDLE` (0) | On entry, after navigation, or after refreshing when the key buffer is empty. |
+| `DE_HITTOP` (1) | Up at the first visible record when the buffer is then empty. |
+| `DE_HITBOTTOM` (2) | Down at the last visible record when the buffer is then empty. |
+| `DE_EMPTY` (3) | Idle with an empty DBF. Buffered keys are processed first. |
+| `DE_EXCEPT` (4) | Unhandled keys, including Enter and Esc. |
 
-`DE_ABORT` (0) beendet `DBEDIT()` mit `.T.`. `DE_CONT` (1) setzt die
-Navigation fort. `DE_REFRESH` (2) liest die sichtbaren Daten neu und
-meldet bei leerem Puffer wieder den aktuellen Leerlaufmodus. Ein Sprung
-im Rückruf wie `GO 9` setzt bei der Fortsetzung den Ausschnitt am neuen
-Datensatz an. Bei `DE_ABORT` bleibt der bestehende Ausschnitt sichtbar,
-auch wenn der Rückruf den Datensatzzeiger verschoben hat. Im Referenzlauf
-ließen auch `NIL`, `9`, `0.8` und `1.8` das Menü weiterlaufen.
+`DE_ABORT` (0) exits `DBEDIT()` with `.T.`. `DE_CONT` (1) resumes navigation. `DE_REFRESH` (2) reloads the visible data and reports the current idle mode again if the buffer is empty. A jump in the callback such as `GO 9` repositions the displayed region to the new record when navigation resumes. With `DE_ABORT`, the old region stays visible even if the callback moved the record pointer. In the reference run, `NIL`, `9`, `0.8`, and `1.8` also kept the menu running.
 
-Die 26 gepufferten Fälle mit 43 Rückrufen und die drei Einzeltastenfolgen
-mit 15 Rückrufen stammen aus CA-Clipper 5.3 Intl. Das Protokoll erfasst
-Modus, Spalte, Tastencode, Datensatzposition, Cursor, Farbattribut und
-`BOF()`/`EOF()`. Bei der Rückkehr werden jeweils 222 VGA-Zellen verglichen.
-Der gepufferte Vergleich prüft zusätzlich Felddefinitionen und Inhalt
-beider DBF-Dateien, einschließlich geänderter und angehängter Datensätze.
+The 26 buffered cases with 43 callbacks and three individual-key sequences with 15 callbacks come from CA-Clipper 5.3 Intl. The log records mode, column, key code, record position, cursor, color attribute, and `BOF()`/`EOF()`. The test compares 222 VGA cells on each return. The buffered comparison also checks both DBFs' field definitions and contents, including modified and appended records.
 
 ```sh
 python3 referenz/programm.py fall90
@@ -36,17 +23,12 @@ python3 referenz/fall90.py
 python3 referenz/fall90.py --dos
 ```
 
-Für den Textpanel-Test `CHECK.PRG` und `plypper.project.json` in einen
-Arbeitsordner kopieren, eine leere `LIVE.TXT` anlegen, den Ordner in Theia
-öffnen und `Strg+F9` drücken. Nach dem Ergebnis führt Enter zur nächsten
-Folge.
+For the text panel test, copy `CHECK.PRG` and `plypper.project.json` into a working directory, create an empty `LIVE.TXT`, open the directory in Theia, and press Ctrl+F9. After each result, press Enter to continue.
 
-| Folge | Eingaben | Beobachtung |
+| Sequence | Input | Observation |
 | --- | --- | --- |
-| Choose column | Ab, Rechts, Enter | Datensatz 2, Spalte 2 beim Rückruf |
-| Refresh stock | Rechts, Rechts, r, Ab, Esc | Bestand 99,5 nach Aktualisierung sichtbar, Datensatz 4 beim Abbruch |
-| Fill empty | r, Enter | Die leere DBF enthält anschließend den sichtbaren Datensatz `NEW` |
+| Choose column | Down, Right, Enter | Record 2, column 2 in the callback |
+| Refresh stock | Right, Right, r, Down, Esc | Stock of 99.5 is visible after refresh, and cancellation leaves record 4 selected |
+| Fill empty | r, Enter | The empty DBF now contains the visible `NEW` record |
 
-Im Windows-Theia-Textpanel stimmen die drei Folgen bei Rückrufprotokoll,
-Ergebnisdatei und VGA-Zellen mit CA-Clipper überein. Der neue Bestand und
-der angehängte Satz sind auch nach Programmende in den DBF-Dateien vorhanden.
+All three sequences in the Windows Theia text panel match CA-Clipper for the callback log, result file, and VGA cells. The new stock value and the appended record remain in the DBF files after program exit.

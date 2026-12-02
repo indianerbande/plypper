@@ -1,14 +1,10 @@
-# Fall 65 – Eigene Class(y)-Metaklasse
+# Case 65 — A custom Class(y) metaclass
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Ein Klassenobjekt wird mit `METACLASS` einer eigenen Metaklasse
-zugeordnet. Deren Instanzfeld und Methode können am Klassenobjekt
-gelesen und aufgerufen werden. Eine erzeugte Instanz gehört zur
-deklarierten Klasse und führt deren Instanzmethode aus.
+`METACLASS` assigns a custom metaclass to a class object. Its instance field can be read and its method called on the class object. A newly created instance belongs to the declared class and executes that class's instance method.
 
-Acht Ausgabezeilen stimmen mit CA-Clipper 5.3 Intl., Class(y) 2.4b
-und Blinker 6 überein. Die Einrichtung entspricht [Fall 60](../fall60).
+All eight output lines match CA-Clipper 5.3 Intl., Class(y) 2.4b, and Blinker 6. Set up the environment as for [case 60](../fall60/README.md).
 
 ```sh
 python3 referenz/programm.py fall65

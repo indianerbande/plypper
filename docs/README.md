@@ -1,28 +1,28 @@
-# Plypper-Dokumentation
+# Plypper documentation
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Neu bei Plypper? [Kompiliere und starte das Einstiegsprojekt](../README.md#erstes-projekt-ausführen). Die Rezepte unten arbeiten mit den Beispielen aus diesem Repository. Die Referenzen beschreiben das Verhalten der aktuellen Plypper-Toolchain.
+New to Plypper? Start by compiling and running the [first project](../README.md#run-your-first-project). The how-tos use the example programs from this repository and show their actual output, including German labels where the source uses them. The references describe the behavior of the current Plypper toolchain.
 
-| Bereich | Referenz | How-to |
+| Area | Reference | How-to |
 | --- | --- | --- |
-| CA-Clipper 5.3 | [Befehle](referenz/clipper-befehle.md) · [Funktionen](referenz/clipper-funktionen.md) | [Eine DBF anlegen, indizieren und exportieren](howtos/clipper-dbf.md) |
-| Clipper Tools 3 | [Tools-Funktionen und Headerbefehle](referenz/clipper-tools.md) | [Teilenummern und Textfelder aufbereiten](howtos/tools-text.md) |
-| Flipper 5.0 | [VGA-Grafik, Palette und Eingabe](referenz/flipper.md) | [Ein VGA-Muster zeichnen und mit Esc beenden](howtos/flipper-vga.md) |
-| Class(y) 2.4b | [Klassen, Mitglieder und Nachrichten](referenz/classy.md) | [Einen Zähler mit Unterklasse schreiben](howtos/classy-zaehler.md) |
-| SuperClass | [Headerbefehle und Laufzeitfunktionen](referenz/superclass.md) | [Ein Konto mit schreibgeschütztem Stand und Bonusklasse bauen](howtos/superclass-konto.md) |
+| CA-Clipper 5.3 | [Commands](referenz/clipper-befehle.md) · [Functions](referenz/clipper-funktionen.md) | [Create, index, and export a DBF table](howtos/clipper-dbf.md) |
+| Clipper Tools 3 | [Tools functions and header commands](referenz/clipper-tools.md) | [Format part numbers and text fields](howtos/tools-text.md) |
+| Flipper 5.0 | [VGA graphics, palette, and input](referenz/flipper.md) | [Draw a VGA pattern and exit with Esc](howtos/flipper-vga.md) |
+| Class(y) 2.4b | [Classes, members, and messages](referenz/classy.md) | [Build a counter and a subclass](howtos/classy-zaehler.md) |
+| SuperClass | [Header commands and runtime functions](referenz/superclass.md) | [Build an account with a read-only balance and a bonus subclass](howtos/superclass-konto.md) |
 
-## Bestehende Projekte
+## Existing projects
 
-- [Kompatibilitätsprofile und bekannte Unterschiede](clipper-syntax.md)
-- [PRG, CLP und Projektdateien, DBF-Dateiaustausch und Compilerdiagnosen](formate.md)
-- [Textbildschirm, IDE und Grafikprotokoll](textbildschirm.md)
-- [Zurück zu den Beispielen und Referenztests](../CONTRIBUTING.md)
+- [Compatibility profiles and known differences](clipper-syntax.md)
+- [PRG, CLP, and project files, DBF interchange, and compiler diagnostics](formate.md)
+- [Text display, IDE, and graphics protocol](textbildschirm.md)
+- [Contributing examples and reference cases](../CONTRIBUTING.md)
 
-Eckige Klammern in einer Syntaxangabe kennzeichnen optionale Teile. Das Zeichen `|` trennt Alternativen. Namen wie `cText`, `nZeile`, `lAktiv`, `dDatum`, `aWerte`, `bBlock`, `oObjekt` und `xWert` stehen für Argumente. `@Variable` übergibt eine Variable per Referenz. Die Befehls- und Funktionsnamen lassen sich in PRG-Quellen unabhängig von der Groß- und Kleinschreibung verwenden.
+Square brackets in syntax descriptions mark optional parts. The vertical bar `|` separates alternatives. Names such as `cText`, `nRow`, `lEnabled`, `dDate`, `aValues`, `bBlock`, `oObject`, and `xValue` stand for arguments. `@Variable` passes a variable by reference. Command and function names in PRG files are case-insensitive.
 
-Ein verlinkter DOS-Fall belegt die dort gezeigte Variante. Die deutschen Beschreibungen und Beispiele hier sind für Plypper geschrieben. Die [DOS-Referenzumgebung](../referenz/dos/README.md) beschreibt, wie die Vergleiche entstehen.
+A linked DOS case covers the specific variant shown there. The explanations and examples are written for Plypper. The [DOS reference environment](../referenz/dos/README.md) explains how the comparisons are produced.
 
-## Projektlogo
+## Project logo
 
-Das offizielle Plypper-Logo besteht aus dem gestuften blauen P mit mintgrünem Block und dem Schriftzug Plypper. Die Originaldatei liegt hier im Repository. [Plypper-Logo als PNG](assets/plypper-logo.png)
+The official Plypper logo consists of a stepped blue P with a mint-green block and the Plypper wordmark. The original artwork is in this repository. [Plypper logo (PNG)](assets/plypper-logo.png)

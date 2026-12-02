@@ -1,16 +1,10 @@
-# Fall 62 – Class(y)-Mehrfachvererbung
+# Case 62 — Class(y) multiple inheritance
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Eine Klasse erbt von zwei Oberklassen, die ihrerseits dieselbe
-Oberklasse haben. Der Ablauf prüft die Suchreihenfolge für
-gleichnamige Methoden, `Super`, die explizite Namenswahl der
-Oberklasse und ein Instanzfeld, das beide Vererbungszweige
-gemeinsam bearbeiten.
+A class inherits from two base classes that share a common ancestor. The program checks the lookup order for methods of the same name, `Super`, explicitly naming a base class, and an instance field updated by both inheritance branches.
 
-15 Ausgabezeilen stimmen mit CA-Clipper 5.3 Intl., Class(y) 2.4b
-und Blinker 6 im Real Mode überein. Die Einrichtung entspricht
-[Fall 60](../fall60).
+All 15 output lines match CA-Clipper 5.3 Intl., Class(y) 2.4b, and Blinker 6 in real mode. Set up the environment as for [case 60](../fall60/README.md).
 
 ```sh
 python3 referenz/programm.py fall62

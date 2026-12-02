@@ -1,8 +1,8 @@
-# Fall 94 – Suchen, Ersetzen, Timer und Class(y)-Sichtbarkeit
+# Case 94 — Search, replacement, timers, and Class(y) visibility
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Das Programm schreibt 52 Prüfzeilen. Die Stringfälle erfassen unter anderem eingebettete Nullbytes und CP437-Zeichen sowie die Argumentfehler von `AT()` und `STRTRAN()`. Der Timer wird vor der Initialisierung, beim Start, nach Ablauf und bei einem Neustart geprüft. `VISIBLE:` macht ein Instanzfeld, eine Instanzmethode und eine Klassenmethode von außen erreichbar.
+The program writes 52 test lines. The string cases include embedded null bytes and CP437 characters, and argument errors from `AT()` and `STRTRAN()`. The timer is checked before initialization, at startup, after expiration, and on restart. `VISIBLE:` makes an instance field, an instance method, and a class method accessible from outside.
 
 ```sh
 python3 referenz/programm.py --dos fall94

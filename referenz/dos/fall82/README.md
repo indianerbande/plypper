@@ -1,28 +1,14 @@
-# Fall 82 – Unverändertes Class(y)-Beispiel HERITEST
+# Case 82 — Unmodified Class(y) HERITEST example
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Der Referenzlauf liest `HERITEST.PRG` und `HTBOX.PRG` aus dem lokalen
-Class(y)-2.4b-Archiv `class24b.zip`. Die SHA-256-Prüfung sichert die
-unveränderten Originalbytes für beide Compiler. Die Einrichtung von
-CA-Clipper 5.3 Intl., Class(y) 2.4b und Blinker 6 entspricht [Fall 60](../fall60).
+The runner reads `HERITEST.PRG` and `HTBOX.PRG` from the local Class(y) 2.4b archive `class24b.zip`. A SHA-256 check ensures both compilers receive the unchanged original bytes. Set up CA-Clipper 5.3 Intl., Class(y) 2.4b, and Blinker 6 as in [case 60](../fall60/README.md).
 
 ```sh
 python3 referenz/classy_beispiel.py --dos-only
 python3 referenz/classy_beispiel.py
 ```
 
-DOSBox-X kompiliert und linkt beide Module. Zwei Tastensequenzen prüfen
-den direkten Ausstieg mit `Esc` sowie den Menüpunkt **Self in block**.
-Im zweiten Lauf wählt `Enter` den Menüpunkt aus, eine Pfeiltaste beendet
-`WAIT`, und `Esc` verlässt das erneut angezeigte Menü. Die Hervorhebung
-von **Self in block** bestätigt, dass die Pfeiltaste in `WAIT` ankam.
-Plypper prüft zusätzlich vor der Tasteneingabe für `WAIT` die Ausgabe
-`self:top = 2`.
+DOSBox-X builds both modules. Two key sequences check exiting directly with `Esc` and choosing **Self in block**. In the second run, `Enter` selects the menu item, an arrow key ends `WAIT`, and `Esc` exits the menu when it reappears. The highlight on **Self in block** confirms that the arrow key reached `WAIT`. Plypper also checks the output `self:top = 2` before sending the key to `WAIT`.
 
-In beiden Abläufen stimmen alle 2.000 VGA-Textzellen mit Zeichen und
-Farbattributen beim Programmende sowie Compilerdiagnosen und Status 0
-überein. Diagnose, Status und Bildschirmaufzeichnungen liegen im
-angezeigten Laufordner. `--archive` akzeptiert einen anderen Pfad zum
-Originalarchiv. Die Rahmen- und Löschbefehle sind zusätzlich in
-[Fall 86](../fall86) geprüft.
+In both sequences, all 2,000 VGA text cells match at program exit, including characters and color attributes. Compiler diagnostics and exit code 0 also match. Diagnostics, status, and screen recordings are written to the displayed run directory. Supply `--archive` to use a different path to the original archive. Frame and clear commands are also covered in [case 86](../fall86/README.md).

@@ -1,10 +1,10 @@
-# Fall 41 – Tabulatoren
+# Case 41 — Tabs
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-`TABEXPAND()` füllt bis zum nächsten Tabstopp auf. `TABPACK()` fasst zwei oder mehr Füllbytes zu einem Tabulator zusammen, wenn die Folge genau an einem Tabstopp endet. Vorhandene Tabulatoren und die von Clipper Tools erkannten harten und weichen Zeilenumbrüche setzen die Spaltenzählung zurück. Innerhalb eines mit einfachen oder doppelten Anführungszeichen begonnenen Abschnitts bleiben die Füllbytes erhalten. Ein Zeilenumbruch beendet diesen Abschnitt.
+`TABEXPAND()` pads up to the next tab stop. `TABPACK()` combines two or more padding bytes into a tab when the sequence ends exactly at a tab stop. Existing tabs and hard and soft line breaks recognized by Clipper Tools reset the column count. Padding bytes are preserved inside a section opened with a single or double quote. A line break ends the section.
 
-Die 58 Ausgabezeilen werden als Hexadezimalwerte verglichen. So bleiben Nullbytes, erweiterte DOS-Steuerzeichen und Leerzeichen sichtbar. Die Aufzeichnung stammt aus CA-Clipper Tools 3.0 US/Kanada. [Originalhandbuch zu TABEXPAND](https://harbour.github.io/ng/tools1-3/ng5c415.html) · [Originalhandbuch zu TABPACK](https://harbour.github.io/ng/tools1-3/ng5ca4e.html)
+The 58 output lines are compared as hexadecimal values so null bytes, extended DOS control characters, and spaces remain visible. The recording uses CA-Clipper Tools 3.0 US/Canada. [Historical TABEXPAND manual](https://harbour.github.io/ng/tools1-3/ng5c415.html) · [Historical TABPACK manual](https://harbour.github.io/ng/tools1-3/ng5ca4e.html)
 
 ```sh
 python referenz/programm.py --dos fall41

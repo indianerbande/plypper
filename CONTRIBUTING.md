@@ -1,35 +1,37 @@
-# Zu Plypper beitragen
+# Contributing to Plypper
 
-[English](CONTRIBUTING.en.md)
+[Deutsch](CONTRIBUTING.de.md)
 
-Ein kleines PRG, das sich in Plypper anders verhält als im Original, ist bereits ein guter Beitrag. Du kannst auch ein How-to ergänzen, eine Referenz präzisieren oder eine weitere Variante eines Befehls umsetzen. [Issue melden](https://github.com/indianerbande/plypper/issues/new/choose) · [Dokumentation](docs/README.md)
+A small PRG that behaves differently in Plypper and the original is already a useful contribution. You can also add a how-to, clarify a reference entry, or implement another form of a command. [Open an issue](https://github.com/indianerbande/plypper/issues/new/choose) · [Documentation](docs/README.md)
 
-## Eine Kompatibilitätslücke beschreiben
+## Report a compatibility gap
 
-- Nenne die Plypper-Version oder den Commit, das Betriebssystem, die Python-Version und gegebenenfalls die Clipper- oder Bibliotheksversion.
-- Gib das kleinste selbst geschriebene PRG an, das den Unterschied zeigt. Bei Datenbankproblemen helfen eine kleine künstliche DBF und die Schritte zu ihrer Erzeugung.
-- Zeige den erwarteten und den beobachteten Ablauf. Wenn ein DOS-Vergleich vorliegt, nenne die verwendete Variante und die Ausgabe.
-- Für Originalprogramme, Handbücher und Installationsmedien genügt eine Quellenangabe. Veröffentliche nur Dateien, die du weitergeben darfst.
+- Include the Plypper version or commit, operating system, Python version, and Clipper or library version where relevant.
+- Share the smallest PRG you wrote that reproduces the difference. For database issues, include a small synthetic DBF and the steps to create it.
+- Show the expected and observed behavior. If you compared it with DOS, include the version you used and its output.
+- A source citation is enough for original programs, manuals, and installation media. Publish files you have permission to share.
 
-## Code und Doku gemeinsam ändern
+## Update code and documentation together
 
-Wenn du einen Befehl, eine Funktion oder eine Syntaxvariante implementierst oder ihr Verhalten änderst, aktualisiere die zugehörige [Referenz](docs/README.md) auf Deutsch und Englisch im selben Pull Request. Beschreibe die tatsächlich unterstützte Syntax, Parameter, Rückgabewerte und sichtbare Grenzen. Verlinke einen Referenzfall oder ein lauffähiges Beispiel für das neue Verhalten. Ergänze in beiden Sprachen ein passendes [How-to](README.md#referenz-und-how-tos), wenn sich der darin gezeigte Ablauf ändert oder ein neues Rezept sinnvoll ist.
+When you implement or change a command, function, or syntax variant, update the corresponding [reference](docs/README.md) in both English and German in the same pull request. Describe the supported syntax, parameters, return values, and visible limitations. Link a reference case or runnable example that exercises the new behavior. Update both versions of the relevant [how-to](README.md#reference-and-how-tos) if its procedure changes, or add a new how-to if it would help.
 
-Schreibe die Erläuterungen und Beispiele für Plypper selbst. Halte PRG-Dateien in CP437 und Markdown in UTF-8. Wenn bisher nur der Compilerlauf geprüft ist, beschreibe den Nachweis entsprechend. Für eine Aussage über DOS-Kompatibilität gib an, was mit welcher Originalversion verglichen wurde.
+Use the unsuffixed Markdown file name for English, put the German version alongside it as `.de.md`, and link the two pages.
 
-## Änderungen lokal prüfen
+Write explanations and examples specifically for Plypper. Save PRG files in CP437 and Markdown in UTF-8. If you have only verified that an example compiles, say so. For claims about DOS compatibility, state what you compared and which version of the original you used.
 
-Führe die Prüfungen im Projektstamm mit Python 3.10 oder neuer aus.
+## Verify changes locally
+
+Run the checks from the repository root with Python 3.10 or later.
 
 ```sh
 python -m unittest discover -s tests -v
 python referenz/plattform.py
 ```
 
-Der Paketierungstest verwendet optional PyInstaller. Die portablen Referenztests verwenden gespeicherte DOS-Sollwerte. Ein einzelner Fall lässt sich etwa mit `python referenz/programm.py fall99` prüfen. Bei Fall 56 kann das Host-Dateisystem eine andere Reihenfolge als DOS liefern. Für frische Vergleiche bleiben die Originalwerkzeuge in deiner lokalen Installation. [DOS-Tests und Einrichtung](referenz/dos/README.md) · [Tools-Dateisuche](docs/referenz/clipper-tools.md#dateien-und-verzeichnisse)
+The optional packaging test uses PyInstaller. The portable reference tests use recorded DOS results. To run a single case, use a command such as `python referenz/programm.py fall99`. In case 56, the host file system may return a different order from DOS. Fresh comparisons use the original tools in your local installation. [DOS tests and setup](referenz/dos/README.md) · [Tools file search](docs/referenz/clipper-tools.md#files-and-directories)
 
-Baue und starte geänderte Beispielprogramme zusätzlich über den im How-to dokumentierten Einstieg. Für Änderungen an der IDE stehen die Build-Schritte im [README](README.md#desktop-ide).
+Build and run modified examples through the entry point described in the how-to. For IDE changes, see the build steps in the [README](README.md#desktop-ide).
 
-## Einen Pull Request eröffnen
+## Open a pull request
 
-Beschreibe kurz das neue Verhalten und die geprüften Varianten. Gib auch bekannte Abweichungen und die verwendeten Testbefehle an. Ein Wheel und ein Windows-Setup können aus dem geprüften Stand gebaut werden. [Installation und Paketierung](README.md#toolchain-installieren-und-verwenden)
+Describe the change and the variants you tested. Include known differences and the test commands you ran. A wheel and a Windows installer can be built from the verified checkout. [Installation and packaging](README.md#install-and-use-the-toolchain)

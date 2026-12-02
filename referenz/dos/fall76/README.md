@@ -1,11 +1,10 @@
-# Fall 76 – GET-Feldinformationen
+# Case 76 — GET field information
 
-[English](README.en.md)
+[Deutsch](README.de.md)
 
-Der GET-Ablauf prüft Name und Position der Eingabefelder, die Anzahl der Felder und das aktive Feld vor, in und nach READ.
+The program checks input field names and positions, the number of fields, and the active field before, during, and after `READ).
 
-Der frische DOS-Lauf verwendet CA-Clipper 5.3 Intl. und die lokal
-gepatchte Bibliothek der CA-Clipper Tools 3.0b.
+A fresh DOS run uses CA-Clipper 5.3 Intl. and the locally patched CA-Clipper Tools 3.0b library.
 
 ```sh
 python3 referenz/programm.py fall76
