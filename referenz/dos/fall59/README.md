@@ -1,5 +1,7 @@
 # Fall 59 – Textausgabeeffekte und Farbumkehr
 
+[English](README.en.md)
+
 SAYDOWN(), SAYSPREAD() und SAYMOVEIN() schreiben in aktuellem
 Standardfarbattribut. Der Ablauf prüft Richtung, Standardpositionen,
 unterschiedliche Textlängen und den Cursor an den Bildschirmrändern.

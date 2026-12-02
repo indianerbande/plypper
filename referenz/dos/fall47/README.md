@@ -1,5 +1,7 @@
 # Fall 47 – Dateiwerkzeuge
 
+[English](README.en.md)
+
 Ein Programm legt Testdateien an, sucht sie per Platzhalter, liest ihre
 Metadaten und kopiert, erweitert und verschiebt ihre Inhalte. Die Abnahme
 vergleicht 54 Ausgabezeilen mit CA-Clipper 5.3 Intl. und CA-Clipper Tools

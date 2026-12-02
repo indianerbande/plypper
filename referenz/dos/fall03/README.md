@@ -1,5 +1,7 @@
 # Fall 03 – GET und READ
 
+[English](README.en.md)
+
 Am 21. November 2026 mit CA-Clipper 5.3 Intl. und dem mitgelieferten Blinker unter DOSBox-X gemessen. [MASK.PRG](MASK.PRG) zeigt eine Artikelmaske mit einem sechsstelligen Namensfeld (`PICTURE "@!"`) und einem zweistelligen Code (`PICTURE "99"`, Vorgabe `12`). `VALID` verlangt einen Namen und einen Code größer als zehn. `SET CONFIRM ON` lässt ein volles Feld auf die Bestätigung warten.
 
 | Tastenfolge | Beobachtung in Clipper und plypper |

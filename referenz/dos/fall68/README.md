@@ -1,5 +1,7 @@
 # Fall 68 – Separate CDX-Dateien
 
+[English](README.en.md)
+
 Clipper und plypper legen neben dem strukturellen CDX ein zweites
 CDX an. Der Ablauf vergleicht die Tags beim Öffnen, die aktive
 Reihenfolge nach `SET INDEX TO` und `USE … INDEX` und prüft

@@ -1,5 +1,7 @@
 # Fall 48 – Verzeichnisse und Dateimetadaten
 
+[English](README.en.md)
+
 Das Programm legt ein Verzeichnis an, wechselt hinein und zurück und löscht
 es anschließend. Es prüft DOS-Dateinamen und Fehlercodes bei fehlenden
 Pfaden sowie beim Entfernen des aktuellen oder eines nicht leeren

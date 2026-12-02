@@ -1,5 +1,7 @@
 # Fall 91 – Spaltenformate in DBEDIT()
 
+[English](README.en.md)
+
 Die Artikeltabelle enthält Zeichenfelder, Preise und logische Werte.
 Der Referenzlauf prüft Picture-Masken einschließlich Vorzeichen,
 Dezimaltrennzeichen und Nullwerten, Datumsformate, mehrzeilige Kopf-

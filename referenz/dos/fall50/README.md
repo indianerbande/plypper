@@ -1,5 +1,7 @@
 # Fall 50 – Vorgabeverzeichnis und Suchpfade
 
+[English](README.en.md)
+
 Der Ablauf legt Tabellen in mehreren Verzeichnissen an und prüft die
 Suchreihenfolge von `SET DEFAULT` und `SET PATH`. Das
 Vorgabeverzeichnis bestimmt auch, wo neue DBF- und NTX-Dateien entstehen.

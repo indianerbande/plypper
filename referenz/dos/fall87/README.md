@@ -1,5 +1,7 @@
 # Fall 87 – Auswahllisten mit ACHOICE()
 
+[English](README.en.md)
+
 `ACHOICE()` zeigt eine Liste im Textfenster an und gibt die ursprüngliche,
 einsbasierte Position der Auswahl zurück. Esc und die seitlichen Pfeiltasten
 brechen mit `0` ab. Der Fall prüft Listen bis 120 Einträge, gesperrte Zeilen,

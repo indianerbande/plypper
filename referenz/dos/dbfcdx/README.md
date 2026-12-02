@@ -1,5 +1,7 @@
 # DBFCDX-Originalreferenz
 
+[English](README.en.md)
+
 CA-Clipper 5.3 Intl. erzeugt eine Tabelle mit Zeichen-, Zahlen- und
 Memofeldern und bindet `DBFCDX.LIB` und `_DBFCDX.LIB`. Der aktive
 Treiber meldet sich als `_DBFCDX`. Eine strukturelle CDX-Datei hält

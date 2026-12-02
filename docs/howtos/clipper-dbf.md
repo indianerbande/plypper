@@ -1,5 +1,7 @@
 # Eine Artikeltabelle anlegen und exportieren
 
+[English](clipper-dbf.en.md)
+
 Das Beispiel legt zwei Artikel in einer DBF an, sucht einen Artikel über einen NTX-Index und exportiert Angebote in eine zweite DBF. Es verwendet den Standardtreiber DBFNTX. [Vollständiger Quelltext](../../beispiele/clipper/artikel.prg)
 
 ## Bauen und starten

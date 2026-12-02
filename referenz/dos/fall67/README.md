@@ -1,5 +1,7 @@
 # Fall 67 – CDX-Schlüsseltypen und Eindeutigkeit
 
+[English](README.en.md)
+
 Der Ablauf prüft einen zusammengesetzten Ausdruck mit `UPPER()`,
 Datums- und logische Felder, negative Dezimalwerte, Eindeutigkeit
 und die Reihenfolge gleicher Schlüssel in einem absteigenden Tag.

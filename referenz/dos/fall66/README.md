@@ -1,5 +1,7 @@
 # Fall 66 – DBFCDX mit FPT und mehrseitigen Tags
 
+[English](README.en.md)
+
 243 Datensätze belegen mehrere CDX-Blätter. Drei Tags prüfen
 Zeichenschlüssel und auf- und absteigende Zahlenschlüssel.
 Nach einem Wechsel zwischen den Laufzeiten wird ein Memo auf

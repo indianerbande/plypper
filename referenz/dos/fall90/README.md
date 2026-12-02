@@ -1,5 +1,7 @@
 # Fall 90 – Benutzerfunktion in DBEDIT()
 
+[English](README.en.md)
+
 Das sechste Argument von `DBEDIT()` benennt die Benutzerfunktion. Sie
 erhält den Modus und die einsbasierte Spaltennummer. Für Tastenausnahmen
 liefert `LASTKEY()` den Tastencode. Die Konstanten stehen in `DBEDIT.CH`.

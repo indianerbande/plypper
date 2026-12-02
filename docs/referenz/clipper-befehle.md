@@ -1,5 +1,7 @@
 # CA-Clipper 5.3 – Befehlsreferenz
 
+[English](clipper-befehle.en.md)
+
 Die Tabellen zeigen gebräuchliche Formen, die Plypper verarbeitet. Zusätzliche Klauseln und treiberspezifische Grenzen stehen bei den jeweiligen Profilen oder in den verlinkten Referenzfällen. Die [Standardregeln](../../plypper/include/STD.CH) zeigen auch Schreibweisen, die der Präprozessor umformt. [Funktionsreferenz](clipper-funktionen.md) · [Kompatibilitätsprofile](../clipper-syntax.md)
 
 ## Programmstruktur, Ablauf und Variablen

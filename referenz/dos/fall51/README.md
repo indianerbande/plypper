@@ -1,5 +1,7 @@
 # Fall 51 – Laufzeitoptionen
 
+[English](README.en.md)
+
 Das Programm verbindet Abfragen und Änderungen mit `SET()` mit den
 entsprechenden Clipper-Befehlen. Es prüft Rückgabewerte, Datumsformat und
 Epochengrenze, Dezimalstellen, Eingabeoptionen und Datenbankoptionen.

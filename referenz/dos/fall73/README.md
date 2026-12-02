@@ -1,5 +1,7 @@
 # Fall 73 – Werte, Zufall und Zeit
 
+[English](README.en.md)
+
 Leere Werte, Komplement, Tools-Version, `LASTKEY()` und die gemessene Folge von `RAND()`. Für `RANDOM()` prüft der Ablauf die Wertebereiche.
 
 Der frische DOS-Lauf verwendet CA-Clipper 5.3 Intl. und die lokal

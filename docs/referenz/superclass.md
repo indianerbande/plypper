@@ -1,5 +1,7 @@
 # SuperClass
 
+[English](superclass.en.md)
+
 Plypper implementiert die Laufzeitfunktionen, in die ein SuperClass-Header die Klassendeklaration übersetzt. Ein bestehendes Projekt lädt sein lokal vorhandenes `SUPERCLS.CH` über `-I <Verzeichnis>` oder über `build.includeDirectories` in der Projektdatei. Neue Beispiele können die Laufzeitfunktionen direkt verwenden. [Konto-Beispiel](../howtos/superclass-konto.md) · [Projektdatei](../formate.md#projektdatei)
 
 ## Befehle mit SUPERCLS.CH

@@ -1,5 +1,7 @@
 # Fall 45: Packformate der Clipper Tools
 
+[English](README.en.md)
+
 `CHARPACK()` schreibt Lauflängenkodierung mit der Kennung `9E9E` und
 Wörterbuchkodierung mit der Kennung `EEEE`. Der Referenzfall prüft Blockgrenzen
 bei 255 und 256 Bytes, NUL und FF, Frequenzüberläufe sowie Wörterbücher mit bis

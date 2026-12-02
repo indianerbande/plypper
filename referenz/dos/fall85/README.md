@@ -1,5 +1,7 @@
 # Fall 85 – Automatischer Aufruf einer Oberklassenmethode
 
+[English](README.en.md)
+
 Der Zusatz `, ()` oder `, (Argumente)` an einer `METHOD`-Definition ruft
 die gleichnamige Oberklassenmethode vor dem Methodenrumpf auf. Mit
 `, Methodenname(Argumente)` lässt sich eine andere Methode der Oberklasse

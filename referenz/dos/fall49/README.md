@@ -1,5 +1,7 @@
 # Fall 49 – Fehlerobjekte und Ersatzwerte
 
+[English](README.en.md)
+
 Das Originalprogramm sammelt 37 Ergebnisse aus einem Fehlerblock und
 `RECOVER`. Die Prüffälle decken Argumentfehler bei Rechen-, Vergleichs-
 und logischen Operatoren, Division und Restbildung durch null, Lese- und

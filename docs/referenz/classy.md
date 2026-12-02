@@ -1,5 +1,7 @@
 # Class(y) 2.4b
 
+[English](classy.en.md)
+
 `#include "CLASS(Y).CH"` aktiviert die Klassensyntax für das aktuelle PRG-Modul. Der Header gehört zur Toolchain. Beim direkten Build steht das Modul mit dem Programmeinstieg zuerst. [Zählerbeispiel](../howtos/classy-zaehler.md)
 
 ## Klassen und Mitglieder deklarieren

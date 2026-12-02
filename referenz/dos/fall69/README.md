@@ -1,5 +1,7 @@
 # Fall 69 – Bedingte CDX-Tags
 
+[English](README.en.md)
+
 Die `FOR`-Klausel verwendet ein logisches Feld und die
 Löschmarkierung. Änderungen am Feld, `DELETE` und `RECALL`
 aktualisieren die Tag-Mitgliedschaft. Die gespeicherte Bedingung

@@ -1,5 +1,7 @@
 # Fall 64 – Cursor, Tastenzuordnung und GET-Liste
 
+[English](README.en.md)
+
 Der Ablauf sichert Position und Form des Cursors, zwei Tastenzuordnungen
 und eine dynamische GET-Liste. Nach dem Wiederherstellen tastet
 `KEYBOARD` eine Zeichenkette und eine Zahl ein. Zwei gebundene Tasten

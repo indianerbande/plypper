@@ -1,5 +1,7 @@
 # Fall 84 – Class(y)-Felder mit READONLY
 
+[English](README.en.md)
+
 `VAR … READONLY`, `VAR … RO` und `CLASS VAR … READONLY` begrenzen den
 Schreibzugriff. Der Referenzlauf prüft mehrere Namen in einer Deklaration,
 einfache und zusammengesetzte Zuweisungen sowie Lesen und Schreiben aus

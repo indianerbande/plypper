@@ -1,5 +1,7 @@
 # Fall 88 – Benutzerfunktion in ACHOICE()
 
+[English](README.en.md)
+
 Das siebte Argument ist der Name einer Benutzerfunktion. Sie erhält den
 Modus, die einsbasierte Listenposition und die nullbasierte Fensterzeile.
 `LASTKEY()` liefert den Tastencode. Die Konstanten stehen in `ACHOICE.CH`.

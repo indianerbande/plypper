@@ -1,5 +1,7 @@
 # CA-Clipper 5.3 – Funktionsreferenz
 
+[English](clipper-funktionen.en.md)
+
 Die Signaturen zeigen die in Plypper verfügbaren Aufrufe im dokumentierten Profil. Funktionen für Datenbanken beziehen sich ohne Alias auf den aktuellen Arbeitsbereich. Zahlen für Datensätze, Arrayelemente und Zeichenpositionen beginnen in der Regel bei 1. Textkoordinaten beginnen bei 0. [Befehle](clipper-befehle.md) · [Clipper Tools](clipper-tools.md)
 
 ## Arrays und Codeblöcke

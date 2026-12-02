@@ -1,5 +1,7 @@
 # Fall 92 – Text und Memofelder mit MEMOEDIT()
 
+[English](README.en.md)
+
 Das Prüfprogramm öffnet einen Text aus einem DBF-Memofeld,
 speichert eine Änderung und verwirft eine zweite. Es öffnet die
 DBF erneut und prüft den gespeicherten Wert.

@@ -1,5 +1,7 @@
 # Fall 65 – Eigene Class(y)-Metaklasse
 
+[English](README.en.md)
+
 Ein Klassenobjekt wird mit `METACLASS` einer eigenen Metaklasse
 zugeordnet. Deren Instanzfeld und Methode können am Klassenobjekt
 gelesen und aufgerufen werden. Eine erzeugte Instanz gehört zur

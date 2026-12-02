@@ -1,5 +1,7 @@
 # Fall 83 – Textmenü und Tastendialog
 
+[English](README.en.md)
+
 `@ … PROMPT` schreibt Menüeinträge ins Textfenster. `MENU TO` prüft die
 Startauswahl, Navigation per Pfeiltasten, Pos1 und Ende, Auswahl mit Enter,
 Bildtasten und Anfangsbuchstaben sowie den Abbruch mit Esc. Das Protokoll

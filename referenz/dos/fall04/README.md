@@ -1,5 +1,7 @@
 # Fall 04 – TBrowse
 
+[English](README.en.md)
+
 [BROWSE.PRG](BROWSE.PRG) verwendet `TBrowseDB()` und zwei `TBColumnNew()`-Spalten für `CODE` und `PAYLOAD`. Die Tabelle wird aus dem [DOS-Dateipaar von Fall 02](../fall02/erwartet) im Lesemodus mit aktivem NTX-Index geöffnet. Der Browse zeigt fünf Datenzeilen. Pfeiltasten bewegen die Auswahl, Bild auf und Bild ab blättern. Pos1 springt zum Tabellenanfang, Ende zum Tabellenende. Enter wählt den aktuellen physischen Datensatz, Escape beendet den Browse ohne Auswahl. [CA-Clipper-5.3-Referenz für TBrowse](https://harbour.github.io/ng/c53g01c/ng15a315.html)
 
 | Folge | Beobachtung in Clipper und plypper |

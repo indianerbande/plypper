@@ -1,5 +1,7 @@
 # Fall 57 – Bildschirmfarben und Textdateien
 
+[English](README.en.md)
+
 Der Ablauf prüft `COLORWIN()` und `COLORREPL()` an Ausschnitten
 mit mehreren Farbattributen. `SCREENFILE()` speichert Zeichen und
 Attribute. Der Test prüft Anhängen, Schreiben ab Dateioffset und

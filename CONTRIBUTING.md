@@ -1,5 +1,7 @@
 # Zu Plypper beitragen
 
+[English](CONTRIBUTING.en.md)
+
 Ein kleines PRG, das sich in Plypper anders verhält als im Original, ist bereits ein guter Beitrag. Du kannst auch ein How-to ergänzen, eine Referenz präzisieren oder eine weitere Variante eines Befehls umsetzen. [Issue melden](https://github.com/indianerbande/plypper/issues/new/choose) · [Dokumentation](docs/README.md)
 
 ## Eine Kompatibilitätslücke beschreiben
@@ -11,7 +13,7 @@ Ein kleines PRG, das sich in Plypper anders verhält als im Original, ist bereit
 
 ## Code und Doku gemeinsam ändern
 
-Wenn du einen Befehl, eine Funktion oder eine Syntaxvariante implementierst oder ihr Verhalten änderst, aktualisiere die zugehörige [Referenz](docs/README.md) im selben Pull Request. Beschreibe die tatsächlich unterstützte Syntax, Parameter, Rückgabewerte und sichtbare Grenzen. Verlinke einen Referenzfall oder ein lauffähiges Beispiel für das neue Verhalten. Ergänze ein passendes [How-to](README.md#referenz-und-how-tos), wenn sich der darin gezeigte Ablauf ändert oder ein neues Rezept sinnvoll ist.
+Wenn du einen Befehl, eine Funktion oder eine Syntaxvariante implementierst oder ihr Verhalten änderst, aktualisiere die zugehörige [Referenz](docs/README.md) auf Deutsch und Englisch im selben Pull Request. Beschreibe die tatsächlich unterstützte Syntax, Parameter, Rückgabewerte und sichtbare Grenzen. Verlinke einen Referenzfall oder ein lauffähiges Beispiel für das neue Verhalten. Ergänze in beiden Sprachen ein passendes [How-to](README.md#referenz-und-how-tos), wenn sich der darin gezeigte Ablauf ändert oder ein neues Rezept sinnvoll ist.
 
 Schreibe die Erläuterungen und Beispiele für Plypper selbst. Halte PRG-Dateien in CP437 und Markdown in UTF-8. Wenn bisher nur der Compilerlauf geprüft ist, beschreibe den Nachweis entsprechend. Für eine Aussage über DOS-Kompatibilität gib an, was mit welcher Originalversion verglichen wurde.
 

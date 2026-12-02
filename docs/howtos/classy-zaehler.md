@@ -1,5 +1,7 @@
 # Mit Class(y) einen Zähler und eine Unterklasse bauen
 
+[English](classy-zaehler.en.md)
+
 Der normale Zähler addiert eine Schrittweite. Der schnelle Zähler zählt mit der doppelten Schrittweite. Beide verwenden dasselbe geerbte Feld und halten pro Instanz ihren eigenen Stand. [Hauptprogramm](../../beispiele/classy/main.prg) · [Basisklasse](../../beispiele/classy/zaehler.prg) · [Unterklasse](../../beispiele/classy/schnell.prg)
 
 ```sh

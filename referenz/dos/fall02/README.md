@@ -1,5 +1,7 @@
 # Fall 02 – DBF und NTX
 
+[English](README.en.md)
+
 Am 21. November 2026 mit CA-Clipper 5.3 Intl. und dem mitgelieferten Blinker unter DOSBox-X gemessen. `MAKE.PRG` legt `ITEMS.DBF` mit `CODE C(40)` und `PAYLOAD N(5,0)` an, fügt 44 Zeilen in unsortierter Reihenfolge ein und erzeugt `ITEMS.NTX` mit `INDEX ON CODE TO ITEMS`. `READ.PRG` öffnet das vorhandene Dateipaar zum Lesen und schreibt den Bericht mit DOS-Zeilenenden in `RESULT.TXT`.
 
 | Prüfung | Ergebnis |

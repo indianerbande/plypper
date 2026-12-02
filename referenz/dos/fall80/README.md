@@ -1,5 +1,7 @@
 # Fall 80 – System und Laufwerke
 
+[English](README.en.md)
+
 Der Referenzlauf startet auf einem gemounteten Verzeichnis und legt zusätzlich ein FAT12-Abbild an. CA-Clipper prüft, ob das Abbild beschreibbar ist, wechselt auf das Laufwerk und danach zurück. Unter plypper werden Kapazität und Schreibbereitschaft des aktuellen Volumes geprüft. Der Vergleich verwendet Wertebereiche und prüft die Rückgabewerte bei ungültigen Laufwerksangaben. Ein separater Windows-Test hat den Wechsel zu einem temporär zugeordneten Laufwerk und einen relativen Dateizugriff bestätigt.
 
 Unter Windows fragen `DISKREADY()` und `DISKREADYW()` das Volume über Windows ab. Auf Unix-Systemen beziehen sich Aufrufe ohne Laufwerksangabe auf das Dateisystem des Arbeitsverzeichnisses. `DISKNAME()` gibt dort eine leere Zeichenkette zurück. Im BIOS-Modus fragen `DISKREADY()` und `DISKREADYW()` unter Windows die Gerätemetadaten erkannter Diskettenlaufwerke ab. Bei A und B ist das auch der Standardmodus, sofern das Laufwerk keinem Festplatten- oder Netztyp zugeordnet ist. `DISKSTAT()` liefert den gemeinsamen Status der letzten BIOS-Bereitschaftsabfrage. DOS-Abfragen verändern diesen Status im geprüften Profil nicht. `VOLSERIAL()` liefert auf Unix-Systemen für ein erreichbares Volume ohne DOS-Seriennummer 0.

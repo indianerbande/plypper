@@ -1,5 +1,7 @@
 # Fall 61 – Class(y)-Klassenvariablen
 
+[English](README.en.md)
+
 Instanzen lesen und schreiben Klassenvariablen über `:Class`.
 Das Programm prüft den einmaligen Aufruf von `InitClass()`,
 geerbte Klassenmethoden und getrennte Klassenvariablen für

@@ -1,5 +1,7 @@
 # Clipper-Syntax und Kompatibilität
 
+[English](clipper-syntax.en.md)
+
 Plypper übersetzt PRG-Quellen für CA-Clipper 5.3 und unterstützt ausgewählte Funktionen von Clipper Tools 3, Class(y) 2.4b und SuperClass. Die folgenden Profile beschreiben den Umfang, den die verlinkten Referenzfälle prüfen. Für weitere Varianten gibt es die Handbücher zu [CA-Clipper 5.3](https://harbour.github.io/doc/clc53.html) und [Clipper Tools 3](https://harbour.github.io/doc/clct3.html).
 
 Für Syntax, Argumente und lauffähige Beispiele siehe die [Befehlsreferenzen und How-tos](README.md).

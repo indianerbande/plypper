@@ -1,5 +1,7 @@
 # Mit SuperClass ein Konto und eine Bonusklasse bauen
 
+[English](superclass-konto.en.md)
+
 Das Beispiel enthält ein Konto mit einem von außen lesbaren Saldo, eine davon abgeleitete Bonusvariante und eine Kopie. Es verwendet die SuperClass-Laufzeitfunktionen von Plypper und läuft direkt aus dem öffentlichen Checkout. [Vollständiger Quelltext](../../beispiele/superclass/main.prg)
 
 ```sh

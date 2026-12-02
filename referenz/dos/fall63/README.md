@@ -1,5 +1,7 @@
 # Fall 63 – Class(y)-Klassenvariablen mit SHARED
 
+[English](README.en.md)
+
 Ausgangspunkt ist eine Klasse mit einer normalen Klassenvariable und
 einer mit `SHARED` deklarierten Variablen. Beide Klassen starten mit
 `NIL`. Der Ablauf schreibt über die Oberklasse, die Unterklasse und

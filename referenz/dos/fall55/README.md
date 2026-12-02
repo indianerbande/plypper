@@ -1,5 +1,7 @@
 # Fall 55 – Trigonometrie und Präzision
 
+[English](README.en.md)
+
 Der Fall prüft `ACOT()`, die Werte von `ATN2()` auf den Achsen und
 in mehreren Quadranten sowie trigonometrische Berechnungen und
 Umrechnungen. Die 79 Ausgabezeilen stimmen bei der Standardformatierung

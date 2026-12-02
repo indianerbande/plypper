@@ -1,5 +1,7 @@
 # DOS-Referenz für Plypper
 
+[English](README.en.md)
+
 Mit `python referenz/plattform.py` lassen sich die portablen Referenzfälle gegen die gespeicherten DOS-Ergebnisse prüfen. Für einzelne programmatische Fälle wie 66 und 95 genügt `python referenz/programm.py fall66 fall95`. Die Testquellen und Sollwerte liegen in den Fallordnern. Ein frischer Vergleich mit CA-Clipper verwendet die unten beschriebene lokale Installation.
 
 ## Referenzlauf

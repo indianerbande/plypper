@@ -1,5 +1,7 @@
 # Fall 99 – SuperClass-Kern
 
+[English](README.en.md)
+
 Zwei Instanzen halten getrennte Feldwerte. Interne Methoden können geschützte
 und schreibgeschützte Felder ändern. Unzulässige Zugriffe auf diese Felder
 liefern im geprüften Profil `"protected"`. Das Programm prüft Methoden mit

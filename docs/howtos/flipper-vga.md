@@ -1,5 +1,7 @@
 # Mit Flipper ein VGA-Muster zeichnen
 
+[English](flipper-vga.en.md)
+
 Das Beispiel zeichnet einen hellen Rahmen um eine zweifarbige Fläche, setzt darin einen einzelnen Pixel und zeigt dessen Farbindex nach dem Wechsel zurück in den Textmodus an. [Quelltext](../../beispiele/flipper/palette.prg) · [Projektdatei](../../beispiele/flipper/plypper.project.json)
 
 ## In der IDE starten

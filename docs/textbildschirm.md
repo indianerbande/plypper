@@ -1,5 +1,7 @@
 # Textbildschirm und Protokoll
 
+[English](textbildschirm.en.md)
+
 Plypper führt Clipper-Programme in seiner Python-Runtime aus. Die Runtime führt den Zustand des Textbildschirms in einem Zellraster. Theia zeichnet dieses Raster in einem eigenen Electron-Fenster auf ein HTML-Canvas. Ein eigenständiges Tk-Fenster und die Konsole greifen auf dasselbe Bildschirmmodell zu.
 
 ## Bildschirmmodell

@@ -1,5 +1,7 @@
 # Fall 54 – Dateierstellung und Überschreibschutz
 
+[English](README.en.md)
+
 Der Ablauf prüft `CSETSAFETY()` und seine Wirkung auf Kopien,
 Anhängen und schreibende Aufrufe von `STRFILE()`. Er prüft Schreiben
 mit Versatz, Anhängen und Kürzen, DOS-Dateiattribute bei der Erstellung

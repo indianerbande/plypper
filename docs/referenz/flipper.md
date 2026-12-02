@@ -1,5 +1,7 @@
 # Flipper 5.0
 
+[English](flipper.en.md)
+
 Plypper setzt ein VGA-Profil der ProWorks Flipper Graphics Library um. Die Aufrufe verwenden eine logische Fläche von 640 × 480 Pixeln mit 16 Farben. Die IDE stellt sie dar. Für automatisierte Läufe gibt es `--text-panel`. Koordinaten beginnen links oben bei `(0, 0)`, `x` wächst nach rechts und `y` nach unten. [VGA-How-to](../howtos/flipper-vga.md) · [Textpanel-Protokoll](../textbildschirm.md#flipper-grafik)
 
 ## Initialisierung und Palette

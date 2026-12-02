@@ -1,5 +1,7 @@
 # Fall 58 – Logische Tools-Einstellungen
 
+[English](README.en.md)
+
 Acht CSET-Schalter teilen ihre Werte mit den entsprechenden
 Clipper-Befehlen. `CSETALL()` speichert einen 21 Zeichen langen
 Zustand und gibt beim Wiederherstellen den bisherigen Zustand zurück.

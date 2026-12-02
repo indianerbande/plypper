@@ -1,5 +1,7 @@
 # Clipper Tools 3 – Befehle und Funktionen
 
+[English](clipper-tools.en.md)
+
 Plypper stellt Tools-Funktionen direkt in der Runtime bereit. Zahlen, Zeichenketten und Bildschirminhalte orientieren sich in den geprüften Profilen an der CP437-Darstellung von Clipper. Aufrufe für Laufwerke und Systeminformationen bilden den Host ab. [How-to zur Textaufbereitung](../howtos/tools-text.md)
 
 [Zeichen](#zeichen-und-byteoperationen) · [Suche](#suche-und-token) · [Zahlen](#zahlen-bits-und-konvertierung) · [Kalender](#datum-zeit-und-mathematik) · [Dateien](#dateien-und-verzeichnisse) · [Laufwerke](#system-und-laufwerke) · [Bildschirm](#textbildschirm-und-fenster) · [Eingabe](#eingabe-und-laufzeitoptionen)
@@ -136,7 +138,7 @@ CSetRef(lAlt)
 | `FV(nRate, nZins, nPerioden)`, `PV(nRate, nZins, nPerioden)`, `PAYMENT(nKapital, nZins, nPerioden)` | Berechnen Endwert, Barwert bzw. die gleichbleibende Zahlung für das unterstützte Rentenmodell. Zinssätze werden pro Periode als Faktor übergeben, etwa `0.05`. |
 | `PERIODS(nKapital, nRate, nZins)`, `RATE(nKapital, nRate, nPerioden)` | Ermitteln Laufzeit oder periodischen Zinssatz aus den übrigen Größen. |
 
-[Kalenderfunktionen](../../referenz/dos/fall35) · [Trigonometrie](../../referenz/dos/fall55) · [Finanzfunktionen](../../referenz/dos/fall70)
+[Kalenderfunktionen](../../referenz/dos/fall10) · [Trigonometrie](../../referenz/dos/fall55) · [Finanzfunktionen](../../referenz/dos/fall70)
 
 ## Dateien und Verzeichnisse
 

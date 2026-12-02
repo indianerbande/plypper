@@ -1,5 +1,7 @@
 # Fall 71 – DBF- und Feldinformationen
 
+[English](README.en.md)
+
 Dateigrößen vor und nach COMMIT, Feldnummern und Typcodes. Der Fall prüft die Feldinformationen für gültige Positionen sowie Position null. Referenzparameter werden als solche erkannt.
 
 Der frische DOS-Lauf verwendet CA-Clipper 5.3 Intl. und die lokal

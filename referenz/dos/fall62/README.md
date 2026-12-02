@@ -1,5 +1,7 @@
 # Fall 62 – Class(y)-Mehrfachvererbung
 
+[English](README.en.md)
+
 Eine Klasse erbt von zwei Oberklassen, die ihrerseits dieselbe
 Oberklasse haben. Der Ablauf prüft die Suchreihenfolge für
 gleichnamige Methoden, `Super`, die explizite Namenswahl der

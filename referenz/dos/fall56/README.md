@@ -1,5 +1,7 @@
 # Fall 56 – Suchzustände und Zeichenketten
 
+[English](README.en.md)
+
 Der Ablauf speichert und reaktiviert die laufende Token- und Dateisuche.
 Er prüft die unmittelbar angrenzenden Trenner von `TOKEN()` sowie
 `STRSWAP()` mit einem oder zwei Referenzparametern. Alle 42

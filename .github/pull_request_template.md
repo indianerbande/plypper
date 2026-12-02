@@ -1,11 +1,17 @@
-## Änderung
+## Change / Änderung
 
-Beschreibe das Verhalten und verlinke gegebenenfalls das zugehörige Issue.
+Describe the change and link the relevant issue if there is one.
 
-## Prüfung
+Beschreibe die Änderung und verlinke gegebenenfalls das zugehörige Issue.
 
-Nenne die ausgeführten Tests, Beispielprogramme und gegebenenfalls den DOS-Vergleich.
+## Verification / Prüfung
 
-## Dokumentation
+List the tests and examples you ran and any DOS comparisons.
 
-Verlinke bei geändertem Verhalten die aktualisierte Referenz und gegebenenfalls das betroffene How-to.
+Nenne die ausgeführten Tests, Beispiele und gegebenenfalls den DOS-Vergleich.
+
+## Documentation / Dokumentation
+
+If behavior changes, link the updated English and German references and any affected how-to.
+
+Verlinke bei geändertem Verhalten die aktualisierte englische und deutsche Referenz und das betroffene How-to.

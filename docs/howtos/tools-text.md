@@ -1,5 +1,7 @@
 # Eine Teileliste mit Clipper Tools aufbereiten
 
+[English](tools-text.en.md)
+
 Eine Teileliste enthält pro Zeile eine dezimale Teilenummer, einen Namen und einen Preis. Der senkrechte Strich trennt die Felder. Das Beispiel verarbeitet `02|Joystick|19.90` und formatiert die Nummer als vierstellige Hex-Kennung. [Vollständiger Quelltext](../../beispiele/tools/teile.prg)
 
 ```sh

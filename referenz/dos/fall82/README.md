@@ -1,5 +1,7 @@
 # Fall 82 – Unverändertes Class(y)-Beispiel HERITEST
 
+[English](README.en.md)
+
 Der Referenzlauf liest `HERITEST.PRG` und `HTBOX.PRG` aus dem lokalen
 Class(y)-2.4b-Archiv `class24b.zip`. Die SHA-256-Prüfung sichert die
 unveränderten Originalbytes für beide Compiler. Die Einrichtung von

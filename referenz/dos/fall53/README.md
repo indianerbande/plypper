@@ -1,5 +1,7 @@
 # Fall 53 – Dateiprüfsummen und Kopierzustand
 
+[English](README.en.md)
+
 Der FAT12-Lauf vergleicht `FILECHECK()` und `CHECKSUM()` bei leeren
 und binären Daten, kleinen und langen Dateien sowie bei einem Platzhalter.
 Die Probe über 64 KiB prüft auch den Überlauf des Längenfelds der

@@ -1,5 +1,7 @@
 # Fall 93 – Sichtbare `GET … LISTBOX`
 
+[English](README.en.md)
+
 Der Referenzlauf nutzt CA-Clipper 5.3 Intl. und bindet die Bibliothek
 `LLIBG.LIB` für das Listen-Steuerelement. Er vergleicht die gebundenen
 Werte, `UPDATED()`, `LASTKEY()`, die Cursorposition und je 65 VGA-Zellen

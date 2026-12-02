@@ -1,5 +1,7 @@
 # Fall 60 – Class(y)-Instanzen und Nachrichten
 
+[English](README.en.md)
+
 Drei PRGs prüfen den Class(y)-Dialekt mit getrennten Instanzen,
 Konstruktoren, Methodenaufrufen, geschützten und privaten Methoden
 sowie einfacher Vererbung. Die Ausgabe enthält außerdem Vergleiche
