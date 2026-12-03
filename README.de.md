@@ -6,14 +6,14 @@ Plypper bringt CA-Clipper-5.3-Programme auf heutige Rechner. Der Compiler übers
 
 Das Projekt ist in aktiver Entwicklung. Unterstützt sind dokumentierte Teile von CA-Clipper 5.3, Clipper Tools 3, Class(y) 2.4b, SuperClass und Flipper 5.0. Wenn du ein altes Programm wieder zum Laufen bringst, helfen uns kleine Beispiele für noch fehlende Befehle und Abweichungen. [Kompatibilitätsprofile](docs/clipper-syntax.de.md) · [MIT-Lizenz](LICENSE)
 
-[Dokumentation](docs/README.de.md) · [How-tos](#referenz-und-how-tos) · [Mitwirken](CONTRIBUTING.de.md) · [Issue melden](https://github.com/indianerbande/plypper/issues/new/choose)
+[Dokumentation](docs/README.de.md) · [How-tos](#referenz-und-how-tos) · [Mitwirken](CONTRIBUTING.de.md) · [Issue melden](https://github.com/reitboeck/plypper/issues/new/choose)
 
 ## Erstes Projekt ausführen
 
 Du brauchst Python 3.10 oder neuer. Klonen, bauen und starten geht direkt im Terminal.
 
 ```sh
-git clone https://github.com/indianerbande/plypper.git
+git clone https://github.com/reitboeck/plypper.git
 cd plypper
 python -m plypper compile --project beispiele/einstieg/plypper.project.json
 python -m plypper run --project beispiele/einstieg/plypper.project.json

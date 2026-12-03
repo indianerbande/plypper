@@ -2,7 +2,7 @@
 
 [English](CONTRIBUTING.md)
 
-Ein kleines PRG, das sich in Plypper anders verhält als im Original, ist bereits ein guter Beitrag. Du kannst auch ein How-to ergänzen, eine Referenz präzisieren oder eine weitere Variante eines Befehls umsetzen. [Issue melden](https://github.com/indianerbande/plypper/issues/new/choose) · [Dokumentation](docs/README.de.md)
+Ein kleines PRG, das sich in Plypper anders verhält als im Original, ist bereits ein guter Beitrag. Du kannst auch ein How-to ergänzen, eine Referenz präzisieren oder eine weitere Variante eines Befehls umsetzen. [Issue melden](https://github.com/reitboeck/plypper/issues/new/choose) · [Dokumentation](docs/README.de.md)
 
 ## Eine Kompatibilitätslücke beschreiben
 

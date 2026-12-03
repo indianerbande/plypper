@@ -2,7 +2,7 @@
 
 [Deutsch](CONTRIBUTING.de.md)
 
-A small PRG that behaves differently in Plypper and the original is already a useful contribution. You can also add a how-to, clarify a reference entry, or implement another form of a command. [Open an issue](https://github.com/indianerbande/plypper/issues/new/choose) · [Documentation](docs/README.md)
+A small PRG that behaves differently in Plypper and the original is already a useful contribution. You can also add a how-to, clarify a reference entry, or implement another form of a command. [Open an issue](https://github.com/reitboeck/plypper/issues/new/choose) · [Documentation](docs/README.md)
 
 ## Report a compatibility gap
 
