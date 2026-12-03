@@ -46,7 +46,7 @@ The output window draws each cell's background and character, then overlays the 
 
 ## Flipper graphics
 
-`GRAPHMODE(4)` with `FSCREEN()` opens a 640 × 480 graphics surface with 16 palette colors in the IDE output window. The profile includes the calls Macapi uses for graphics, palettes, fill patterns, mouse cursors, and input, along with writing and reading individual pixels. `TEXTMODE()` returns to the text grid.
+`GRAPHMODE(4)` with `FSCREEN()` opens a 640 × 480 graphics surface with 16 palette colors in the IDE output window. Four other modes provide smaller color surfaces or a monochrome surface. `TEXTMODE()` returns to the text grid. [Flipper reference](referenz/flipper.md)
 
 In graphics mode the screen state also contains a `graphics` object with `width`, `height`, `palette`, and `pixels`. `pixels` contains one palette index per pixel, encoded as Base64 in row-major order. The IDE window sends mouse events as `{"pointer":{"x":20,"y":24,"buttons":0}}` with logical graphics coordinates. The debugger uses `plypperPointer` for these events. Graphics mode is available in the IDE and through `--text-panel`.
 

@@ -2,6 +2,7 @@
 """Compare a Clipper program with the recorded or freshly generated DOS result."""
 
 import argparse
+import json
 import os
 from pathlib import Path
 from shutil import copyfile
@@ -31,8 +32,9 @@ SOURCES = {
     "fall104": (), "fall105": (), "fall106": ("FORMAT.FMT",), "fall107": (), "fall108": (), "fall109": (),
     "fall110": (), "fall111": (), "fall112": (), "fall113": (), "fall114": (),
     "fall115": ("PARBOX.PRG", "KIDBOX.PRG"), "fall116": (), "fall117": (), "fall118": (), "fall119": ("BOTH.PRG",),
-    "fall120": (), "fall121": (), "fall122": ("QBOTH.PRG",), "fall123": (), "fall124": (),
+    "fall120": (), "fall121": (), "fall122": ("QBOTH.PRG",), "fall123": (), "fall124": (), "fall125": (),
 }
+TEXT_PANEL_CASES = {"fall125"}
 TABLES = {
     "fall07": ("STOCK.DBF", "FLAGS.DBF"), "fall08": ("ITEMS.DBF",), "fall09": ("ITEMS.DBF",),
     "fall10": ("DATES.DBF",), "fall11": ("NOTES.DBF",), "fall13": ("PEOPLE.DBF",),
@@ -157,6 +159,21 @@ def run_original(case, emulator, *, read_from=None):
                                  "SUPERCLASS_ROOT kann den Pfad festlegen.")
         copy_sources(case, work, ("SUPERCLS.BAT",))
         run_dos(work, emulator, "SUPERCLS.BAT", timeout=30, drive_c=supercls.resolve(), read_only=True)
+    elif (case / "FLIPPER.BAT").is_file():
+        flipper = Path(os.environ.get("FLIPPER_ROOT", LOCAL / "flipper"))
+        toolchain = Path(os.environ.get("FLIPPER_CLIPPER_ROOT", LOCAL / "superclass"))
+        for directory, names in (
+            (flipper, ("FLIP5.LIB", "CLIP50.LIB")),
+            (toolchain, ("BIN/CLIPPER.EXE", "ETC/BLINKER.EXE", "LIB/CLIPPER.LIB", "LIB/LLIBCE.LIB")),
+        ):
+            for name in names:
+                if not (directory / name).is_file():
+                    raise SystemExit(f"Flipper-Referenzwerkzeug fehlt: {directory / name}. "
+                                     "FLIPPER_ROOT und FLIPPER_CLIPPER_ROOT können die Pfade festlegen.")
+        for name in ("FLIP5.LIB", "CLIP50.LIB"):
+            copyfile(flipper / name, work / name)
+        copy_sources(case, work, ("FLIPPER.BAT",))
+        run_dos(work, emulator, "FLIPPER.BAT", timeout=30, drive_c=toolchain.resolve(), read_only=True)
     elif (case / "FATPROG.BAT").is_file():
         copy_sources(case, work, ("FATPROG.BAT",))
         run_dos(work, emulator, "FATPROG.BAT", timeout=60, fat_image=work / "WORK.IMG")
@@ -189,11 +206,17 @@ def compile_plypper(work, source, reference):
     return bytecode
 
 
-def check_execution(work, bytecode, reference, label, *, expected_result=None):
-    execution = plypper(work, "run", bytecode)
+def check_execution(work, bytecode, reference, label, *, expected_result=None, text_panel=False):
+    options = ("--text-panel",) if text_panel else ()
+    execution = plypper(work, "run", *options, bytecode)
     compare(f"{label} Runtime-Diagnosen", execution.stderr, b"")
     compare(f"{label} Programmstatus", execution.returncode, dos_status(reference, "Program"))
-    compare(f"{label} Standardausgabe", execution.stdout, (reference / "RUN.LOG").read_bytes())
+    if text_panel:
+        frames = [json.loads(line) for line in execution.stdout.splitlines()]
+        compare(f"{label} Grafik im Textpanel", any("graphics" in frame for frame in frames), True)
+        compare(f"{label} Rückkehr in den Textmodus", bool(frames) and "graphics" not in frames[-1], True)
+    else:
+        compare(f"{label} Standardausgabe", execution.stdout, (reference / "RUN.LOG").read_bytes())
     result = (expected_result or reference / "RESULT.TXT").read_bytes()
     compare(f"{label} Ausgabe", (work / "RESULT.TXT").read_bytes(), result)
     return result
@@ -210,7 +233,8 @@ def check_program(work, case, reference, emulator=None):
         compare(f"{case.name} Originalausgabe", (reference / "RESULT.TXT").read_bytes(),
                 (expected.parent / "RESULT.TXT").read_bytes())
     result = check_execution(work, bytecode, reference, case.name,
-                             expected_result=expected if known_difference else None)
+                             expected_result=expected if known_difference else None,
+                             text_panel=case.name in TEXT_PANEL_CASES)
     for name in TABLES.get(case.name, ()):
         compare(f"{case.name} DBF-Felder und Datensätze in {name}", dbf_layout(work / name), dbf_layout(reference / name))
     for name in OUTPUT_FILES.get(case.name, ()):

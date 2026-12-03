@@ -379,7 +379,7 @@ class Runtime:
             return BUILTINS[name](self, *values)
         if name in FLIPPER_FUNCTIONS:
             if self.flipper is None:
-                self.flipper = Flipper(self.terminal)
+                self.flipper = Flipper(self.terminal, self.printer)
             return FLIPPER_FUNCTIONS[name](self.flipper, *values)
         if name in AREA_REQUIRED and self.work_areas.current.table is None:
             self.signal_error(name, 2001, description="Workarea not in use", gencode=35,

@@ -103,4 +103,4 @@ The [Tools reference](referenz/clipper-tools.md) covers available string, file, 
 
 ### Flipper 5.0
 
-The VGA profile provides 640 × 480 pixels with 16 colors in the IDE text panel. It includes the verified graphics, palette, and input calls, plus a return to text mode. [Flipper reference](referenz/flipper.md) · [VGA how-to](howtos/flipper-vga.md)
+The Flipper profile provides five graphics modes in the IDE text panel, including VGA at 640 × 480. It covers drawing, viewports, graphics input, indexed images, line and point charts, and PostScript raster export. [Flipper reference](referenz/flipper.md) · [VGA how-to](howtos/flipper-vga.md)

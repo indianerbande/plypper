@@ -47,9 +47,8 @@ Das Ausgabefenster zeichnet je Zelle Hintergrund und Zeichen und legt den Cursor
 ## Flipper-Grafik
 
 `GRAPHMODE(4)` mit `FSCREEN()` öffnet im IDE-Ausgabefenster eine Grafikfläche
-mit 640 × 480 Pixeln und 16 Palettenfarben. Das Profil umfasst die von Macapi
-verwendeten Aufrufe für Grafik, Palette, Füllmuster, Mauszeiger und Eingabe
-sowie das Zeichnen und Auslesen von Pixeln. `TEXTMODE()` kehrt zum Textraster zurück.
+mit 640 × 480 Pixeln und 16 Palettenfarben. Vier weitere Modi bieten kleinere Farbflächen oder eine
+Monochromfläche. `TEXTMODE()` kehrt zum Textraster zurück. [Flipper-Referenz](referenz/flipper.de.md)
 
 Im Grafikmodus enthält der Bildschirmzustand zusätzlich `graphics` mit
 `width`, `height`, `palette` und `pixels`. Pro Pixel enthält `pixels` einen

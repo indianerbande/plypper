@@ -91,6 +91,7 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - Case 114 checks the error block and exit status after a disallowed call to a protected SuperClass method. [Case 114](fall114)
 - Cases 115–119 compare Class(y) aliases, direct method calls and forwarding, scalar values and symbols, four Clipper system classes, an alternate constructor and delegation, and selection of inherited messages. [Case 115](fall115) · [Case 116](fall116) · [Case 117](fall117) · [Case 118](fall118) · [Case 119](fall119)
 - Cases 120–124 compare error objects, class-level aliases, qualified instance fields, GET and browse workflows, and object summaries. [Case 120](fall120) · [Case 121](fall121) · [Case 122](fall122) · [Case 123](fall123) · [Case 124](fall124)
+- Case 125 checks Flipper graphics modes, drawing, image copies, viewports, and chart data. [Case 125](fall125/README.md)
 
 ## Original Tools examples
 

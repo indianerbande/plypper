@@ -148,4 +148,4 @@ Die [Tools-Referenz](referenz/clipper-tools.de.md) beschreibt verfügbare Zeiche
 
 ### Flipper 5.0
 
-Das VGA-Profil bietet 640 × 480 Pixel mit 16 Farben im IDE-Textpanel. Es enthält die geprüften Grafik-, Paletten- und Eingabeaufrufe und den Rückweg in den Textmodus. [Flipper-Referenz](referenz/flipper.de.md) · [VGA-How-to](howtos/flipper-vga.de.md)
+Das Flipper-Profil bietet fünf Grafikmodi im IDE-Textpanel, darunter VGA mit 640 × 480 Pixeln. Es umfasst Zeichnen, Ausschnitte, Eingabe, indizierte Bilder, Linien- und Punktdiagramme sowie PostScript-Rasterexport. [Flipper-Referenz](referenz/flipper.de.md) · [VGA-How-to](howtos/flipper-vga.de.md)

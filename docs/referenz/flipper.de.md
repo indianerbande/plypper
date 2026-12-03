@@ -2,42 +2,52 @@
 
 [English](flipper.md)
 
-Plypper setzt ein VGA-Profil der ProWorks Flipper Graphics Library um. Die Aufrufe verwenden eine logische Fläche von 640 × 480 Pixeln mit 16 Farben. Die IDE stellt sie dar. Für automatisierte Läufe gibt es `--text-panel`. Koordinaten beginnen links oben bei `(0, 0)`, `x` wächst nach rechts und `y` nach unten. [VGA-How-to](../howtos/flipper-vga.de.md) · [Textpanel-Protokoll](../textbildschirm.de.md#flipper-grafik)
+Plypper stellt Flipper-Grafik im IDE-Ausgabefenster dar. Für automatisierte Läufe gibt es `--text-panel`. Koordinaten beginnen links oben bei `(0, 0)`. X wächst nach rechts, Y nach unten. [VGA-How-to](../howtos/flipper-vga.de.md) · [Textpanel-Protokoll](../textbildschirm.de.md#flipper-grafik)
 
-## Initialisierung und Palette
+## Initialisierung und Grafikmodi
 
-| Aufruf | Ergebnis und Wirkung |
+`FLIP_INIT([nZahlenpuffer [, nZeichenpuffer]])` liefert beim ersten Aufruf `4` und bei erneuter Initialisierung `-2`. Die Vorgaben für die Diagrammpuffer sind 6000 und 1000 Byte. `FREE_BUF()` gibt die Puffer frei. `GRAPHMODE(nModus)` wählt den nächsten Grafikmodus und gibt dessen BIOS-Wert zurück. Ein unbekannter Modus liefert `-1`.
+
+| Modus | BIOS-Wert | Fläche | Farben |
+| --- | ---: | --- | ---: |
+| 1 | 13 | 320 × 200 | 16 |
+| 2 | 14 | 640 × 200 | 16 |
+| 3 | 16 | 640 × 350 | 16 |
+| 4 | 18 | 640 × 480 | 16 |
+| 9 | 15 | 640 × 350 | 2 |
+
+`FSCREEN()` aktiviert den vorgewählten Modus mit leerer Fläche und Standardpalette. Auf einer bereits aktiven Grafikfläche bleibt das Bild erhalten. `TEXTMODE()` kehrt zum Textraster zurück. `RET_BIOS()` liefert den aktiven Grafikwert oder `3` im Textmodus. `GRMAX_X()` und `GRMAX_Y()` liefern die höchsten Koordinaten der zuletzt geöffneten Fläche.
+
+`SET_PAL(nIndex [, nFarbe])` verwaltet die Zuordnung für Diagrammfarben. `SET_VGAPAL(nIndex, nRot, nGruen, nBlau)` setzt die sichtbare RGB-Farbe eines Palettenindex. Die VGA-Komponenten liegen jeweils zwischen 0 und 63. `SET_VGAPAL()` stammt aus dem Macapi-Kompatibilitätsprofil.
+
+## Zeichnen und Ansichten
+
+| Aufrufe | Wirkung |
 | --- | --- |
-| `FLIP_INIT([nZahlenpuffer [, nZeichenpuffer]])` | Initialisiert Flipper. Liefert beim ersten Aufruf `4`, bei wiederholtem Aufruf `-2`. Die optionalen Pufferargumente haben im Host keine Wirkung. |
-| `GRAPHMODE(4)` | Liefert den VGA-Modus `18` für 640 × 480 und 16 Farben. Die Grafikfläche öffnet sich mit `FSCREEN()`. Andere Werte führen zu einem Laufzeitfehler. |
-| `FSCREEN()` | Aktiviert nach `FLIP_INIT()` die Grafikfläche mit leerem Bild und Standardpalette. Bleibt die Fläche bereits aktiv, bleiben Bild und Palette erhalten. Liefert `NIL`. |
-| `TEXTMODE()` | Kehrt zum Textraster zurück und liefert `NIL`. |
-| `RET_BIOS()` | Gibt `18` in Grafik und `3` in Text zurück. |
-| `SET_VGAPAL(nIndex, nRot, nGruen, nBlau)` | Setzt die Farbe eines Index von 0 bis 15. Die drei VGA-Komponenten liegen jeweils zwischen 0 und 63. Der Host skaliert auf RGB mit acht Bit je Kanal. Liefert `NIL`. |
+| `FPSET()`, `FPOINT()`, `CLS_SCREEN([nFarbe])` | Schreiben oder lesen einen Pixel und löschen die aktive Fläche. Außerhalb des sichtbaren Ausschnitts liefert `FPOINT()` den Wert `-1`. |
+| `FLINE(x1,y1,x2,y2,nFarbe)`, `PLINE(x,y,nLaenge,nWinkel,nFarbe)` | Zeichnen eine Linie zwischen Endpunkten oder in eine Richtung. Winkel bei `PLINE()` sind Zehntelgrad, 900 zeigt nach oben. |
+| `FBOX()`, `FCIRCLE()`, `FOVAL()`, `FPOLY_LINE()` | Zeichnen Rechtecke, Kreise, Ellipsen und Linienzüge. `FPOLY_LINE(x,y,aPunkte,nFarbe)` erwartet ein flaches Array mit abwechselnden relativen X- und Y-Werten. Ein Füllmuster schließt die Figur. |
+| `FILLAREA(x,y,nFarbe,nGrenze [, nMuster])`, `PAINTAREA(x,y,nFarbe,nGrenze)` | Füllen die ab dem Startpixel zusammenhängende Fläche bis zur Grenzfarbe. |
+| `PAT_SETLIN(nMuster)`, `PAT_SETFIL(nMuster)`, `PAT_EDFILL()` | Wählen Standardmuster 0–10 für Linien oder Flächen. Flächenmuster 0 zeichnet nur den Rand, Muster 1 füllt vollflächig. Muster 2–10 sind mit acht Zeilenbytes und optionalen Vorder- und Hintergrundfarben änderbar. |
+| `SET_XOR([nModus])`, `PIE_ASPECT([nVerhaeltnis])` | Lesen oder setzen den XOR-Zeichenmodus und das Seitenverhältnis für `PLINE()`. |
+| `VIEW_OPEN()`, `VIEW_SWAP()`, `VIEW_CLOSE()` | Öffnen, wechseln und schließen pixelbasierte Ausschnitte. Der Ausschnitt 0 bezeichnet die gesamte Grafikfläche. `VIEW_OPEN(x1,y1,x2,y2,nHintergrund,nSichern)` richtet die horizontalen Grenzen auf Byte-Grenzen aus. |
+| `VIEW_CURR()`, `VIEW_WIDE()`, `VIEW_HIGH()`, `VIEW_XMIN()`, `VIEW_YMIN()`, `IN_VIEW()` | Lesen den aktiven Ausschnitt, seine Größe und Position oder prüfen eine absolute Position. |
+| `SET_WORLD()`, `WLD_*()`, `ATX()`, `ATY()` | Verwalten Weltkoordinaten pro Ausschnitt. Die Koordinatenumrechnung verwendet Typ 0 für Weltkoordinaten, 1 für Diagrammachsen und 2 für relative Bildschirmkoordinaten von 0 bis 100. |
 
-`SET_VGAPAL()` ist ein zusätzlicher Aufruf aus dem Macapi-Kompatibilitätsprofil. `SET VIDEOMODE TO 18` aus Clipper bietet einen eigenen Weg zur Grafikausgabe mit Textdarstellung. Für das Flipper-Profil verwende `FSCREEN()`.
+## Bilder und Diagramme
 
-## Pixel, Rechtecke und Muster
+`PIC_GET()` kopiert einen rechteckigen Ausschnitt in den Speicher. `PIC_PUT(x,y,nAktion)` setzt ihn ein. Aktion 1 ersetzt die Pixel, 2 invertiert das Quellbild, 3–5 verknüpfen es per AND, OR oder XOR mit dem Ziel. `PIC_FREE()` gibt das Bild frei. `PCX_HEADER(cDatei,aHeader)` füllt zwölf Headerfelder. `FPCX_PUT(x,y,cAktion,cDatei)` verarbeitet indizierte PCX-Bilder mit bis zu 16 Farben. Die Aktionen sind P, R, A, O und X in der Reihenfolge von `PIC_PUT()`.
 
-| Aufruf | Ergebnis und Wirkung |
-| --- | --- |
-| `FPSET(nX, nY, nFarbe)` | Schreibt den Farbindex eines Pixels. Vom Farbargument gehen die unteren vier Bits ein. Koordinaten außerhalb des Bildes ändern das Bild nicht. Liefert `NIL`. |
-| `FPOINT(nX, nY)` | Liest den Farbindex als Zahl. Außerhalb der Fläche oder bei inaktivem Grafikmodus liefert der Aufruf `-1`. |
-| `FBOX(nX1, nY1, nX2, nY2, nFarbe)` | Zeichnet einen einschließlich seiner Endpunkte sichtbaren Rechteckrahmen. Die Füllung verwendet das ausgewählte Muster. Bereiche außerhalb der Fläche werden abgeschnitten. Liefert `NIL`. |
-| `PAT_EDFILL(nMuster, aZeilen [, nVordergrund [, nHintergrund]])` | Definiert Muster 2 bis 10 mit acht Zeilenbytes. Bit 7 steht jeweils ganz links. Ohne Vordergrundfarbe gilt die Zeichenfarbe des Rechtecks. Ohne Hintergrundfarbe bleiben die Null-Bits transparent. Liefert `NIL`. |
-| `PAT_SETFIL(nMuster)` | Wählt `0` für einen ungefüllten Rahmen, `1` für eine Vollfläche oder eine zuvor definierte Musternummer. Liefert `NIL`. |
+`INITDATA(nSpalten)` richtet den Puffer einschließlich der X-Spalte ein und liefert wie im DOS-Referenzlauf `NIL`. `STORE_DATA()` schreibt eine Zeile und liefert deren Nummer ab 1. `STORE_VAL(nZeile,nSpalte [, nWert])` liest oder ändert einen Wert. Spalte 0 ist die X-Spalte. `RET_COUNT()`, `RET_MIN()`, `RET_MAX()` und `RET_TOTAL()` liefern Pufferstatistiken. `AUTO_SCALE()` ermittelt die von `RET_XLOW()`, `RET_XUP()`, `RET_YLOW()` und `RET_YUP()` gelieferten Grenzen. Im geprüften DOS-Build lieferten `RET_MIN()` und `RET_MAX()` die Spaltensumme. Plypper liefert dafür den kleinsten und größten Wert gemäß Referenzhandbuch.
 
-## Tastatur und Maus
+`SET_TYPE()`, `SET_COLOR()` und `PLOT()` unterstützen Linien- und Punktdiagramme mit automatischer Skalierung. Die Achsen und Kurven werden im Host gerastert. Achsbeschriftungen, Balken- und Kreisdiagramme sind offen.
 
-| Aufruf | Ergebnis und Wirkung |
-| --- | --- |
-| `KEY_PRESS()` | Wartet auf ein Ereignis. Gibt `2` für einen Tastendruck und `4` für ein Mausereignis zurück. In einem Protokolllauf ohne weitere Eingabe endet das Warten mit einem Fehler. |
-| `KP_ASCII()` | Gibt den ASCII-Code des letzten dafür auswertbaren Tastendrucks zurück, etwa 27 für Esc. Bei Mausereignissen oder Tasten ohne diesen Code liefert der Aufruf `0`. |
-| `MS_RESET()` | Aktiviert die Maus, setzt den internen Zeiger in die Mitte, blendet ihn aus und liefert `3`. |
-| `MS_HALT()` | Deaktiviert Maus und Cursor. Liefert `NIL`. |
-| `REGN_INIT(1)` | Akzeptiert die Initialisierung mit einer Region und liefert `NIL`. Eigene Regionsgrenzen und Regionsereignisse sind offen. |
-| `CUR_DEFINE(nHotX, nHotY, aBildmaske, aCursormaske)` | Definiert einen Cursor mit einem Hotspot und zwei Arrays zu je 16 Zeilenmasken. Bit 15 steht links. Die Bildmaske erhält gesetzte Bildbits. Die Cursormaske invertiert danach die entsprechenden Farbindizes mit XOR 15. Liefert `NIL`. |
-| `MS_CURSOR(9)` | Akzeptiert den benutzerdefinierten Cursor. Weitere Cursorformen sind offen. Liefert `NIL`. |
-| `MS_CURON()` | Macht den definierten Cursor bei aktiver Maus sichtbar. Liefert `NIL`. |
+## Eingabe und Druckausgabe
 
-Weitere Grafikmodi, grafische Texttreiber, Linien und Kreise, Diagramme, PCX, CAD, Menüs und Drucker- bzw. Plotterfunktionen gehören noch zu den offenen Bereichen. [Sämtliche registrierten Flipper-Aufrufe](../../plypper/flipper.py)
+`KEY_PRESS()` liefert 2 bei einem Tastendruck und 4 bei einem Mausereignis. `KP_ASCII()`, `KP_SCAN()`, `KP_ABS_X()`, `KP_ABS_Y()` und `KP_BUTTON()` lesen Daten des letzten Ereignisses. `MS_RESET()` aktiviert die Maus, zentriert den Zeiger und liefert 3. `MS_SETXY()`, `MS_WINDOW()`, `MS_CURR_X()`, `MS_CURR_Y()` und `MS_BUTTON()` steuern oder lesen die Zeigerposition und Tasten. `CUR_DEFINE()` erwartet zwei Arrays mit je 16 Maskenzeilen. `MS_CURSOR(9)`, `MS_CURON()`, `MS_CUROFF()` und `MS_HALT()` steuern den benutzerdefinierten Cursor. `REGN_INIT(1)` akzeptiert die Initialisierung für Macapi.
+
+`PRT_AREA()` und `PRT_SCREEN()` schreiben Farbraster als Seiten in eine PostScript-Datei für den Host-Druckworkflow. Standardziel ist eine Datei mit dem Programmnamen und der Endung `.ps`. Mit `SET PRINTER TO "grafik.ps"` lässt sich ein Ziel wählen. `PRT_SCALE()` wählt Zentimeter, Zoll oder absolute Skalierung. Größen und Ränder werden in Hundertsteln angegeben. `PRT_STAT()` und `RET_PRTDN()` geben Status und Fortschritt der Dateiausgabe zurück. Das PostScript-Dokument lässt sich anschließend über das Drucksystem des Hosts ausgeben.
+
+## Kompatibilitätsstand
+
+Fall 125 vergleicht Modi, ausgewählte Pixelwerte, alle Standardmuster, Ausschnitte, Bildoperationen und Diagrammdaten mit DOS. PCX-Anzeige, Diagrammraster, Mausereignisse und PostScript-Dateien haben zusätzliche Host-Tests. Kreis- und Ellipsenkonturen können pixelweise abweichen. Flipper-Schriften, grafische Eingabemasken, Menü- und CAD-Funktionen, PIC-Dateien sowie die spezialisierten Drucker-, PostScript- und Plottertreiber bleiben offen. [DOS-Fall 125](../../referenz/dos/fall125/README.de.md) · [Host-Tests](../../tests/test_flipper.py) · [Registrierte Aufrufe](../../plypper/flipper.py)
