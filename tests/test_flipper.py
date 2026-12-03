@@ -322,3 +322,115 @@ RETURN
 RETURN
 """, ("a", "x", "2", "enter"))
         self.assertEqual((self.work / "RESULT.TXT").read_bytes(), b"1/0/0/56/40/A2 /80/40")
+
+    def test_driver_routes_say_get_saved_cells_cursor_and_scroll(self):
+        frames = self.run_program("""PROCEDURE Main
+   LOCAL h := FCreate("RESULT.TXT"), snapshot, value := Space(1)
+   SET COLOR TO "W/B"
+   @ 0,0 SAY " "
+   snapshot := SaveScreen(0,0,24,79)
+   Flip_Init(6000)
+   DRV_Setup(5,12)
+   FScreen()
+   DRV_Write(snapshot)
+   FWrite(h,LTrim(Str(FPoint(0,0))) + "/")
+   DRV_Font(1)
+   DRV_Size(0,0,3,9)
+   FWrite(h,LTrim(Str(MaxRow())) + "/" + LTrim(Str(MaxCol())) + "/")
+   SetColor("W/R")
+   @ 1,1 SAY " "
+   FWrite(h,LTrim(Str(FPoint(8,8))) + "/")
+   @ 1,2 GET value PICT "!"
+   READ
+   FWrite(h,value + "/")
+   Scroll(0,0,2,9,1,0)
+   FWrite(h,LTrim(Str(FPoint(8,0))) + "/" + LTrim(Str(DRV_Scroll())) + "/" + LTrim(Str(DRV_Scroll())))
+   DRV_Cursor(13,2)
+   SET CURSOR ON
+   SetPos(2,3)
+   INKEY(0)
+   TextMode()
+   FWrite(h,"/" + LTrim(Str(MaxRow())) + "/" + LTrim(Str(MaxCol())))
+   FClose(h)
+RETURN
+""", ("z", "enter", "esc"))
+        self.assertEqual((self.work / "RESULT.TXT").read_bytes(), b"1/3/9/4/Z/4/1/0/24/79")
+        graphics = [f["graphics"] for f in frames if "graphics" in f]
+        self.assertTrue(any(b64decode(frame["pixels"])[23 * frame["width"] + 24] == 13 for frame in graphics))
+        self.assertNotIn("graphics", frames[-1])
+
+    def test_absolute_relative_tablet_and_position_reference(self):
+        frames = self.run_program("""PROCEDURE Main
+   LOCAL h := FCreate("RESULT.TXT")
+   Flip_Init(6000)
+   FScreen()
+   MS_Reset()
+   TAB_Mode(1,1)
+   TAB_Resize(100,50,900,450)
+   POS_Refer(60,40)
+   POS_Abs(1)
+   POS_Size(8,2)
+   POS_Attr(0,0,1)
+   POS_Color(7,3)
+   POS_OnOff(1,0,0)
+   FWrite(h,LTrim(Str(Key_Press())) + "/" + LTrim(Str(MS_Curr_X())) + "/" + LTrim(Str(MS_Curr_Y())) + "/")
+   FWrite(h,LTrim(Str(POS_Horz(),8,1)) + "/" + LTrim(Str(POS_Vert(),8,1)) + "/")
+   TAB_Mode(0,0)
+   Key_Press()
+   Key_Press()
+   FWrite(h,LTrim(Str(MS_Curr_X())) + "/" + LTrim(Str(MS_Curr_Y())) + "/")
+   FWrite(h,LTrim(Str(FPoint(0,0))) + "/" + LTrim(Str(POS_Wide())) + "/" + LTrim(Str(POS_Dec())))
+   FClose(h)
+   TextMode()
+RETURN
+""", tuple({"tablet": {"x": x, "y": y, "maxX": 1000, "maxY": 500, "buttons": b}}
+           for x, y, b in ((300, 350, 1), (500, 300, 0), (600, 300, 0))))
+        self.assertEqual((self.work / "RESULT.TXT").read_bytes(), b"4/160/120/35.0/14.9/240/120/3/8/2")
+        self.assertNotIn("graphics", frames[-1])
+
+    def test_open_distributed_style_stroke_font_and_reject_truncated_vectors(self):
+        font = bytearray(92)
+        pack_into("<H", font, 0, 0xF060)
+        pack_into("<9H", font, 36, 65, 65, 8, 8, 4, 2, 1, 8, 8)
+        pack_into("<IIIHH4H", font, 68, 84, 88, 92, 6, 10, 8, 0, 0, 4)
+        data = bytes(font) + bytes([0, 0, 0, 0x84, 8, 0x84])
+        (self.work / "FONT.#").write_bytes(data)
+        (self.work / "SHORT.#").write_bytes(data[:-2])
+        self.run_program("""PROCEDURE Main
+   LOCAL h := FCreate("RESULT.TXT")
+   FWrite(h,LTrim(Str(Font_Open("FONT.#"))) + "/" + LTrim(Str(Font_Open("SHORT.#"))))
+   FClose(h)
+RETURN
+""")
+        self.assertEqual((self.work / "RESULT.TXT").read_bytes(), b"4/-1")
+
+    def test_scratch_close_with_hidden_views_and_decimal_world_coordinates(self):
+        self.run_program("""PROCEDURE Main
+   LOCAL h := FCreate("RESULT.TXT"), v, n
+   Flip_Init(6000)
+   FScreen()
+   Set_World(639.0,0,0,0,1,-1)
+   FWrite(h,LTrim(Str(ATX(10.5,0))) + "/" + LTrim(Str(ATY(20.5,0))) + "/")
+   VW_FlOpen("CACHE.VW")
+   FPset(2,2,7)
+   v:=View_Open(0,0,15,15,2,1)
+   FPset(2,2,9)
+   FOR n:=1 TO 8
+      View_Swap(0,1)
+      View_Swap(v,0)
+   NEXT
+   View_Swap(0,1)
+   VW_FlClose()
+   FWrite(h,LTrim(Str(FPoint(2,2))) + "/")
+   View_Swap(v,0)
+   FWrite(h,LTrim(Str(FPoint(2,2))) + "/")
+   View_Close(v,1)
+   FWrite(h,LTrim(Str(FPoint(2,2))))
+   VW_FlOpen("EXIT.VW")
+   TextMode()
+   FClose(h)
+RETURN
+""")
+        self.assertEqual((self.work / "RESULT.TXT").read_bytes(), b"11/458/7/9/7")
+        self.assertFalse((self.work / "CACHE.VW").exists())
+        self.assertFalse((self.work / "EXIT.VW").exists())

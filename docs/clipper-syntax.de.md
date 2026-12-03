@@ -148,4 +148,4 @@ Die [Tools-Referenz](referenz/clipper-tools.de.md) beschreibt verfügbare Zeiche
 
 ### Flipper 5.0
 
-Das Flipper-Profil bietet fünf Grafikmodi im IDE-Textpanel, darunter VGA mit 640 × 480 Pixeln. Es umfasst Zeichnen, Ausschnitte, Eingabe, indizierte Bilder, Linien- und Punktdiagramme sowie PostScript-Rasterexport. [Flipper-Referenz](referenz/flipper.de.md) · [VGA-How-to](howtos/flipper-vga.de.md)
+Das Flipper-Profil unterstützt CGA-, EGA- und VGA-Grafik, CAD-Zeichnungen, Diagramme und Regressionen. Das Textpanel verarbeitet Maus- und Tastatureingaben. Druck- und Plotterausgaben lassen sich als PostScript- und HP-GL-Dateien speichern. [Flipper-Referenz](referenz/flipper.de.md) · [VGA-How-to](howtos/flipper-vga.de.md)

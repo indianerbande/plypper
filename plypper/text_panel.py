@@ -54,13 +54,28 @@ class TextPanelTerminal(Terminal):
         self.show_screen(frame)
         self.next_frame = now + 1 / 30
 
+    def write(self, row, col, text, attribute=None):
+        screen = self.graphics
+        if screen is not None and screen.driver is None and screen.text_fallback is not None:
+            screen.text_fallback()
+        super().write(row, col, text, attribute)
+
     def render_clear(self):
+        if self.graphics is not None and self.graphics.driver is not None:
+            self.graphics.driver.redraw()
+        self.present()
+
+    def render_screen(self):
+        if self.graphics is not None and self.graphics.driver is not None:
+            self.graphics.driver.redraw()
         self.present()
 
     def render_cursor(self):
         self.present()
 
     def render_text(self, row, col, text, attribute):
+        if self.graphics is not None and self.graphics.driver is not None:
+            self.graphics.driver.paint(row, col, text, attribute)
         self.present()
 
     def set_graphics(self, screen):
@@ -98,6 +113,8 @@ class TextPanelTerminal(Terminal):
             mode = raw.get("textMode")
             if isinstance(mode, str) and mode in TEXT_MODES:
                 self.resize_panel(*TEXT_MODES[mode])
+            if self.graphics is not None and self.graphics.mouse_enabled and self.graphics.tablet is not None and "tablet" in raw:
+                return self.graphics.tablet(raw["tablet"])
             return self.graphics_pointer(raw.get("pointer"))
         if isinstance(raw, str) and (raw in KEY_CODES or len(raw) == 1):
             return raw

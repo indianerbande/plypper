@@ -11,7 +11,7 @@ from .storage import FilePaths, atomic_write, data_path
 HEADER = Struct("<4H")
 RECORD = Struct("<3H2B")
 MAGIC = 0xE3A5
-PLANES = {3: 4, 9: 1}
+PLANES = {1: 1, 3: 4, 9: 1}
 
 
 def picture_path(name, suffix=".PIC"):
@@ -58,7 +58,8 @@ class PictureFile:
         row_bytes, height, width, left, right = RECORD.unpack_from(self.data, offset)
         end = offset + RECORD.size + row_bytes * height
         if (not 0 < width <= 4096 or not 0 < height <= 4096 or row_bytes % planes
-                or left > 7 or row_bytes // planes * 8 != left + width + right
+                or left > 7 or (self.kind == 1 and left % 2)
+                or row_bytes // planes * 8 != left + width * (2 if self.kind == 1 else 1) + right
                 or end > len(self.data)):
             raise ValueError("Invalid Flipper PIC raster")
         return self.data[offset:end]
@@ -71,6 +72,11 @@ class PictureFile:
         pixels = bytearray()
         for row in range(height):
             start = RECORD.size + row * row_bytes
+            if self.kind == 1:
+                for column in range(left, left + width * 2, 2):
+                    byte, shift = divmod(column, 8)
+                    pixels.append((record[start + byte] >> (6 - shift)) & 3)
+                continue
             for column in range(left, left + width):
                 byte, bit = divmod(column, 8)
                 pixels.append(sum(((record[start + plane * stride + byte] >> (7 - bit)) & 1) << plane
@@ -86,14 +92,18 @@ class PictureFile:
         if not 1 <= index <= len(self.offsets) or not 0 < image.width <= 4096 or not 0 < image.height <= 4096:
             return -1
         planes = PLANES[self.kind]
-        stride = (image.width + 7) // 8 + 1
+        bits = 2 if self.kind == 1 else 1
+        stride = (image.width * bits + 7) // 8 + 1
         row_bytes = stride * planes
-        record = bytearray(RECORD.pack(row_bytes, image.height, image.width, 0, stride * 8 - image.width))
+        record = bytearray(RECORD.pack(row_bytes, image.height, image.width, 0, stride * 8 - image.width * bits))
         for row in range(image.height):
             destination = bytearray(row_bytes)
             start = row * image.width
             for column, color in enumerate(image.pixels[start:start + image.width]):
-                byte, bit = divmod(column, 8)
+                byte, bit = divmod(column * bits, 8)
+                if self.kind == 1:
+                    destination[byte] |= (color & 3) << (6 - bit)
+                    continue
                 for plane in range(planes):
                     if color & (1 << plane):
                         destination[plane * stride + byte] |= 0x80 >> bit
@@ -148,7 +158,7 @@ class PictureFiles:
             path = picture_path(name)
             if any(file.path == path for file in self.handles.values()):
                 return 0
-            kind = 9 if self.flipper.screen.color_mask == 1 else 3
+            kind = {1: 9, 3: 1, 15: 3}[self.flipper.screen.color_mask]
             picture = PictureFile(path, kind, 7, [0] * size, b"")
             picture.commit(picture.offsets, bytes(HEADER.size + 4 * size))
             return self._open(picture)
@@ -165,7 +175,7 @@ class PictureFiles:
             return 0
 
     def close(self, handle):
-        self.handles.pop(handle, None)
+        return int(self.handles.pop(handle, None) is not None)
 
     def size(self, handle):
         file = self.handles.get(handle)
@@ -182,7 +192,9 @@ class PictureFiles:
     def capture(self, x1, y1, x2, y2, index, handle):
         file = self.handles.get(handle)
         image = self.flipper._capture(x1, y1, x2, y2)
-        if file is None or image is None:
+        if file is None:
+            return self.flipper.failure(21, 45)
+        if image is None:
             return -1
         try:
             return file.store(int(index), image)
@@ -192,7 +204,9 @@ class PictureFiles:
     def display(self, x, y, index, handle):
         file = self.handles.get(handle)
         index = int(index)
-        if file is None or not 1 <= index <= len(file.offsets):
+        if file is None:
+            return self.flipper.failure(21, 44)
+        if not 1 <= index <= len(file.offsets):
             return -1
         if file.occupied(index):
             try:

@@ -50,6 +50,8 @@ The output window draws each cell's background and character, then overlays the 
 
 In graphics mode the screen state also contains a `graphics` object with `width`, `height`, `palette`, and `pixels`. `pixels` contains one palette index per pixel, encoded as Base64 in row-major order. The IDE window sends mouse events as `{"pointer":{"x":20,"y":24,"buttons":0}}` with logical graphics coordinates. The debugger uses `plypperPointer` for these events. Graphics mode is available in the IDE and through `--text-panel`.
 
+A panel client can send a stylus sample with `{"tablet":{"x":200,"y":100,"maxX":1000,"maxY":500,"buttons":1}}`. Tablet coordinates start at the bottom left. `TAB_MODE(1,1)` selects absolute positioning across the full area.
+
 ## Output outside the IDE
 
 | Startup command | Display and input |

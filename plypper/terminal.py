@@ -541,6 +541,10 @@ class Terminal:
         bottom, right = min(bottom, self.row_count - 1), min(right, self.column_count - 1)
         if top > bottom or left > right:
             return
+        if (vertical or horizontal) and self.graphics is not None and self.graphics.driver is not None:
+            if not self.graphics.driver.buffered:
+                return
+            self.graphics.driver.scrolls += 1
         saved = self.save(top, left, bottom, right)
         width, height = right - left + 1, bottom - top + 1
         blank = (" ", self.standard)
@@ -626,6 +630,12 @@ class Terminal:
 
     def next_line(self):
         if self.row == self.row_count - 1:
+            driver = self.graphics.driver if self.graphics is not None else None
+            if driver is not None:
+                if not driver.buffered:
+                    self.cursor(self.row, 0)
+                    return
+                driver.scrolls += 1
             if self.active_window:
                 surface = self.surface
                 top, left, bottom, right = surface.work_area
@@ -642,7 +652,7 @@ class Terminal:
                 self.attributes.append(bytearray([self.standard]) * self.column_count)
             if self.last_row is not None:
                 self.last_row = max(0, self.last_row - 1)
-            if self.windows:
+            if self.windows or driver is not None:
                 self.redraw_screen()
             else:
                 self.emit(ansi_color(self.standard) + "\x1b[1S\x1b[0m")

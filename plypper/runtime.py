@@ -320,9 +320,13 @@ class Runtime:
         finally:
             try:
                 self.work_areas.close_all(flush=False)
-                self.terminal.close()
-                self.files.close_all()
-                self.file_copies.close()
+                try:
+                    if self.flipper is not None:
+                        self.flipper.close()
+                finally:
+                    self.terminal.close()
+                    self.files.close_all()
+                    self.file_copies.close()
             finally:
                 try:
                     self.printer.close()
@@ -380,6 +384,8 @@ class Runtime:
         if name in FLIPPER_FUNCTIONS:
             if self.flipper is None:
                 self.flipper = Flipper(self.terminal, self.printer)
+                if "ENTER_PNT" in self.routines:
+                    self.flipper.enter_point = lambda: self.invoke("ENTER_PNT", [])
             if name in FLIPPER_REFERENCE_FUNCTIONS:
                 references = {i: arg for i, arg in enumerate(args) if isinstance(arg, Cell)}
                 return FLIPPER_FUNCTIONS[name](self.flipper, *values, references=references)
@@ -529,6 +535,17 @@ class Runtime:
         else:
             cell.value = []
         self.form.clear_read()
+
+    def range_check(self, field, unused, low, high):
+        if not field.get("CHANGED"):
+            return True
+        value = field.cell.value
+        if self.apply_binary("GREATER_EQUAL", value, low) and self.apply_binary("LESS_EQUAL", value, high):
+            return True
+        if self.form.scoreboard:
+            first, last = self.display_value(low).lstrip(), self.display_value(high).lstrip()
+            self.form.show_range_message(f"Range: {first} - {last}")
+        return False
 
     def read_get_fields(self, fields, save=False):
         if self.inspection_steps is not None:
@@ -2364,6 +2381,7 @@ class Runtime:
 # The linker and VM use the same names.
 BUILTINS = {
     "CHYDONE": Runtime.superclass_done,
+    "RANGECHECK": Runtime.range_check,
     "_PLYPPER_CLEAR_MEMORY": Runtime.clear_memory,
     "_PLYPPER_CLEAR_ALL": Runtime.clear_all,
     "_PLYPPER_SAVE_MEMORY": Runtime.save_memory,
@@ -2500,7 +2518,7 @@ BUILTINS = {
     "MAX": lambda vm, left, right: left if binary("GREATER", left, right, vm.exact) else right,
     "MEMORY": Runtime.memory,
     "LTRIM": Runtime.ltrim,
-    "RTRIM": Runtime.rtrim,
+    "RTRIM": Runtime.rtrim, "TRIM": Runtime.rtrim,
     "CHR": Runtime.chr,
     "EVAL": Runtime.eval,
     "SPACE": Runtime.space,
@@ -2568,7 +2586,7 @@ BUILTINS = {
     "LOWER": lambda vm, text: vm.case_text(text, False),
     "LEFT": lambda vm, text, length: text[:max(0, int(require_number(length)))],
     "RIGHT": lambda vm, text, length: text[max(0, len(text) - max(0, int(require_number(length)))):],
-    "REPLICATE": lambda vm, text, count: text * int(require_number(count)),
+    **dict.fromkeys(("REPLICATE", "REPL"), lambda vm, text, count: text * int(require_number(count))),
     "CSETALL": Runtime.tools_all,
     "CSETDATE": lambda vm, *args: vm.tools_date_format(),
     "CSETDECI": lambda vm, *args: vm.decimal_places,

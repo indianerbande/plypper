@@ -114,7 +114,7 @@ Häufige Auswahlklauseln sind `ALL`, `REST`, `NEXT n`, `RECORD n`, `FOR` und `WH
 | `@ Zeile, Spalte`, `@ Zeile, Spalte SAY Ausdruck [PICTURE Maske] [COLOR Farbe]` | Positionieren den Cursor oder schreiben formatierten Text. Zeile und Spalte beginnen bei 0. |
 | `@ Oben, Links, Unten, Rechts BOX Rahmen [COLOR Farbe]` | Zeichnet einen Rahmen mit optionaler Füllung aus der Rahmenzeichenfolge. |
 | `@ Oben, Links CLEAR TO Unten, Rechts` | Löscht die Zellen des Ausschnitts in der aktuellen Textfarbe und positioniert den Cursor. |
-| `@ Zeile, Spalte GET Variable [PICTURE Maske] [WHEN Ausdruck] [VALID Ausdruck]` | Registriert ein Eingabefeld für das nächste `READ`. `WHEN` entscheidet über das Betreten, `VALID` über das Verlassen. |
+| `@ Zeile, Spalte GET Variable [PICTURE Maske] [WHEN Ausdruck] [VALID Ausdruck]` | Registriert ein Eingabefeld für das nächste `READ`. `WHEN` entscheidet über das Betreten, `VALID` über das Verlassen. Mit `RANGE Untergrenze,Obergrenze` muss ein geänderter Feldwert zwischen den beiden Grenzen einschließlich liegen. |
 | `@ … GET Variable CHECKBOX …` | Bindet einen logischen Wert an eine bedienbare Checkbox. |
 | `@ … GET Variable LISTBOX aEintraege` | Bindet eine Position oder einen Zeichenwert an eine sichtbare Liste. |
 | `@ … GET Variable PUSHBUTTON …` | Registriert eine Schaltfläche für die Textmaske. Der geprüfte Umfang enthält Tastatur und `STATE`. |

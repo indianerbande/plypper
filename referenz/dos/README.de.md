@@ -94,6 +94,11 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - Fall 125 prüft Flipper-Grafikmodi, Zeichnen, Bildkopien, Ausschnitte und Diagrammdaten. [Fall 125](fall125/README.de.md)
 - Die Fälle 126–129 prüfen PIC-Dateien, Schriften, Zeichnen und Skalierung sowie grafische Menüs. [Fall 126](fall126/README.de.md) · [Fall 127](fall127/README.de.md) · [Fall 128](fall128/README.de.md) · [Fall 129](fall129/README.de.md)
 - Fall 130 prüft lineare Regression und wissenschaftliche Notation. [Fall 130](fall130/README.de.md)
+- [Fall 131 · CAD-Ebenen, Objekte und Zeichnungsdateien](fall131/README.de.md)
+- [Fall 132 · Diagrammanalyse und Eingabegrenzen](fall132/README.de.md)
+- [Fall 133 · Drucker- und Plottergrafik](fall133/README.de.md)
+- [Fall 134 · Tastaturmakros, Mausposition und gesicherte Ansichten](fall134/README.de.md)
+- [Fall 135 · Logische Adapter und CGA-Bilddateien](fall135/README.de.md)
 
 ## Originalbeispiele der Tools
 

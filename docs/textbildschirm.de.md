@@ -57,6 +57,8 @@ Mausereignisse als `{"pointer":{"x":20,"y":24,"buttons":0}}` mit Koordinaten
 auf der logischen Grafikfläche. Der Debugger verwendet dafür `plypperPointer`.
 Der Grafikmodus ist über die IDE und über `--text-panel` verfügbar.
 
+Ein Panel-Client kann mit `{"tablet":{"x":200,"y":100,"maxX":1000,"maxY":500,"buttons":1}}` eine Stiftprobe schicken. Der Ursprung der Tablettfläche liegt links unten. `TAB_MODE(1,1)` aktiviert die absolute Positionierung auf der gesamten Fläche.
+
 ## Ausgabe außerhalb der IDE
 
 | Startweg | Darstellung und Eingabe |

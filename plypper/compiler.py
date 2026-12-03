@@ -115,7 +115,7 @@ class RoutineCompiler:
         elif keyword == "FIELD" and (len(tokens.items) < 2 or tokens.items[1].value != "->"):
             tokens.take()
             self.field_declaration(tokens)
-        elif tokens.accept("PARAMETERS"):
+        elif tokens.accept("PARAMETERS") or tokens.accept("PARAMETER"):
             if self.executable_statement or self.dynamic_parameters or self.routine.parameters:
                 raise CompileError(location)
             self.dynamic_parameters = True
@@ -734,7 +734,7 @@ class RoutineCompiler:
             kind = tokens.take()
             self.gui_get(tokens, kind, binding_name, 2)
             return
-        clauses = self.get_clauses(tokens, ("PICTURE", "VALID", "WHEN", "COLOR"))
+        clauses = self.get_clauses(tokens, ("PICTURE", "VALID", "WHEN", "COLOR", "RANGE"))
         for clause in ("PICTURE", "VALID", "WHEN"):
             self.code.extend(clauses.get(clause, [["CONST", None]]))
         instruction = ["MAKE_BOUND_GET", binding_name]
@@ -760,12 +760,23 @@ class RoutineCompiler:
 
     def get_clauses(self, tokens, allowed):
         clauses = {}
-        while tokens.peek().value in allowed:
-            kind = tokens.take()
-            if kind in clauses:
+        while tokens.peek().kind == "name":
+            word = tokens.peek().value
+            matches = [clause for clause in allowed if word == clause or (len(word) >= 4 and clause.startswith(word))]
+            if len(matches) != 1:
+                break
+            kind = matches[0]
+            tokens.take()
+            if kind in clauses or (kind == "RANGE" and "VALID" in clauses):
                 raise CompileError(tokens.location)
             body = []
             self.expression(tokens, body, self.locals)
+            if kind == "RANGE":
+                tokens.expect(",")
+                self.expression(tokens, body, self.locals)
+                check = [["GET_LOCAL", "<GET>"], ["CONST", None], *body, ["CALL", "RANGECHECK", 4], ["RETURN"]]
+                clauses["VALID"] = [["CLOSURE", ["<GET>"], check]]
+                continue
             if kind in ("VALID", "WHEN"):
                 body = [["CLOSURE", [], [*body, ["RETURN"]]]]
             clauses[kind] = body

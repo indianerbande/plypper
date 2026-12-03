@@ -92,7 +92,10 @@ def pcx_encode(image, planes, width, height, palette):
 def postscript_image(image, palette, page_width, page_height, width, height, left, top):
     """Encode an image and its placement on one PostScript page."""
     colors = [bytes.fromhex(color[1:]) for color in palette]
-    rgb = b"".join(colors[pixel] for pixel in image.pixels)
+    rgb = bytearray(3 * len(image.pixels))
+    for channel in range(3):
+        lookup = bytes(color[channel] for color in colors).ljust(256, b"\0")
+        rgb[channel::3] = image.pixels.translate(lookup)
     lines = [
         f"<< /PageSize [{page_width:g} {page_height:g}] >> setpagedevice",
         "gsave", f"{left:g} {page_height - top - height:g} translate", f"{width:g} {height:g} scale",

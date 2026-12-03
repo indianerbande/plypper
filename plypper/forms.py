@@ -327,6 +327,7 @@ class Form:
         self.escape = True
         self.insert = False
         self.scoreboard = True
+        self.range_message = None
         self.bell = False
         self.intensity = True
         self.delimiters = False
@@ -525,6 +526,8 @@ class Form:
         try:
             editor.paint(screen)
             for key, code in screen.events():
+                if self.range_message:
+                    self.clear_range_message()
                 binding = self.key_binding(code) if self.key_binding is not None else None
                 if binding is not None:
                     self.evaluate(binding)
@@ -594,14 +597,34 @@ class Form:
             else:
                 raise ValueError("READ ended before Enter or Escape")
         finally:
+            if self.range_message:
+                self.clear_range_message()
             editor.close(screen)
             if has_listbox:
                 screen.cursor(screen.row_count - 2, 0)
         if not save:
             fields.clear()
 
+    def show_range_message(self, message):
+        screen = self.terminal
+        text = message[:screen.column_count - 1]
+        column = min(60, screen.column_count - 1 - len(text))
+        cursor = screen.row, screen.col
+        screen.write(0, column, text)
+        screen.cursor(*cursor)
+        self.range_message = column, len(text)
+
+    def clear_range_message(self):
+        column, length = self.range_message
+        screen = self.terminal
+        cursor = screen.row, screen.col
+        screen.write(0, column, " " * length)
+        screen.cursor(*cursor)
+        self.range_message = None
+
     def validate(self, editor):
-        if editor.changed:
+        changed = editor.changed
+        if changed:
             if not editor.assign():
                 editor.position = 0
                 editor.paint(self.terminal)
@@ -611,15 +634,17 @@ class Form:
         editor.paint(self.terminal)
         if editor.field.valid is None:
             return True
+        editor.changed = changed
         result = self.check_valid(editor.field)
         editor.reset()
+        editor.changed = changed and not result
         editor.paint(self.terminal)
         return result
 
     def check_valid(self, field):
         if field.valid is None:
             return True
-        result = self.evaluate(field.valid)
+        result = self.evaluate(field.valid, field)
         if type(result) is not bool:
             raise ValueError("GET VALID must return a logical value")
         return result

@@ -53,6 +53,7 @@ class Menus:
         self.colors = (7, 0, 0, 7, 8, 0, 0, 0, 1, 7, 1, 0, 8, 0)
         self.last_menu = 0
         self.last_item = 0
+        self.tracking_popup = None
         self.exclusive = None
         self.scrollbars = {}
 
@@ -60,6 +61,7 @@ class Menus:
         for menu in self.stacks.values():
             menu.active = menu.visible = False
             menu.backing = None
+        self.tracking_popup = None
         self.order.clear()
         self.scrollbars.clear()
 
@@ -77,10 +79,11 @@ class Menus:
             raise ValueError("MENU_COLOR requires fourteen attributes")
         self.colors = tuple(int(value) for value in values)
 
-    def edit(self, handle, hover, enabled):
+    def edit(self, handle, hover, enabled=None):
         if (menu := self.stacks.get(handle)) is not None:
             menu.hover = bool(hover)
-            menu.active = bool(enabled) and menu.visible
+            if enabled is not None:
+                menu.active = bool(enabled) and menu.visible
 
     @staticmethod
     def _add(menu, button):
@@ -148,6 +151,8 @@ class Menus:
             return
         if handle not in self.order:
             self.order.append(handle)
+        if not menu.visible and menu.save and self.flipper.screen.pointer.buttons:
+            self.tracking_popup = handle
         menu.visible = menu.active = True
         self._paint(menu, capture=menu.save and menu.backing is None)
 
@@ -156,6 +161,8 @@ class Menus:
         if menu is None:
             return
         menu.visible = menu.active = False
+        if handle == self.tracking_popup:
+            self.tracking_popup = None
         if handle in self.order:
             self.order.remove(handle)
         flipper = self.flipper

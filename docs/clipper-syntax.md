@@ -103,4 +103,4 @@ The [Tools reference](referenz/clipper-tools.md) covers available string, file, 
 
 ### Flipper 5.0
 
-The Flipper profile provides five graphics modes in the IDE text panel, including VGA at 640 × 480. It covers drawing, viewports, graphics input, indexed images, line and point charts, and PostScript raster export. [Flipper reference](referenz/flipper.md) · [VGA how-to](howtos/flipper-vga.md)
+The Flipper profile supports CGA, EGA and VGA graphics, CAD drawings, charts and regression analysis. The text panel handles mouse and keyboard input. Printer and plotter output can be saved as PostScript and HP-GL files. [Flipper reference](referenz/flipper.md) · [VGA how-to](howtos/flipper-vga.md)

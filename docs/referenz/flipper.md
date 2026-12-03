@@ -2,7 +2,7 @@
 
 [Deutsch](flipper.de.md)
 
-Plypper displays Flipper graphics in the IDE output window. Automated runs can use `--text-panel`. Coordinates begin at the top left at `(0, 0)). X increases to the right and Y increases downwards. [VGA how-to](../howtos/flipper-vga.md) · [Text panel protocol](../textbildschirm.md#flipper-graphics)
+Plypper displays Flipper graphics in the IDE output window. Automated runs can use `--text-panel`. Coordinates begin at the top left at `(0, 0)`. X increases to the right and Y increases downwards. [VGA how-to](../howtos/flipper-vga.md) · [Text panel protocol](../textbildschirm.md#flipper-graphics)
 
 ## Initialization and graphics modes
 
@@ -14,7 +14,9 @@ Plypper displays Flipper graphics in the IDE output window. Automated runs can u
 | 2 | 14 | 640 × 200 | 16 |
 | 3 | 16 | 640 × 350 | 16 |
 | 4 | 18 | 640 × 480 | 16 |
-| 9 | 15 | 640 × 350 | 2 |
+| 9 | 15 or 17 | 640 × 350 or 640 × 480 | 2 |
+
+`RET_CARD()` and `RET_DISPLY()` report the logical adapter and display. After `SET_DISPLY(1)`, `GRAPHMODE(1)` selects 320 × 200 four-color CGA. `FCOLOR(background,palette)` selects the visible colors. A VGA adapter initially returns BIOS mode 17 for mode 9, or 15 after selecting an EGA mode.
 
 `FSCREEN()` activates the selected mode with a blank surface and the default palette. Calling it while the surface is active preserves the image. `TEXTMODE()` returns to the text grid. `RET_BIOS()` returns the active graphics mode or `3` in text mode. `GRMAX_X()` and `GRMAX_Y()` return the highest coordinates of the last activated surface.
 
@@ -40,7 +42,7 @@ Plypper displays Flipper graphics in the IDE output window. Automated runs can u
 
 `PIC_GET()` copies a rectangular area to memory. `PIC_PUT(x,y,nAction)` places it. Action 1 replaces pixels, 2 inverts the source, and 3–5 combine it with the destination using AND, OR, or XOR. `PIC_FREE()` releases the image. `PCX_HEADER(cFile,aHeader)` reads twelve header fields. `FPCX_PUT(x,y,cAction,cFile)` displays indexed PCX images with up to 16 colors. The actions are P, R, A, O, and X in the same order as `PIC_PUT()`.
 
-`FPIC_CREAT()` and `FPIC_OPEN()` open indexed PIC files of type 3 (four-plane EGA/VGA) and type 9 (single-plane monochrome). `FPIC_GET()` and `FPIC_PUT()` write and read individual pictures. Saving to index 0 chooses the next free slot. `FPIC_DEL()` removes the index. `FPIC_PACK()` compacts a closed file. `RET_FSIZE()`, `RET_PICTYP()`, and `IS_FINDEX()` read capacity, type, and slot occupancy. `PCX_TO_PIC()` and `PIC_TO_PCX()` transfer indexed images between both formats.
+`FPIC_CREAT()` and `FPIC_OPEN()` open indexed PIC files of type 1 (packed two-bit CGA), type 3 (four-plane EGA/VGA), and type 9 (single-plane monochrome). `FPIC_GET()` and `FPIC_PUT()` write and read individual pictures. Saving to index 0 chooses the next free slot. `FPIC_DEL()` removes the index. `FPIC_PACK()` compacts a closed file. `RET_FSIZE()`, `RET_PICTYP()`, and `IS_FINDEX()` read capacity, type, and slot occupancy. `PCX_TO_PIC()` and `PIC_TO_PCX()` transfer indexed images between both formats.
 
 `VIDEO_PAGE(nVisible,nWritable)` selects separate logical pages numbered 0–7. `COPY_VPAGE()` copies a page. `INIT_VIDEO()` resets the picture stack. `PUSH_PIC()` and `POP_PIC()` save and restore up to ten rectangles in reverse order.
 
@@ -70,6 +72,24 @@ Plypper displays Flipper graphics in the IDE output window. Automated runs can u
 
 `PRT_AREA()` and `PRT_SCREEN()` write color raster pages to a PostScript file for the host print workflow. The default destination uses the program's name with a `.ps` suffix. Use `SET PRINTER TO "graphic.ps"` to select a destination. `PRT_SCALE()` selects centimeters, inches, or absolute scaling. Sizes and margins use hundredths of the selected unit. `PRT_STAT()` and `RET_PRTDN()` report the file export status and progress. The resulting PostScript document can be printed through the host print system.
 
+## Mouse coordinates, macros and errors
+
+`POS_SIZE()` derives the field width and decimal places from the world scale. Use `POS_SIZE(8,2)` to set them and `POS_SIZE(@width,@decimals)` to read them back. `POS_ATTR()`, `POS_COLOR()` and `POS_ONOFF()` configure the position readout for a mouse region. `POS_REFER(x,y)` sets its origin. `POS_ABS(1)` displays absolute values. `POS_HORZ()` and `POS_VERT()` return the resulting coordinates. In the viewport selected by `REGN_SNAP()`, the right mouse button can snap to geometry or the CAD grid according to `POS_SNAP()`.
+
+`KEY_MACRO("Az")` replaces any pending macro. The next two calls to `KEY_PRESS()` each return 514 (macro plus keyboard), as in DOS. `KP_ASCII()` returns 65 and 122. The panel also accepts tablet events. `TAB_MODE()` selects absolute or relative positioning and `TAB_RESIZE()` sets the active area. [Text panel protocol](../textbildschirm.md#flipper-graphics)
+
+`RET_ERRFUN()` returns the function number for the last recorded error and `RET_ERROR()` returns its code. In the tested DOS build, either query clears the function number. The error code remains available. Read `RET_ERRFUN()` first when both values are needed. `VW_FLOPEN("TEMP.VW")` creates a new scratch file for saved viewports. `VW_FLCLOSE()` moves any live images to memory and removes the file.
+
+## Clipper text in graphics mode
+
+`DRV_SETUP(25,80)` enables a character grid for ordinary `@ … SAY`, `GET` and `READ` operations. `DRV_FONT()` selects a Flipper font and `DRV_SIZE()` changes the grid bounds. `DRV_CURSOR()` sets the cursor color and height. `DRV_SCROLL()` reports scrolls since the last query. Scrolling requires both dimensions in `DRV_SETUP()`. `DRV_WRITE(cImage)` paints a text-mode `SAVESCREEN()` snapshot with its color attributes. `TEXTMODE()` restores the previous grid dimensions. Host tests exercise this Summer ’87 profile with an edited GET field, a saved screen, cursor settings and scrolling.
+
+## CAD, charts and printer drivers
+
+The CAD reference covers object groups, interactive editing and DOS file exchange. The chart reference covers log axes, polynomial fitting and splines. The output reference describes raster pages, PostScript, HP-GL and printer tables. [CAD](flipper-cad.md) · [Charts and analysis](flipper-charts.md) · [Printing and plotting](flipper-output.md)
+
 ## Compatibility status
 
-DOS cases 125–130 check modes, pixels, packed PIC files, bitmap fonts, axis settings, arcs, menu management, and regression. Host tests also cover PCX export, video pages, chart pixels, mouse regions, menu selection, timers, and PostScript files. The rasterization of fonts, outlines, and charts can vary from DOS. Open areas include CAD objects, Summer ’87 graphics driver integration, additional chart and analysis functions, and specialized printer and plotter drivers. [DOS reference cases](../../referenz/dos/README.md) · [Host tests](../../tests/test_flipper.py) · [Registered calls](../../plypper/flipper.py)
+Plypper registers 367 of the 375 Norton Guide calls. One more entry, `ENTER_PNT()`, is a callback into the Clipper program. The seven remaining calls are `BIOS_MODE()`, `COM_SETUP()` and the five `ICOM_*` functions.
+
+DOS cases 125–135 cover CGA and VGA images, CAD files in both directions, input, chart values and printer settings. With the original distribution, run `python3 referenz/flipper_demo.py /path/to/extracted/distribution` to draw and save a box in the unmodified `C_DEMO.PRG`. The same run edits an ordinary Clipper GET field in graphics mode in `G_EXAM28.PRG`. Fonts, outlines and charts can rasterize differently from DOS. Direct serial hardware and vendor-specific BIOS modes are outside the host profile. [DOS reference cases](../../referenz/dos/README.md) · [Demo check](../../referenz/flipper_demo.py) · [Host tests](../../tests/test_flipper.py)

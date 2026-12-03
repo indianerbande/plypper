@@ -77,7 +77,13 @@ def load_font(path):
     positions = unpack_from(f"<{count + 1}H", data, offsets)
     glyphs = {}
     if stroke:
-        if not 84 <= widths <= offsets - 2 * count or pixels + 2 * positions[-1] > len(data):
+        # Distributed stroke fonts count a final terminator word beyond the
+        # vector payload. An extra entry in the width table identifies them.
+        available = (len(data) - pixels) // 2
+        if (offsets - widths == 2 * (count + 1) and stride == len(data) - pixels
+                and positions[-1] == available + 1):
+            positions = (*positions[:-1], available)
+        if not 84 <= widths <= offsets - 2 * count or positions[-1] > available:
             raise ValueError("Invalid Flipper stroke font")
         advances = unpack_from(f"<{count}H", data, widths)
         for i, (start, end) in enumerate(zip(positions, positions[1:])):
@@ -130,11 +136,13 @@ class GraphicText:
             return 0
         try:
             path = FilePaths.native(name.strip())
+            if not path.is_file() and name.startswith("\\") and not name.startswith("\\\\"):
+                path = FilePaths.native(name.strip().lstrip("\\"))
             if not path.is_file() or path.stat().st_size > 2 * 1024 * 1024:
-                return -1
+                return self.flipper.failure(16, 66, -1)
             font = load_font(path)
         except (OSError, ValueError):
-            return -1
+            return self.flipper.failure(16, 66, -1)
         scale = 100 if font.stroke else 1
         self.styles[handle] = FontStyle(font, magnify_x=scale, magnify_y=scale)
         return handle
@@ -142,6 +150,8 @@ class GraphicText:
     def select(self, handle):
         if handle in self.styles:
             self.current = int(handle)
+        else:
+            self.flipper.failure(18, 68)
         return 0
 
     def close(self, handle):
@@ -153,7 +163,7 @@ class GraphicText:
     def size(self, handle):
         style = self.styles.get(handle)
         if style is None:
-            return 0
+            return self.flipper.failure(18, 65, 0)
         return (style.font.height - 1) // 2 if style.font.stroke else style.font.height
 
     def type(self, handle=0):
@@ -171,14 +181,14 @@ class GraphicText:
     def colors(self, handle, foreground, background=-1, *, references):
         style = self._style(handle)
         if style is None:
-            return -1
+            return self.flipper.failure(18, 60, -1)
         self._query_or_set(style, ("foreground", "background"), (foreground, background), references)
         return 1
 
     def magnify(self, handle, width, height, *, references):
         style = self._style(handle)
         if style is None:
-            return -1
+            return self.flipper.failure(18, 61, -1)
         limits = (32767, 32767) if style.font.stroke else (4, 10)
         if any(index not in references and (value is None or not 1 <= value <= limit)
                for index, (value, limit) in enumerate(zip((width, height), limits), 1)):
@@ -189,7 +199,7 @@ class GraphicText:
     def set_underline(self, handle, location, thickness, color, *, references):
         style = self._style(handle)
         if style is None:
-            return -1
+            return self.flipper.failure(18, 63, -1)
         result = list(style.underline)
         for index, value in enumerate((location, thickness, color)):
             if index + 1 in references:
@@ -265,7 +275,7 @@ class GraphicText:
         x, y = self.get_position(*(args[:-1] + (None,) * (3 - len(args))))
         self._paint(x, y, text, self.styles[self.current], self.get_colors[:2])
 
-    def get_edit(self, x, y, text, picture):
+    def get_edit(self, x, y, text, picture, *, cancel_returns_none=False):
         if self.flipper.terminal.graphics is not self.flipper.screen or not text:
             return text
         x, y = self.get_position(x, y)
@@ -289,6 +299,8 @@ class GraphicText:
             if isinstance(key, GraphicsPointer):
                 continue
             if key == "esc":
+                if cancel_returns_none:
+                    return None
                 break
             if key in ("enter", "tab", "backtab", "up", "down"):
                 editor.assign()
@@ -316,7 +328,7 @@ class GraphicText:
             flipper._draw(px, y + height - alignment - 1, color)
         flipper.terminal.render_graphics()
 
-    def _paint(self, x, y, text, style, colors=None, *, fixed=False):
+    def _paint(self, x, y, text, style, colors=None, *, fixed=False, render=True):
         flipper = self.flipper
         if flipper.terminal.graphics is not flipper.screen:
             return
@@ -374,7 +386,8 @@ class GraphicText:
                 for px, py in flipper._line_points(x, y + delta, end_x, end_y + delta, 0xFFFF):
                     flipper._draw(px, py, flipper.color(color))
         self.position = x + offset * heading[0], y + offset * heading[1]
-        flipper.terminal.render_graphics()
+        if render:
+            flipper.terminal.render_graphics()
 
     def format(self, text):
         for index, part in enumerate(text.split("|")):

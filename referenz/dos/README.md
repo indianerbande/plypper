@@ -94,6 +94,11 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - Case 125 checks Flipper graphics modes, drawing, image copies, viewports, and chart data. [Case 125](fall125/README.md)
 - Cases 126–129 check PIC files, fonts, drawing and scaling, and graphics menus. [Case 126](fall126/README.md) · [Case 127](fall127/README.md) · [Case 128](fall128/README.md) · [Case 129](fall129/README.md)
 - Case 130 checks linear regression and scientific notation. [Case 130](fall130/README.md)
+- [Case 131 · CAD layers, objects and native drawings](fall131/README.md)
+- [Case 132 · Chart analysis, style and input ranges](fall132/README.md)
+- [Case 133 · Printer and plotter graphics](fall133/README.md)
+- [Case 134 · Keyboard macros, mouse position and viewport storage](fall134/README.md)
+- [Case 135 · Logical adapters and four-color CGA pictures](fall135/README.md)
 
 ## Original Tools examples
 
