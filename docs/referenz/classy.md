@@ -4,6 +4,8 @@
 
 `#include "CLASS(Y).CH"` enables class syntax in the current PRG module. The header ships with the toolchain. When building directly, list the module that contains the program entry point first. [Counter example](../howtos/classy-zaehler.md)
 
+If the same module also includes `SUPERCLS.CH`, the compiler reports `R2001`. [Class profiles](../clipper-syntax.md#supported-profiles)
+
 ## Declare classes and members
 
 | Syntax | Meaning |

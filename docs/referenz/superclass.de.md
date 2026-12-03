@@ -6,6 +6,8 @@ Plypper implementiert die Laufzeitfunktionen, in die ein SuperClass-Header die K
 
 ## Befehle mit SUPERCLS.CH
 
+Wähle für ein Modul mit `SUPERCLS.CH` das SuperClass-Profil. Ein zusätzliches aktives Include von `CLASS(Y).CH` führt zu Compilerfehler `R2001`. [Klassenprofile](../clipper-syntax.de.md#unterstützte-profile)
+
 Die Tabelle zeigt die Formen des geprüften Headerprofils. Die tatsächlich akzeptierten Schreibweisen richten sich nach den Regeln im Header der jeweiligen Installation.
 
 | Befehl oder Klausel | Wirkung |

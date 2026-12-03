@@ -215,6 +215,7 @@ class Preprocessor:
         self.commands = []
         self.translations = []
         self.active = set()
+        self.class_header = None
 
     def read(self, path):
         path = path.resolve()
@@ -253,11 +254,7 @@ class Preprocessor:
                     if name in CONDITIONAL:
                         self.condition(name, tokens, branches, enabled)
                     elif name == "INCLUDE":
-                        include = self.expand(tokens.items[tokens.offset:], start)
-                        argument = Tokens(include, start)
-                        name = argument.take("string")[1:-1]
-                        argument.finish()
-                        yield from self.read(self.find_include(name, start))
+                        yield from self.include(tokens)
                     else:
                         self.directive(name, tokens)
                 else:
@@ -499,6 +496,18 @@ class Preprocessor:
             yield from self.statements(expanded, location, depth + 1)
         elif expanded:
             yield Tokens(expanded, location)
+
+    def include(self, tokens):
+        location = tokens.location
+        argument = Tokens(self.expand(tokens.items[tokens.offset:], location), location)
+        name = argument.take("string")[1:-1]
+        argument.finish()
+        header = Path(name.replace("\\", "/")).name.upper()
+        if header in {"CLASS(Y).CH", "SUPERCLS.CH"}:
+            if self.class_header not in (None, header):
+                raise CompileError(location, "Choose either SUPERCLS.CH or CLASS(Y).CH in one module", "R2001")
+            self.class_header = header
+        yield from self.read(self.find_include(name, location))
 
     def find_include(self, name, location):
         relative = Path(name.replace("\\", "/"))

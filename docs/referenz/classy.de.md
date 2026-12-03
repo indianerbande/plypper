@@ -4,6 +4,8 @@
 
 `#include "CLASS(Y).CH"` aktiviert die Klassensyntax für das aktuelle PRG-Modul. Der Header gehört zur Toolchain. Beim direkten Build steht das Modul mit dem Programmeinstieg zuerst. [Zählerbeispiel](../howtos/classy-zaehler.de.md)
 
+Bindet dasselbe Modul zusätzlich `SUPERCLS.CH` ein, meldet der Compiler `R2001`. [Klassenprofile](../clipper-syntax.de.md#unterstützte-profile)
+
 ## Klassen und Mitglieder deklarieren
 
 | Syntax | Bedeutung |

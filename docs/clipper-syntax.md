@@ -31,6 +31,8 @@ The [starter project](../beispiele/einstieg/main.prg) shows a function call acro
 
 ## Supported profiles
 
+Use at most one class profile per module. When a module includes both `SUPERCLS.CH` and `CLASS(Y).CH`, the compiler reports `R2001` at the second active include. This also applies when another header includes either file.
+
 ### Class(y) 2.4b
 
 `#include "class(y).ch"` enables the Class(y) dialect. Plypper compiles classes and their methods directly to `.ply` bytecode. List the program PRG first when compiling, followed by the class modules. `plypper run` executes the bytecode. `plypper bundle` builds a standalone EXE. The runtime can still run bytecode from earlier Plypper versions.
@@ -45,7 +47,7 @@ The verified profile covers instance and class variables, class methods, `InitCl
 
 Sources with `#include "SUPERCLS.CH"` load the existing SuperClass header from an include directory. For the IDE and `compile --project`, set it in `build.includeDirectories`. For direct compiler calls, use `-I /path/to/INCLUDE`. The runtime provides the functions the header uses to build classes and objects. Tests cover independent instances, protected and read-only fields, messages with reference arguments, inheritance, `SuperBlock()`, `OClone()`, and renaming and removing inherited members. An assignment that violates field protection returns `"protected"` and preserves the field value in the verified profile.
 
-The optional DOS comparison uses a local SuperClass installation. Error paths for external calls to protected and private methods are open. [SuperClass reference](referenz/superclass.md) · [Account how-to](howtos/superclass-konto.md) · [DOS comparison](../referenz/dos/fall99/README.md)
+The optional DOS comparison uses a local SuperClass installation. Case 114 verifies the program abort after a disallowed call to a protected method. [SuperClass reference](referenz/superclass.md) · [Account how-to](howtos/superclass-konto.md) · [DOS comparison](../referenz/dos/fall99/README.md) · [Method protection](../referenz/dos/fall114/README.md)
 
 ### OOP text interface
 

@@ -31,6 +31,8 @@ Das [Einstiegsprojekt](../beispiele/einstieg/main.prg) zeigt einen Funktionsaufr
 
 ## Unterstützte Profile
 
+Wähle pro Modul höchstens ein Klassenprofil. Sind `SUPERCLS.CH` und `CLASS(Y).CH` im selben Modul aktiv eingebunden, meldet der Compiler `R2001` am zweiten Include. Das gilt auch, wenn ein weiterer Header eines der beiden Includes enthält.
+
 ### Class(y) 2.4b
 
 `#include "class(y).ch"` aktiviert den Class(y)-Dialekt. plypper
@@ -69,8 +71,8 @@ und Entfernen geerbter Mitglieder. Eine gesperrte Feldzuweisung liefert im
 geprüften Profil `"protected"` und lässt den Feldwert erhalten.
 
 Der optionale DOS-Vergleich verwendet eine lokal bereitgestellte
-SuperClass-Installation. Die Fehlerpfade beim externen Aufruf geschützter und
-privater Methoden sind offen. [SuperClass-Referenz](referenz/superclass.de.md) · [Konto-How-to](howtos/superclass-konto.de.md) · [DOS-Vergleich](../referenz/dos/fall99/README.de.md)
+SuperClass-Installation. Fall 114 prüft den Programmabbruch beim unzulässigen
+Aufruf einer geschützten Methode. [SuperClass-Referenz](referenz/superclass.de.md) · [Konto-How-to](howtos/superclass-konto.de.md) · [DOS-Vergleich](../referenz/dos/fall99/README.de.md) · [Methodenschutz](../referenz/dos/fall114/README.de.md)
 
 ### OOP-Textoberfläche
 

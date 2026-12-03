@@ -6,6 +6,8 @@ Plypper implements the runtime functions that a SuperClass header expands class 
 
 ## Commands with SUPERCLS.CH
 
+Use the SuperClass profile for a module that includes `SUPERCLS.CH`. If it also includes `CLASS(Y).CH`, the compiler reports `R2001`. [Class profiles](../clipper-syntax.md#supported-profiles)
+
 The table shows the forms in the verified header profile. The rules in the locally installed header determine the spellings it accepts.
 
 | Command or clause | Effect |

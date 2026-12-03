@@ -14,6 +14,40 @@ PROJECT = Path(__file__).resolve().parents[1]
 
 
 class ProjectCliTest(unittest.TestCase):
+    def test_conflicting_class_headers_report_the_second_include(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            source = root / "main.prg"
+            wrapper = root / "objects.ch"
+            output = root / "main.ply"
+            (root / "SUPERCLS.CH").write_text("#define SUPERCLASS_LOADED\n", encoding="ascii")
+            wrapper.write_text('#include "sUpErClS.cH"\n', encoding="ascii")
+            cases = (
+                ('#include "CLASS(Y).CH"\n#include "SUPERCLS.CH"\n', source, 2),
+                ('#include "SUPERCLS.CH"\n#include "CLASS(Y).CH"\n', source, 2),
+                ('#include "CLASS(Y).CH"\n#include "objects.ch"\n', wrapper, 1),
+            )
+            for includes, file, line in cases:
+                with self.subTest(includes=includes):
+                    source.write_text(includes + "PROCEDURE Main\nRETURN\n", encoding="ascii")
+                    build = self.plypper(root, "compile", source, "-o", output, "--diagnostics-format=json")
+                    self.assertEqual(build.returncode, 2, build.stderr)
+                    diagnostic, = json.loads(build.stderr)
+                    self.assertEqual((diagnostic["file"], diagnostic["line"]), (str(file), line))
+                    self.assertEqual(diagnostic["code"], "R2001")
+                    self.assertIn("either SUPERCLS.CH or CLASS(Y).CH", diagnostic["message"])
+                    self.assertFalse(output.exists())
+
+            source.write_text(
+                '#include "CLASS(Y).CH"\n'
+                '#ifdef USE_SUPERCLASS\n#include "objects.ch"\n#endif\n'
+                '#include "CLASS(Y).CH"\n'
+                'PROCEDURE Main\nRETURN\n',
+                encoding="ascii",
+            )
+            build = self.plypper(root, "compile", source, "-o", output)
+            self.assertEqual(build.returncode, 0, build.stderr)
+
     def test_artifact_uses_matching_run_settings_without_loading_sources(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
