@@ -92,6 +92,8 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - Die Fälle 115–119 vergleichen Class(y)-Aliasse, direkte Methodenaufrufe und Weiterleitungen, skalare Werte und Symbole, vier Clipper-Systemklassen, einen alternativen Konstruktor mit Delegation und die Auswahl geerbter Nachrichten. [Fall 115](fall115) · [Fall 116](fall116) · [Fall 117](fall117) · [Fall 118](fall118) · [Fall 119](fall119)
 - Die Fälle 120–124 vergleichen Fehlerobjekte, Aliasse auf Klassenebene, qualifizierte Instanzfelder, GET- und Browse-Abläufe sowie Objektbeschreibungen. [Fall 120](fall120) · [Fall 121](fall121) · [Fall 122](fall122) · [Fall 123](fall123) · [Fall 124](fall124)
 - Fall 125 prüft Flipper-Grafikmodi, Zeichnen, Bildkopien, Ausschnitte und Diagrammdaten. [Fall 125](fall125/README.de.md)
+- Die Fälle 126–129 prüfen PIC-Dateien, Schriften, Zeichnen und Skalierung sowie grafische Menüs. [Fall 126](fall126/README.de.md) · [Fall 127](fall127/README.de.md) · [Fall 128](fall128/README.de.md) · [Fall 129](fall129/README.de.md)
+- Fall 130 prüft lineare Regression und wissenschaftliche Notation. [Fall 130](fall130/README.de.md)
 
 ## Originalbeispiele der Tools
 

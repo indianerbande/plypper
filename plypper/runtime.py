@@ -27,7 +27,7 @@ from .file_io import (
 )
 from .forms import Form, Get
 from .get_controls import GetControl, RadioButton
-from .flipper import BIOS_MODE, FLIPPER_FUNCTIONS, Flipper, GraphicsScreen
+from .flipper import BIOS_MODE, FLIPPER_FUNCTIONS, FLIPPER_REFERENCE_FUNCTIONS, Flipper, GraphicsScreen
 from .memoedit import memoedit
 from .memfile import decode_mem, encode_mem
 from .numeric import FormattedNumber, NUMERIC_TYPES, number_text, parse_number, picture_number, rounded_number
@@ -380,6 +380,9 @@ class Runtime:
         if name in FLIPPER_FUNCTIONS:
             if self.flipper is None:
                 self.flipper = Flipper(self.terminal, self.printer)
+            if name in FLIPPER_REFERENCE_FUNCTIONS:
+                references = {i: arg for i, arg in enumerate(args) if isinstance(arg, Cell)}
+                return FLIPPER_FUNCTIONS[name](self.flipper, *values, references=references)
             return FLIPPER_FUNCTIONS[name](self.flipper, *values)
         if name in AREA_REQUIRED and self.work_areas.current.table is None:
             self.signal_error(name, 2001, description="Workarea not in use", gencode=35,

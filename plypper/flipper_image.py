@@ -1,7 +1,7 @@
 """Indexed raster storage and the PCX layouts used by EGA/VGA graphics."""
 
 from dataclasses import dataclass
-from struct import unpack_from
+from struct import pack_into, unpack_from
 
 
 @dataclass(frozen=True)
@@ -57,6 +57,36 @@ def _pcx_row(stream, size):
             raise ValueError("Invalid PCX run")
         row.extend(value * count)
     return row
+
+
+def pcx_encode(image, planes, width, height, palette):
+    if planes not in (1, 4) or not 1 <= width <= 65535 or not 1 <= height <= 65535:
+        raise ValueError("Invalid PCX mode")
+    stride = ((image.width + 15) // 16) * 2
+    header = bytearray(128)
+    pack_into("<4B6H", header, 0, 10, 5, 1, 1, 0, 0, image.width - 1, image.height - 1, width, height)
+    header[16:64] = b"".join(bytes.fromhex(color[1:]) for color in palette)
+    header[65] = planes
+    pack_into("<HH", header, 66, stride, 1)
+    data = header
+    for row in range(image.height):
+        source = image.pixels[row * image.width:(row + 1) * image.width]
+        for plane in range(planes):
+            packed = bytearray(stride)
+            for column, color in enumerate(source):
+                if color & (1 << plane):
+                    packed[column // 8] |= 0x80 >> (column % 8)
+            index = 0
+            while index < stride:
+                value = packed[index]
+                count = 1
+                while count < 63 and index + count < stride and packed[index + count] == value:
+                    count += 1
+                if count > 1 or value >= 0xC0:
+                    data.append(0xC0 | count)
+                data.append(value)
+                index += count
+    return bytes(data)
 
 
 def postscript_image(image, palette, page_width, page_height, width, height, left, top):

@@ -34,20 +34,42 @@ Plypper stellt Flipper-Grafik im IDE-Ausgabefenster dar. Für automatisierte Lä
 | `VIEW_CURR()`, `VIEW_WIDE()`, `VIEW_HIGH()`, `VIEW_XMIN()`, `VIEW_YMIN()`, `IN_VIEW()` | Lesen den aktiven Ausschnitt, seine Größe und Position oder prüfen eine absolute Position. |
 | `SET_WORLD()`, `WLD_*()`, `ATX()`, `ATY()` | Verwalten Weltkoordinaten pro Ausschnitt. Die Koordinatenumrechnung verwendet Typ 0 für Weltkoordinaten, 1 für Diagrammachsen und 2 für relative Bildschirmkoordinaten von 0 bis 100. |
 
+`CAP_MOVE()` liest oder setzt den aktuellen Zeichenpunkt. `FLINE()` und `FBOX()` akzeptieren `-1347` für den aktuellen Punkt und `-2415` für relative Endkoordinaten. `FDRAW()` verarbeitet Bewegungsfolgen wie `BM60,50C7R10D5NL3`. `FCIRCL_ARC()` und `FOVAL_ARC()` zeichnen offene Bögen. `FCIRC_CLOS()` und `FOVAL_CLOS()` schließen den Bogen mit einer Sehne. `FPIE()` verbindet die Bogenenden mit dem Mittelpunkt. Winkel verwenden Zehntelgrad. `ABS_TO_X()` und `ABS_TO_Y()` rechnen Pixel in Welt-, Achsen- oder relative Koordinaten zurück.
+
 ## Bilder und Diagramme
 
 `PIC_GET()` kopiert einen rechteckigen Ausschnitt in den Speicher. `PIC_PUT(x,y,nAktion)` setzt ihn ein. Aktion 1 ersetzt die Pixel, 2 invertiert das Quellbild, 3–5 verknüpfen es per AND, OR oder XOR mit dem Ziel. `PIC_FREE()` gibt das Bild frei. `PCX_HEADER(cDatei,aHeader)` füllt zwölf Headerfelder. `FPCX_PUT(x,y,cAktion,cDatei)` verarbeitet indizierte PCX-Bilder mit bis zu 16 Farben. Die Aktionen sind P, R, A, O und X in der Reihenfolge von `PIC_PUT()`.
 
+`FPIC_CREAT()` und `FPIC_OPEN()` öffnen indizierte PIC-Dateien der Typen 3 (EGA/VGA, vier Bit-Ebenen) und 9 (monochrom, eine Bit-Ebene). `FPIC_GET()` und `FPIC_PUT()` schreiben und lesen einzelne Bilder. Index 0 beim Speichern wählt den nächsten freien Platz. `FPIC_DEL()` entfernt den Index. `FPIC_PACK()` kompaktiert die geschlossene Datei. `RET_FSIZE()`, `RET_PICTYP()` und `IS_FINDEX()` lesen Kapazität, Typ und Belegung. `PCX_TO_PIC()` und `PIC_TO_PCX()` übertragen indizierte Bilder zwischen beiden Formaten.
+
+`VIDEO_PAGE(nSichtbar,nSchreibseite)` wählt zwei logische Seiten mit Nummern von 0 bis 7. `COPY_VPAGE()` kopiert eine Seite. `INIT_VIDEO()` setzt den Bildstapel zurück. `PUSH_PIC()` und `POP_PIC()` sichern und restaurieren bis zu zehn Ausschnitte in umgekehrter Reihenfolge.
+
 `INITDATA(nSpalten)` richtet den Puffer einschließlich der X-Spalte ein und liefert wie im DOS-Referenzlauf `NIL`. `STORE_DATA()` schreibt eine Zeile und liefert deren Nummer ab 1. `STORE_VAL(nZeile,nSpalte [, nWert])` liest oder ändert einen Wert. Spalte 0 ist die X-Spalte. `RET_COUNT()`, `RET_MIN()`, `RET_MAX()` und `RET_TOTAL()` liefern Pufferstatistiken. `AUTO_SCALE()` ermittelt die von `RET_XLOW()`, `RET_XUP()`, `RET_YLOW()` und `RET_YUP()` gelieferten Grenzen. Im geprüften DOS-Build lieferten `RET_MIN()` und `RET_MAX()` die Spaltensumme. Plypper liefert dafür den kleinsten und größten Wert gemäß Referenzhandbuch.
 
-`SET_TYPE()`, `SET_COLOR()` und `PLOT()` unterstützen Linien- und Punktdiagramme mit automatischer Skalierung. Die Achsen und Kurven werden im Host gerastert. Achsbeschriftungen, Balken- und Kreisdiagramme sind offen.
+`PLOT()` unterstützt Linien-, Flächen-, Balken-, Stapelbalken- und Punktreihen. `SET_AREA()` legt den Diagrammrahmen in Prozent des Ausschnitts fest. `BUFF_LIMIT()` beschränkt die Auswertung auf einen Zeilenbereich. `SET_GRID()`, `SET_LN_PAT()`, `SET_BARPER()` und `HISTOGRAM()` steuern Gitter, Linien und Balkenbreite. `SET_YSIDE()` ordnet eine Reihe der linken oder rechten Y-Achse zu. `SET_XMAN()` und `SET_YMAN()` aktivieren manuelle Skalen. Die Aufrufe mit `MIN`, `MAX` und `INC` setzen Grenzen und Schrittweite. `G_LABEL()`, `X_LABEL()` und `Y_LABEL()` setzen Titel und Achsentexte.
 
-## Eingabe und Druckausgabe
+`PIE()` zeichnet ein Kreisdiagramm aus den positiven Werten einer Spalte. Die parallelen Spalten für Farbe, Füllmuster und Versatz wählen `PIE_COLORS()`, `PIE_STYLE()` und `PIE_EXPLOD()`. `PIE_ROTATE()` und `PIE_LABEL()` steuern Drehung und Beschriftungsabstand.
 
-`KEY_PRESS()` liefert 2 bei einem Tastendruck und 4 bei einem Mausereignis. `KP_ASCII()`, `KP_SCAN()`, `KP_ABS_X()`, `KP_ABS_Y()` und `KP_BUTTON()` lesen Daten des letzten Ereignisses. `MS_RESET()` aktiviert die Maus, zentriert den Zeiger und liefert 3. `MS_SETXY()`, `MS_WINDOW()`, `MS_CURR_X()`, `MS_CURR_Y()` und `MS_BUTTON()` steuern oder lesen die Zeigerposition und Tasten. `CUR_DEFINE()` erwartet zwei Arrays mit je 16 Maskenzeilen. `MS_CURSOR(9)`, `MS_CURON()`, `MS_CUROFF()` und `MS_HALT()` steuern den benutzerdefinierten Cursor. `REGN_INIT(1)` akzeptiert die Initialisierung für Macapi.
+`REGRESS()` berechnet lineare Regression. `RET_SLOPE()`, `RET_YINTER()`, `RET_R()` und `RET_COEF()` liefern Steigung, Achsenabschnitt, r und r². `SCI_NOT()` liefert die Mantisse, `RET_EXPON()` den Zehnerexponenten.
+
+## Grafische Schriften
+
+`FONT_OPEN()` lädt Bitmap- (`.@`) und Strichschriften (`.#`). Geladene Schriften erhalten Handles ab 4. Die Handles 1 bis 3 stellen CP437-Zellen mit 8×8, 8×14 und 8×16 Pixeln bereit. `FONT_NEW()` wählt eine Schrift, `FONT_CURR()` liest das aktive Handle und `FONT_CLOSE()` entfernt eine geladene Schrift. `FONT_COLOR()`, `FONT_MAGNI()`, `FONT_SPACE()`, `FONT_ROTAT()`, `FONT_ALIGN()` und `FONT_UNDER()` steuern Farbe, Größe, Abstand, Drehung, Ausrichtung und Unterstreichung.
+
+`SAY_TEXT()` schreibt in Pixelkoordinaten, `SAY_FIXED()` auf einem Zeichenraster und `SAY_FMT()` mit Formatwechseln innerhalb einer Zeichenkette. `LINE_LEN()` misst den Text. Die mitgelieferten Schriften verwenden freie CP437-Bitmaps. [Modern DOS über PC Face](https://github.com/susam/pcface#license) · [font8x8](https://github.com/dhepper/font8x8)
+
+`GET_SAY()` nutzt dieselben Pixelkoordinaten. `GET_GET()` bearbeitet ein grafisches Textfeld und unterstützt die PICTURE-Zeichen `A`, `!`, `X` und `9`. `GET_COLOR()` und `GET_CURSOR()` legen Farben und Cursor fest. `GET_COL()` und `GET_ROW()` liefern die aktuelle Pixelposition.
+
+## Eingabe und grafische Menüs
+
+`KEY_PRESS()` liefert 2 bei einem Tastendruck, 4 bei einer Mausaktion, 8 beim Wechsel der Mausregion, 16 beim Timer und 32 bei einer Menüauswahl. `KP_ASCII()`, `KP_SCAN()`, `KP_TIME()`, `KP_MSTATE()` und die Koordinatenabfragen lesen Daten des letzten Ereignisses. `REGN_INIT()` und `REGN_SET()` definieren rechteckige Mausregionen. `REGN_ON()` und `REGN_OFF()` schalten Regionen um, `MS_REGION()` liefert die aktuelle Region. `MS_CURSOR()` wählt eine der neun Formen. Mit `CUR_DEFINE()` lässt sich Form 9 ändern. `TIME_SET()` plant einen Timer in BIOS-Takten. `TIME_STOP()` und `TIME_START()` unterbrechen und starten den Timer.
+
+`MENU_OPEN()` erzeugt einen Menüstapel. `MENU_ITEM()` und `BUTTON_ADD()` registrieren Textschaltflächen oder rechteckige Trefferflächen. `MENU_WAKE()` aktiviert die Auswahl über `KEY_PRESS()`. `MENU_ONLY()` wartet auf eine Auswahl dieses Menüs und gibt die Schaltflächennummer zurück. `MENU_SLEEP()` restauriert einen gesicherten Hintergrund. `KP_MENU()` und `KP_ITEM_NO()` lesen die letzte Auswahl. `SCROLL_BAR()` und `SCROLL_HOT()` zeichnen Bildlaufleisten und werten die Zeigerposition aus.
+
+## Druckausgabe
 
 `PRT_AREA()` und `PRT_SCREEN()` schreiben Farbraster als Seiten in eine PostScript-Datei für den Host-Druckworkflow. Standardziel ist eine Datei mit dem Programmnamen und der Endung `.ps`. Mit `SET PRINTER TO "grafik.ps"` lässt sich ein Ziel wählen. `PRT_SCALE()` wählt Zentimeter, Zoll oder absolute Skalierung. Größen und Ränder werden in Hundertsteln angegeben. `PRT_STAT()` und `RET_PRTDN()` geben Status und Fortschritt der Dateiausgabe zurück. Das PostScript-Dokument lässt sich anschließend über das Drucksystem des Hosts ausgeben.
 
 ## Kompatibilitätsstand
 
-Fall 125 vergleicht Modi, ausgewählte Pixelwerte, alle Standardmuster, Ausschnitte, Bildoperationen und Diagrammdaten mit DOS. PCX-Anzeige, Diagrammraster, Mausereignisse und PostScript-Dateien haben zusätzliche Host-Tests. Kreis- und Ellipsenkonturen können pixelweise abweichen. Flipper-Schriften, grafische Eingabemasken, Menü- und CAD-Funktionen, PIC-Dateien sowie die spezialisierten Drucker-, PostScript- und Plottertreiber bleiben offen. [DOS-Fall 125](../../referenz/dos/fall125/README.de.md) · [Host-Tests](../../tests/test_flipper.py) · [Registrierte Aufrufe](../../plypper/flipper.py)
+Die DOS-Fälle 125 bis 130 prüfen Grafikmodi, Pixel, gepackte PIC-Dateien, Bitmap-Schriften, Achseneinstellungen, Bögen, Menüverwaltung und Regression. Zusätzliche Host-Tests prüfen PCX-Export, Videoseiten, Diagrammraster, Mausregionen, Menüauswahl, Timer und PostScript-Dateien. Die sichtbare Rasterung von Schriften, Konturen und Diagrammen kann vom DOS-Original abweichen. Offen sind unter anderem die CAD-Objektverwaltung, die Treiberintegration für Summer ’87, zusätzliche Diagramm- und Analysefunktionen sowie spezialisierte Drucker- und Plottertreiber. [DOS-Referenzfälle](../../referenz/dos/README.de.md) · [Host-Tests](../../tests/test_flipper.py) · [Registrierte Aufrufe](../../plypper/flipper.py)

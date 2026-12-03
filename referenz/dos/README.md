@@ -92,6 +92,8 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - Cases 115–119 compare Class(y) aliases, direct method calls and forwarding, scalar values and symbols, four Clipper system classes, an alternate constructor and delegation, and selection of inherited messages. [Case 115](fall115) · [Case 116](fall116) · [Case 117](fall117) · [Case 118](fall118) · [Case 119](fall119)
 - Cases 120–124 compare error objects, class-level aliases, qualified instance fields, GET and browse workflows, and object summaries. [Case 120](fall120) · [Case 121](fall121) · [Case 122](fall122) · [Case 123](fall123) · [Case 124](fall124)
 - Case 125 checks Flipper graphics modes, drawing, image copies, viewports, and chart data. [Case 125](fall125/README.md)
+- Cases 126–129 check PIC files, fonts, drawing and scaling, and graphics menus. [Case 126](fall126/README.md) · [Case 127](fall127/README.md) · [Case 128](fall128/README.md) · [Case 129](fall129/README.md)
+- Case 130 checks linear regression and scientific notation. [Case 130](fall130/README.md)
 
 ## Original Tools examples
 

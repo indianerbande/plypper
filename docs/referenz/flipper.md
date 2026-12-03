@@ -34,20 +34,42 @@ Plypper displays Flipper graphics in the IDE output window. Automated runs can u
 | `VIEW_CURR()`, `VIEW_WIDE()`, `VIEW_HIGH()`, `VIEW_XMIN()`, `VIEW_YMIN()`, `IN_VIEW()` | Read the viewport, its size and location, or test an absolute position. |
 | `SET_WORLD()`, `WLD_*()`, `ATX()`, `ATY()` | Manage world coordinates per viewport. Coordinate conversion uses type 0 for world coordinates, 1 for chart axes, and 2 for relative screen coordinates from 0 to 100. |
 
+`CAP_MOVE()` reads or sets the current drawing point. `FLINE()` and `FBOX()` accept `-1347` for the current point and `-2415` for relative endpoints. `FDRAW()` processes movement strings such as `BM60,50C7R10D5NL3`. `FCIRCL_ARC()` and `FOVAL_ARC()` draw open arcs. `FCIRC_CLOS()` and `FOVAL_CLOS()` close arcs with a chord. `FPIE()` joins the ends of the arc to its center. Angles use tenths of a degree. `ABS_TO_X()` and `ABS_TO_Y()` convert pixels to world, axis, or relative coordinates.
+
 ## Images and charts
 
 `PIC_GET()` copies a rectangular area to memory. `PIC_PUT(x,y,nAction)` places it. Action 1 replaces pixels, 2 inverts the source, and 3–5 combine it with the destination using AND, OR, or XOR. `PIC_FREE()` releases the image. `PCX_HEADER(cFile,aHeader)` reads twelve header fields. `FPCX_PUT(x,y,cAction,cFile)` displays indexed PCX images with up to 16 colors. The actions are P, R, A, O, and X in the same order as `PIC_PUT()`.
 
+`FPIC_CREAT()` and `FPIC_OPEN()` open indexed PIC files of type 3 (four-plane EGA/VGA) and type 9 (single-plane monochrome). `FPIC_GET()` and `FPIC_PUT()` write and read individual pictures. Saving to index 0 chooses the next free slot. `FPIC_DEL()` removes the index. `FPIC_PACK()` compacts a closed file. `RET_FSIZE()`, `RET_PICTYP()`, and `IS_FINDEX()` read capacity, type, and slot occupancy. `PCX_TO_PIC()` and `PIC_TO_PCX()` transfer indexed images between both formats.
+
+`VIDEO_PAGE(nVisible,nWritable)` selects separate logical pages numbered 0–7. `COPY_VPAGE()` copies a page. `INIT_VIDEO()` resets the picture stack. `PUSH_PIC()` and `POP_PIC()` save and restore up to ten rectangles in reverse order.
+
 `INITDATA(nColumns)` configures the buffer, including the X column, and returns `NIL` as observed in the DOS reference. `STORE_DATA()` appends a row and returns its one-based number. `STORE_VAL(nRow,nColumn [, nValue])` reads or changes a value. Column 0 is the X column. `RET_COUNT()`, `RET_MIN()`, `RET_MAX()`, and `RET_TOTAL()` provide buffer statistics. `AUTO_SCALE()` calculates the bounds read by `RET_XLOW()`, `RET_XUP()`, `RET_YLOW()`, and `RET_YUP()`. In the tested DOS build, `RET_MIN()` and `RET_MAX()` returned the column total. Plypper returns the minimum and maximum described in the reference guide.
 
-`SET_TYPE()`, `SET_COLOR()`, and `PLOT()` support line and point charts with automatic scaling. The host rasterizes the axes and series. Axis labels, bar charts, and pie charts are pending.
+`PLOT()` supports line, area, bar, stacked bar, and point series. `SET_AREA()` defines the chart bounds as a percentage of the viewport. `BUFF_LIMIT()` selects a range of buffer rows. `SET_GRID()`, `SET_LN_PAT()`, `SET_BARPER()`, and `HISTOGRAM()` control grids, line patterns, and bar widths. `SET_YSIDE()` assigns a series to the left or right Y axis. `SET_XMAN()` and `SET_YMAN()` enable manual scaling. The `MIN`, `MAX`, and `INC` calls set the bounds and step. `G_LABEL()`, `X_LABEL()`, and `Y_LABEL()` set chart and axis titles.
 
-## Input and printing
+`PIE()` draws a pie chart from the positive values in a column. `PIE_COLORS()`, `PIE_STYLE()`, and `PIE_EXPLOD()` select parallel columns for colors, fill patterns, and offsets. `PIE_ROTATE()` and `PIE_LABEL()` control rotation and label distance.
 
-`KEY_PRESS()` returns 2 for keyboard input and 4 for a pointer event. `KP_ASCII()`, `KP_SCAN()`, `KP_ABS_X()`, `KP_ABS_Y()`, and `KP_BUTTON()` read the last event. `MS_RESET()` enables the pointer, centers it, and returns 3. `MS_SETXY()`, `MS_WINDOW()`, `MS_CURR_X()`, `MS_CURR_Y()`, and `MS_BUTTON()` configure or read the pointer position and buttons. `CUR_DEFINE()` takes two arrays of 16 mask rows each. `MS_CURSOR(9)`, `MS_CURON()`, `MS_CUROFF()`, and `MS_HALT()` control the custom cursor. `REGN_INIT(1)` accepts the initialization used by Macapi.
+`REGRESS()` calculates linear regression. `RET_SLOPE()`, `RET_YINTER()`, `RET_R()`, and `RET_COEF()` return the slope, intercept, r, and r². `SCI_NOT()` returns the mantissa and `RET_EXPON()` reads the exponent.
+
+## Graphics fonts
+
+`FONT_OPEN()` loads bitmap (`.@`) and stroke (`.#`) fonts. Loaded fonts use handles starting at 4. Handles 1–3 provide 8×8, 8×14, and 8×16 CP437 cells. `FONT_NEW()` selects a font, `FONT_CURR()` reads the active handle, and `FONT_CLOSE()` removes a loaded font. `FONT_COLOR()`, `FONT_MAGNI()`, `FONT_SPACE()`, `FONT_ROTAT()`, `FONT_ALIGN()`, and `FONT_UNDER()` control color, size, spacing, rotation, alignment, and underlining.
+
+`SAY_TEXT()` writes at pixel coordinates. `SAY_FIXED()` writes on a character grid. `SAY_FMT()` applies formatting changes within a string. `LINE_LEN()` measures text. The built-in fonts use free CP437 bitmaps. [Modern DOS through PC Face](https://github.com/susam/pcface#license) · [font8x8](https://github.com/dhepper/font8x8)
+
+`GET_SAY()` uses the same pixel coordinates. `GET_GET()` edits a graphical text field with PICTURE markers `A`, `!`, `X`, and `9`. `GET_COLOR()` and `GET_CURSOR()` configure colors and the caret. `GET_COL()` and `GET_ROW()` read the current pixel position.
+
+## Input and graphics menus
+
+`KEY_PRESS()` returns 2 for a key, 4 for a pointer action, 8 for a region change, 16 for a timer, and 32 for a menu selection. `KP_ASCII()`, `KP_SCAN()`, `KP_TIME()`, `KP_MSTATE()`, and the coordinate queries read the last event. `REGN_INIT()` and `REGN_SET()` define rectangular mouse regions. `REGN_ON()` and `REGN_OFF()` toggle regions, and `MS_REGION()` returns the current region. `MS_CURSOR()` selects one of nine shapes. `CUR_DEFINE()` customizes shape 9. `TIME_SET()` schedules a timer in BIOS ticks. `TIME_STOP()` and `TIME_START()` pause and resume the timer.
+
+`MENU_OPEN()` creates a menu stack. `MENU_ITEM()` and `BUTTON_ADD()` add text buttons or rectangular hotspots. `MENU_WAKE()` enables selection through `KEY_PRESS()`. `MENU_ONLY()` waits for a selection from that menu and returns its button number. `MENU_SLEEP()` restores a saved background. `KP_MENU()` and `KP_ITEM_NO()` read the last selection. `SCROLL_BAR()` and `SCROLL_HOT()` draw scrollbars and track the pointer.
+
+## Printing
 
 `PRT_AREA()` and `PRT_SCREEN()` write color raster pages to a PostScript file for the host print workflow. The default destination uses the program's name with a `.ps` suffix. Use `SET PRINTER TO "graphic.ps"` to select a destination. `PRT_SCALE()` selects centimeters, inches, or absolute scaling. Sizes and margins use hundredths of the selected unit. `PRT_STAT()` and `RET_PRTDN()` report the file export status and progress. The resulting PostScript document can be printed through the host print system.
 
 ## Compatibility status
 
-Case 125 compares modes, selected pixel values, all standard patterns, viewports, image operations, and chart data with DOS. Host tests also cover PCX display, chart rasterization, pointer events, and PostScript files. Circle and oval outlines can differ at individual pixels. Flipper fonts, graphical forms, menus, CAD, PIC files, and the specialized printer, PostScript, and plotter drivers are pending. [DOS case 125](../../referenz/dos/fall125/README.md) · [Host tests](../../tests/test_flipper.py) · [Registered calls](../../plypper/flipper.py)
+DOS cases 125–130 check modes, pixels, packed PIC files, bitmap fonts, axis settings, arcs, menu management, and regression. Host tests also cover PCX export, video pages, chart pixels, mouse regions, menu selection, timers, and PostScript files. The rasterization of fonts, outlines, and charts can vary from DOS. Open areas include CAD objects, Summer ’87 graphics driver integration, additional chart and analysis functions, and specialized printer and plotter drivers. [DOS reference cases](../../referenz/dos/README.md) · [Host tests](../../tests/test_flipper.py) · [Registered calls](../../plypper/flipper.py)

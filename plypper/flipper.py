@@ -1,11 +1,18 @@
 """The Flipper graphics and input profile for Plypper's text panel."""
 
 from dataclasses import dataclass, field
-from math import ceil, cos, floor, radians, sin
+from decimal import Decimal
+from math import atan2, ceil, cos, degrees, floor, radians, sin
 from operator import and_, or_, xor
 from pathlib import Path
+import re
+from time import sleep
 
 from .flipper_image import Raster, pcx_header, pcx_image, postscript_document, postscript_image
+from .flipper_font import GraphicText
+from .flipper_input import CURSOR_PATTERNS, InputState, bios_time
+from .flipper_menu import Menus
+from .flipper_picture import PictureFiles
 from .flipper_plot import Plot
 from .printer import Printer
 from .storage import FilePaths, atomic_write, data_path
@@ -44,6 +51,15 @@ FILL_PATTERNS = (
 )
 PICTURE_OPERATIONS = {"P": 1, "R": 2, "A": 3, "O": 4, "X": 5}
 BIT_OPERATIONS = {3: and_, 4: or_, 5: xor}
+CAP, STEP = -1347, -2415
+DRAW_DIRECTIONS = {"U": (0, -1), "D": (0, 1), "L": (-1, 0), "R": (1, 0),
+                   "E": (1, -1), "F": (1, 1), "G": (-1, 1), "H": (-1, -1)}
+DRAW_COMMAND = re.compile(r"(M)\s*([+-]?\d+)\s*,\s*([+-]?\d+)|([UDLREFGHBCSNPK])\s*([+-]?\d+)?",
+                          re.IGNORECASE)
+
+
+def trig(function, angle):
+    return Decimal(str(round(function(radians(angle % 3600 / 10)), 12)))
 
 
 @dataclass
@@ -71,6 +87,7 @@ class GraphicsScreen:
     cursor_visible: bool = False
     pointer: GraphicsPointer = field(init=False)
     cursor_mask: tuple[int, int, tuple[int, ...], tuple[int, ...]] | None = None
+    visible_pixels: bytearray | None = None
 
     def __post_init__(self):
         self.pixels = bytearray(self.width * self.height)
@@ -79,10 +96,11 @@ class GraphicsScreen:
             self.palette[1] = self.palette[15]
 
     def image(self, *, show_cursor=True):
+        pixels = self.visible_pixels if self.visible_pixels is not None else self.pixels
         if not show_cursor or not self.cursor_visible or self.cursor_mask is None:
-            return self.pixels
+            return pixels
         hot_x, hot_y, screen_mask, cursor_mask = self.cursor_mask
-        image = self.pixels.copy()
+        image = pixels.copy()
         x0, y0 = self.pointer.x - hot_x, self.pointer.y - hot_y
         for row, (keep, invert) in enumerate(zip(screen_mask, cursor_mask)):
             y = y0 + row
@@ -109,6 +127,10 @@ class Flipper:
         self.last_scan = 0
         self.last_pointer = None
         self.mouse_bounds = None
+        self.input = InputState()
+        self.last_mouse_flags = 0
+        self.cursor_type = 1
+        self.custom_cursor = CURSOR_PATTERNS[9]
         self.patterns = {}
         self.fill_pattern = 0
         self.line_pattern = LINE_PATTERNS[0]
@@ -118,7 +140,13 @@ class Flipper:
         self.view_handle = 0
         self.views = {0: Viewport(0, 0, WIDTH, HEIGHT)}
         self.picture = None
+        self.picture_files = PictureFiles(self)
+        self.fonts = GraphicText(self)
+        self.menus = Menus(self)
+        self.pages = {0: self.screen.pixels}
+        self.picture_stack = []
         self.plot = Plot(self)
+        self.active_point = (0, 0)
         self.print_units = 2
         self.print_status = 0
         self.print_progress = 0
@@ -158,12 +186,16 @@ class Flipper:
             screen.pointer = self.screen.pointer
         self.terminal.set_graphics(screen)
         self.screen = screen
+        self.pages = {0: screen.pixels}
+        self.picture_stack.clear()
+        self.menus.reset_video()
         self.active_bios = bios
         self.max_x, self.max_y = width - 1, height - 1
         self.views = {0: Viewport(0, 0, width, height)}
         self.view_handle = 0
         self.plot.bounds = None
         self.mouse_bounds = None
+        self.active_point = (0, 0)
 
     def text_mode(self):
         self.terminal.set_graphics(None)
@@ -197,9 +229,11 @@ class Flipper:
             offset = self._offset(x, y)
             self.screen.pixels[offset] = self.screen.pixels[offset] ^ color if self.xor else color
 
-    def pixel(self, x, y, color):
+    def pixel(self, *args):
+        x, y, color = self._from_active_point(args)
         if self.terminal.graphics is self.screen:
             self._draw(int(x), int(y), self.color(color))
+            self.active_point = int(x), int(y)
             self.terminal.render_graphics()
 
     def point(self, x, y):
@@ -315,6 +349,45 @@ class Flipper:
             return self.plot.coordinate(value, vertical=True)
         return self._coord(value, system, self.view.height, self.view.y, self.view.world_y)
 
+    @staticmethod
+    def _from_pixel(value, system, dimension, start, world):
+        divisor = max(1, dimension - 1)
+        if system == 2:
+            return Decimal(100) * (value - start) / divisor
+        scale, origin, direction = world
+        if direction < 0:
+            return round(Decimal(origin - value) * scale / divisor, 1)
+        return round(Decimal(value) * scale / divisor + origin, 1)
+
+    def absolute_x(self, pixel, system):
+        if system == 1:
+            return self.plot.from_pixel(pixel)
+        return self._from_pixel(pixel, system, self.view.width, self.view.x, self.view.world_x)
+
+    def absolute_y(self, pixel, system):
+        if system == 1:
+            return self.plot.from_pixel(pixel, vertical=True)
+        return self._from_pixel(pixel, system, self.view.height, self.view.y, self.view.world_y)
+
+    def cap_move(self, x, y, *, references):
+        values = [x, y]
+        for i, current in enumerate(self.active_point):
+            if i in references:
+                references[i].assign(current)
+                values[i] = current
+        self.active_point = tuple(map(int, values))
+
+    def _from_active_point(self, args):
+        return (*self.active_point, *args[1:]) if args[0] == CAP else args
+
+    def _endpoints(self, args):
+        x1, y1, *end = self._from_active_point(args)
+        if end[0] == STEP:
+            _, dx, dy, color = end
+            return x1, y1, x1 + dx, y1 + dy, color
+        x2, y2, color = end
+        return x1, y1, x2, y2, color
+
     def xor_mode(self, mode=None):
         if mode is not None:
             self.xor = int(bool(mode))
@@ -352,24 +425,31 @@ class Flipper:
                 if self._inside(*point):
                     yield point
 
-    def line(self, x1, y1, x2, y2, color):
+    def line(self, *args):
+        x1, y1, x2, y2, color = self._endpoints(args)
         if self.terminal.graphics is self.screen:
             color = self.color(color)
             for x, y in self._line_points(int(x1), int(y1), int(x2), int(y2), self.line_pattern):
                 self._draw(x, y, color)
+            self.active_point = int(x2), int(y2)
             self.terminal.render_graphics()
 
-    def polyline(self, x, y, points, color):
+    def polyline(self, *args):
+        x, y, points, color = self._from_active_point(args)
         if self.terminal.graphics is not self.screen:
             return
         if len(points) < 4 or len(points) % 2:
             raise ValueError("FPOLY_LINE requires an even array of at least four coordinates")
         x, y, color = int(x), int(y), self.color(color)
         vertices = [(x + int(dx), y + int(dy)) for dx, dy in zip(points[::2], points[1::2])]
-        if self.fill_pattern and vertices[-1] != vertices[0]:
+        self._stroke_shape(vertices, color, closed=bool(self.fill_pattern))
+        self.active_point = vertices[-1]
+
+    def _stroke_shape(self, vertices, color, *, closed):
+        if closed and vertices[-1] != vertices[0]:
             vertices.append(vertices[0])
         edges = list(zip(vertices, vertices[1:]))
-        if self.fill_pattern:
+        if closed and self.fill_pattern:
             pattern = self._fill_colors(self.fill_pattern, color)
             outline = {point for start, end in edges
                        for point in self._line_points(*start, *end, LINE_PATTERNS[0])}
@@ -394,14 +474,16 @@ class Flipper:
             self.aspect = ratio
         return self.aspect
 
-    def polar_line(self, x, y, radius, angle, color):
+    def polar_line(self, *args):
+        x, y, radius, angle, color = self._from_active_point(args)
         angle = radians(angle % 3600 / 10)
         x, y = int(x), int(y)
         radius = float(radius)
         self.line(x, y, x + round(radius * cos(angle)),
                   y - round(radius * float(self.aspect) * sin(angle)), color)
 
-    def oval(self, x, y, x_radius, y_radius, color):
+    def oval(self, *args):
+        x, y, x_radius, y_radius, color = self._from_active_point(args)
         x, y, a, b = map(int, (x, y, x_radius, y_radius))
         if self.terminal.graphics is not self.screen or not (0 < a <= 32767 and 0 < b <= 32767):
             return
@@ -436,8 +518,79 @@ class Flipper:
                     self._draw(column, row, color)
         self.terminal.render_graphics()
 
-    def circle(self, x, y, radius, color):
+    def circle(self, *args):
+        x, y, radius, color = self._from_active_point(args)
         self.oval(x, y, radius, radius, color)
+
+    def oval_arc(self, *args, closed=False, sector=False):
+        x, y, a, b, start, extent, color = self._from_active_point(args)
+        if self.terminal.graphics is not self.screen or not (0 < a <= 32767 and 0 < b <= 32767):
+            return
+        x, y, a, b = map(int, (x, y, a, b))
+        start = radians(start % 3600 / 10)
+        span = radians(min(3600, max(0, extent)) / 10)
+        segments = min(3600, max(1, ceil(span * max(a, b))))
+        points = []
+        for index in range(segments + 1):
+            angle = start + span * index / segments
+            point = x + round(a * cos(angle)), y - round(b * sin(angle))
+            if not points or point != points[-1]:
+                points.append(point)
+        if sector:
+            points.append((x, y))
+        if len(points) > 1:
+            self._stroke_shape(points, self.color(color), closed=closed or sector)
+        else:
+            self.pixel(*points[0], color)
+
+    def circle_arc(self, *args, closed=False, sector=False):
+        x, y, radius, start, extent, color = self._from_active_point(args)
+        self.oval_arc(x, y, radius, radius, start, extent, color, closed=closed, sector=sector)
+
+    def draw_commands(self, text):
+        color, scale = 7, 4
+        blank, reset = False, False
+        previous_pattern, previous_xor = self.line_pattern, self.xor
+        local = self.active_point
+        try:
+            remaining = text.strip().strip("|").upper()
+            while remaining.strip():
+                match = DRAW_COMMAND.match(remaining.lstrip())
+                if match is None:
+                    return
+                remaining = remaining.lstrip()[match.end():]
+                move, x, y, command, number = match.groups()
+                if move or command in DRAW_DIRECTIONS:
+                    if move and not x.startswith(("+", "-")) and not y.startswith(("+", "-")):
+                        target = int(x), int(y)
+                    else:
+                        if move:
+                            dx, dy = int(x), int(y)
+                        else:
+                            sx, sy = DRAW_DIRECTIONS[command]
+                            distance = int(number) if number is not None else 1
+                            dx, dy = sx * distance, sy * distance
+                        target = local[0] + dx * scale // 4, local[1] + dy * scale // 4
+                    if not blank:
+                        self.line(*local, *target, color)
+                    if not reset:
+                        local = target
+                    blank, reset = False, False
+                elif command == "C" and number is not None:
+                    color = int(number)
+                elif command == "S" and number is not None:
+                    scale = int(number)
+                elif command == "P" and number is not None:
+                    self.select_line_pattern(int(number))
+                elif command == "K":
+                    self.xor = 1
+                elif command == "B":
+                    blank = True
+                elif command == "N":
+                    reset = True
+        finally:
+            self.active_point = local
+            self.line_pattern, self.xor = previous_pattern, previous_xor
 
     def edit_pattern(self, index, rows, foreground=None, background=None):
         index = int(index)
@@ -466,7 +619,8 @@ class Flipper:
         if value is not None:
             self._draw(x, y, value)
 
-    def box(self, x1, y1, x2, y2, color):
+    def box(self, *args):
+        x1, y1, x2, y2, color = self._endpoints(args)
         if self.terminal.graphics is not self.screen:
             return
         left, right = sorted((int(x1), int(x2)))
@@ -479,6 +633,7 @@ class Flipper:
                     self._draw(x, y, color)
                 elif self.fill_pattern:
                     self._fill_pixel(x, y, pattern)
+        self.active_point = int(x2), int(y2)
         self.terminal.render_graphics()
 
     def fill_area(self, x, y, color, boundary, pattern=1):
@@ -546,6 +701,38 @@ class Flipper:
 
     def picture_free(self):
         self.picture = None
+
+    def init_video(self, used_pages, memory):
+        self.picture_stack.clear()
+
+    def push_picture(self, x, y, width, height):
+        x, y, width, height = map(int, (x, y, width, height))
+        if len(self.picture_stack) < 10:
+            image = self._capture(x, y, x + width - 1, y + height - 1)
+            if image is not None:
+                self.picture_stack.append((max(0, x), max(0, y), image))
+
+    def pop_picture(self):
+        if self.picture_stack and self.terminal.graphics is self.screen:
+            x, y, image = self.picture_stack.pop()
+            self._blit(x, y, image, 1)
+
+    def _page(self, index):
+        if index not in self.pages:
+            self.pages[index] = bytearray(self.screen.width * self.screen.height)
+        return self.pages[index]
+
+    def video_page(self, visible, writable):
+        if (self.terminal.graphics is self.screen and
+                0 <= visible < 8 and 0 <= writable < 8):
+            self.screen.visible_pixels = self._page(int(visible))
+            self.screen.pixels = self._page(int(writable))
+            self.terminal.render_graphics()
+
+    def copy_page(self, source, destination):
+        if self.terminal.graphics is self.screen and 0 <= source < 8 and 0 <= destination < 8:
+            self._page(int(destination))[:] = self._page(int(source))
+            self.terminal.render_graphics()
 
     def pcx_header(self, name, target):
         if not isinstance(target, list) or len(target) < 12:
@@ -617,24 +804,47 @@ class Flipper:
         self.screen.cursor_visible = False
         self.screen.pointer = GraphicsPointer(self.screen.width // 2, self.screen.height // 2, 0)
         self.mouse_bounds = None
+        self.input.region = self.input.region_at(self.screen.pointer)
+        self.input.mask = 0x7F
+        self.input.movement = False
+        self.input.mouse_flags = 0
+        self._use_region_cursor()
         return 3
 
     def mouse_halt(self):
         self.screen.mouse_enabled = self.screen.cursor_visible = False
+        self.input.mouse_deadline = None
         self.terminal.render_graphics()
 
     def mouse_regions(self, count):
-        if count != 1:
-            raise ValueError("REGN_INIT supports one mouse region in this profile")
+        self.input.region_init(count)
+        self._use_region_cursor()
+
+    def region_set(self, region, *values):
+        self.input.region_set(region, *values)
+        self._use_region_cursor()
+
+    def regions_enabled(self, enabled):
+        self.input.toggle_regions(enabled)
+        self.input.region = self.input.region_at(self.screen.pointer)
+        self._use_region_cursor()
 
     def cursor_define(self, x, y, screen, cursor):
         if len(screen) != 16 or len(cursor) != 16:
             raise ValueError("CUR_DEFINE requires two 16-row masks")
-        self.screen.cursor_mask = int(x), int(y), tuple(map(int, screen)), tuple(map(int, cursor))
+        self.custom_cursor = int(x), int(y), tuple(map(int, screen)), tuple(map(int, cursor))
+        self._use_region_cursor()
 
     def mouse_cursor(self, cursor):
-        if cursor != 9:
-            raise ValueError("MS_CURSOR supports the custom cursor (9) in this profile")
+        if cursor in CURSOR_PATTERNS:
+            self.cursor_type = int(cursor)
+            self._use_region_cursor()
+
+    def _use_region_cursor(self):
+        region = self.input.regions.get(self.input.region)
+        cursor = region.cursor if region and self.input.regions_on else self.cursor_type
+        self.screen.cursor_mask = self.custom_cursor if cursor == 9 else CURSOR_PATTERNS.get(cursor)
+        self.terminal.render_graphics()
 
     def cursor_on(self):
         self.screen.cursor_visible = self.screen.mouse_enabled
@@ -646,12 +856,15 @@ class Flipper:
 
     def mouse_move(self, x, y):
         if self.screen.mouse_enabled:
-            self.screen.pointer = GraphicsPointer(
+            pointer = GraphicsPointer(
                 min(max(int(x), 0), self.screen.width - 1),
                 min(max(int(y), 0), self.screen.height - 1),
                 self.screen.pointer.buttons,
             )
-            self.terminal.render_graphics()
+            self.input.pointer(self.screen.pointer, pointer)
+            self.screen.pointer = pointer
+            self.input.region = self.input.region_at(pointer)
+            self._use_region_cursor()
 
     def mouse_window(self, x1, y1, x2, y2):
         x1, x2 = sorted((int(x1), int(x2)))
@@ -660,27 +873,113 @@ class Flipper:
                              max(0, min(self.max_x, x2)), max(0, min(self.max_y, y2)))
 
     def key_button(self, buttons):
+        if buttons == 9:
+            return int(self.last_scan == 214)
         return int(self.last_pointer is not None and buttons == self.last_pointer.buttons + 1)
 
+    def mouse_mask(self, mask):
+        self.input.mask = int(mask) & 0x7F
+
+    def key_scale(self, vertical=False):
+        if self.last_pointer is None:
+            return 0
+        if vertical:
+            return self.absolute_y(self.last_pointer.y - self.view.y, 0)
+        return self.absolute_x(self.last_pointer.x - self.view.x, 0)
+
+    def _pointer_event(self, pointer):
+        if self.mouse_bounds is not None:
+            left, top, right, bottom = self.mouse_bounds
+            pointer = GraphicsPointer(min(max(pointer.x, left), right),
+                                      min(max(pointer.y, top), bottom), pointer.buttons)
+        self.input.pointer(self.screen.pointer, pointer)
+        self.screen.pointer = pointer
+        region = self.input.region_at(pointer)
+        if region != self.input.region:
+            self.last_ascii = self.input.region
+            self.input.region = region
+            self.last_scan = 214
+            self._use_region_cursor()
+            category = 8
+        else:
+            self.last_ascii = self.last_scan = 0
+            category = 4 if self.input.mouse_flags & self.input.mask else 0
+        self.last_pointer = pointer
+        self.last_mouse_flags = self.input.mouse_flags
+        self.input.key_flags = 0
+        self.input.tick = bios_time()
+        if self.menus.pointer(pointer.x, pointer.y, bool(self.input.mouse_flags & self.input.mask & 2)):
+            self.last_ascii = self.last_scan = 0
+            return 32
+        return category
+
     def key_press(self):
-        for key, code in self.terminal.events():
+        while True:
+            if self.input.pending():
+                scheduled = self.input.scheduled()
+                if scheduled:
+                    self.input.tick = bios_time()
+                    self.last_ascii, self.last_scan = (self.input.tick, 217) if scheduled == 16 else (0, 0)
+                    self.last_pointer = self.screen.pointer if scheduled == 4 else None
+                    self.input.key_flags = self.last_mouse_flags = 0
+                    return scheduled
+                event = self.terminal.poll_event()
+                if event is None:
+                    sleep(0.01)
+                    continue
+            else:
+                event = next(self.terminal.events(), None)
+                if event is None:
+                    raise ValueError("Input ended while Flipper was waiting for an event")
+            key, code = event
             if isinstance(key, GraphicsPointer):
-                if self.mouse_bounds is not None:
-                    left, top, right, bottom = self.mouse_bounds
-                    key = GraphicsPointer(min(max(key.x, left), right), min(max(key.y, top), bottom), key.buttons)
-                self.screen.pointer = key
-                self.last_pointer = key
-                self.last_ascii = self.last_scan = 0
-                return 4
+                category = self._pointer_event(key)
+                if category:
+                    return category
+                continue
             self.last_pointer = None
+            self.last_mouse_flags = 0
+            self.input.tick = bios_time()
+            self.input.key_flags = (4 if key.startswith("ctrl-") else 8 if key.startswith("alt-") else 0)
             control_letter = key.startswith("ctrl-") and len(key) == 6
             self.last_ascii = ASCII_KEYS.get(key, code if len(key) == 1 or control_letter else 0)
             scan_key = key.lower().translate(UNSHIFTED)
             if len(scan_key) > 1 and scan_key.startswith(("alt-", "ctrl-")):
                 scan_key = scan_key.split("-", 1)[1]
             self.last_scan = SCAN_CODES.get(scan_key, 0)
+            if self.menus.key(self.last_ascii, self.last_scan):
+                return 32
+            region = self.input.region_key(self.last_scan)
+            if region:
+                self.last_ascii = self.input.region
+                self.last_scan = 214
+                self.input.region = region
+                self._use_region_cursor()
+                return 8
             return 2
-        raise ValueError("Input ended while Flipper was waiting for an event")
+
+
+FLIPPER_REFERENCE_FUNCTIONS = {
+    "BUFF_LIMIT", "CAP_MOVE", "FONT_COLOR", "FONT_MAGNI", "FONT_UNDER", "SAY_FIXED", "SET_AREA",
+}
+
+
+def x_axis(attribute):
+    return lambda flipper, value=None: flipper.plot.axis_option(attribute, 0, value)
+
+
+def y_axis(attribute):
+    return lambda flipper, value=None, side=1: flipper.plot.axis_option(attribute, side, value)
+
+
+def axis_result(attribute, axis):
+    return lambda flipper: getattr(flipper.plot.axes[axis], attribute)
+
+
+AXIS_OPTIONS = {
+    "MAN": "manual", "MIN": "minimum", "MAX": "maximum", "INC": "increment", "DEC": "decimals",
+    "SIZE": "width", "TICK": "ticks", "GONE": "gone", "REV": "reverse",
+}
 
 
 FLIPPER_FUNCTIONS = {
@@ -694,11 +993,42 @@ FLIPPER_FUNCTIONS = {
     "RET_MAX": lambda flipper, column: flipper.plot.statistics(column, max),
     "RET_TOTAL": lambda flipper, column: flipper.plot.statistics(column, sum),
     "AUTO_SCALE": lambda flipper, *args: flipper.plot.auto_scale(*args),
+    "BUFF_LIMIT": lambda flipper, *args, **kwargs: flipper.plot.buffer_limit(*args, **kwargs),
     "RET_XLOW": lambda flipper: flipper.plot.scale_value(0), "RET_XUP": lambda flipper: flipper.plot.scale_value(1),
     "RET_YLOW": lambda flipper: flipper.plot.scale_value(2), "RET_YUP": lambda flipper: flipper.plot.scale_value(3),
     "SET_TYPE": lambda flipper, *args: flipper.plot.type(*args),
     "SET_COLOR": lambda flipper, *args: flipper.plot.color(*args),
+    "SET_AREA": lambda flipper, *args, **kwargs: flipper.plot.set_area(*args, **kwargs),
+    "SET_BOXOFF": lambda flipper, value=None: flipper.plot.option("frame", value),
+    "SET_BARPER": lambda flipper, value=None: flipper.plot.set_bar_width(value),
+    "SET_GRID": lambda flipper, *args: flipper.plot.set_grid(*args),
+    "SET_LN_PAT": lambda flipper, *args: flipper.plot.series_pattern(*args),
+    "SET_YSIDE": lambda flipper, *args: flipper.plot.series_side(*args),
+    "HISTOGRAM": lambda flipper, value=None: flipper.plot.option("histogram", value),
+    "G_LABEL": lambda flipper, value=None: flipper.plot.option("title", value),
+    "X_LABEL": x_axis("label"), "Y_LABEL": y_axis("label"),
+    **{f"SET_X{suffix}": x_axis(attribute) for suffix, attribute in AXIS_OPTIONS.items()},
+    **{f"SET_Y{suffix}": y_axis(attribute) for suffix, attribute in AXIS_OPTIONS.items()},
+    "RET_XINC": axis_result("step", 0), "RET_YINC": axis_result("step", 1),
+    "RET_XSTEP": axis_result("count", 0), "RET_YSTEP": axis_result("count", 1),
+    "RET_XDEC": axis_result("decimals", 0), "RET_YDEC": axis_result("decimals", 1),
+    "RET_XSIZE": axis_result("width", 0), "RET_YSIZE": axis_result("width", 1),
+    "HORZ_LINE": lambda flipper, *args: flipper.plot.reference_line(*args),
+    "VERT_LINE": lambda flipper, *args: flipper.plot.reference_line(*args, vertical=True),
     "PLOT": lambda flipper, *args: flipper.plot.draw(*args),
+    "PIE": lambda flipper, *args: flipper.plot.pie(*args),
+    "PIE_LABEL": lambda flipper, value=None: flipper.plot.option("pie_label", value),
+    "PIE_COLORS": lambda flipper, value=None: flipper.plot.option("pie_colors", value),
+    "PIE_EXPLOD": lambda flipper, value=None: flipper.plot.option("pie_explode", value),
+    "PIE_ROTATE": lambda flipper, value=None: flipper.plot.option("pie_rotation", value),
+    "PIE_STYLE": lambda flipper, value=None: flipper.plot.option("pie_styles", value),
+    "REGRESS": lambda flipper, *args: flipper.plot.regress(*args),
+    "RET_SLOPE": lambda flipper: flipper.plot.slope,
+    "RET_YINTER": lambda flipper: flipper.plot.intercept,
+    "RET_R": lambda flipper: flipper.plot.correlation,
+    "RET_COEF": lambda flipper: flipper.plot.correlation ** 2,
+    "SCI_NOT": lambda flipper, value: flipper.plot.scientific(value),
+    "RET_EXPON": lambda flipper: flipper.plot.exponent,
     "FSCREEN": Flipper.fullscreen, "TEXTMODE": Flipper.text_mode, "RET_BIOS": Flipper.bios_mode,
     "GRMAX_X": lambda flipper: flipper.max_x, "GRMAX_Y": lambda flipper: flipper.max_y,
     "VIEW_OPEN": Flipper.view_open, "VIEW_SWAP": Flipper.view_swap, "VIEW_CLOSE": Flipper.view_close,
@@ -706,16 +1036,65 @@ FLIPPER_FUNCTIONS = {
     "VIEW_WIDE": lambda flipper: flipper.view.width, "VIEW_HIGH": lambda flipper: flipper.view.height,
     "VIEW_XMIN": lambda flipper: flipper.view.x, "VIEW_YMIN": lambda flipper: flipper.view.y,
     "SET_WORLD": Flipper.set_world, "ATX": Flipper.at_x, "ATY": Flipper.at_y,
+    "ABS_TO_X": Flipper.absolute_x, "ABS_TO_Y": Flipper.absolute_y,
     "WLD_XSCALE": lambda flipper: flipper.view.world_x[0], "WLD_YSCALE": lambda flipper: flipper.view.world_y[0],
     "WLD_XORG": lambda flipper: flipper.view.world_x[1], "WLD_YORG": lambda flipper: flipper.view.world_y[1],
     "WLD_XDIR": lambda flipper: flipper.view.world_x[2], "WLD_YDIR": lambda flipper: flipper.view.world_y[2],
     "SET_VGAPAL": Flipper.set_palette, "SET_PAL": Flipper.palette_color,
     "FPSET": Flipper.pixel, "FPOINT": Flipper.point, "CLS_SCREEN": Flipper.clear,
     "SET_XOR": Flipper.xor_mode, "FLINE": Flipper.line, "PLINE": Flipper.polar_line,
+    "CAP_MOVE": Flipper.cap_move, "FDRAW": Flipper.draw_commands,
+    "SINE": lambda flipper, angle: trig(sin, angle), "COSINE": lambda flipper, angle: trig(cos, angle),
+    "ARCTANGENT": lambda flipper, x, y: round(degrees(atan2(y, x)) * 10) % 3600,
     "FPOLY_LINE": Flipper.polyline, "FPOLYLINE": Flipper.polyline,
     "FCIRCLE": Flipper.circle, "FOVAL": Flipper.oval, "PIE_ASPECT": Flipper.pie_aspect,
+    "FCIRCL_ARC": Flipper.circle_arc, "FOVAL_ARC": Flipper.oval_arc,
+    "FCIRC_CLOS": lambda flipper, *args: flipper.circle_arc(*args, closed=True),
+    "FOVAL_CLOS": lambda flipper, *args: flipper.oval_arc(*args, closed=True),
+    "FPIE": lambda flipper, *args: flipper.circle_arc(*args, sector=True),
     "FILLAREA": Flipper.fill_area, "PAINTAREA": Flipper.fill_area,
     "PIC_GET": Flipper.picture_get, "PIC_PUT": Flipper.picture_put, "PIC_FREE": Flipper.picture_free,
+    "INIT_VIDEO": Flipper.init_video, "PUSH_PIC": Flipper.push_picture, "POP_PIC": Flipper.pop_picture,
+    "VIDEO_PAGE": Flipper.video_page, "COPY_VPAGE": Flipper.copy_page,
+    "FPIC_CREAT": lambda flipper, *args: flipper.picture_files.create(*args),
+    "FPIC_OPEN": lambda flipper, name: flipper.picture_files.open(name),
+    "FPIC_CLOSE": lambda flipper, handle: flipper.picture_files.close(handle),
+    "FPIC_GET": lambda flipper, *args: flipper.picture_files.capture(*args),
+    "FPIC_PUT": lambda flipper, *args: flipper.picture_files.display(*args),
+    "FPIC_DEL": lambda flipper, *args: flipper.picture_files.delete(*args),
+    "FPIC_PACK": lambda flipper, *args: flipper.picture_files.pack(*args),
+    "RET_FSIZE": lambda flipper, handle: flipper.picture_files.size(handle),
+    "RET_PICTYP": lambda flipper, handle: flipper.picture_files.kind(handle),
+    "IS_FINDEX": lambda flipper, *args: flipper.picture_files.occupied(*args),
+    "PCX_TO_PIC": lambda flipper, *args: flipper.picture_files.import_pcx(*args),
+    "PIC_TO_PCX": lambda flipper, *args: flipper.picture_files.export_pcx(*args),
+    "FONT_OPEN": lambda flipper, name: flipper.fonts.open(name),
+    "FONT_NEW": lambda flipper, handle: flipper.fonts.select(handle),
+    "FONT_CURR": lambda flipper: flipper.fonts.current,
+    "FONT_CLOSE": lambda flipper, handle: flipper.fonts.close(handle),
+    "FONT_SIZE": lambda flipper, handle: flipper.fonts.size(handle),
+    "FONT_SPACE": lambda flipper, handle, value=None: flipper.fonts.attribute(handle, "spacing", value),
+    "FONT_ALIGN": lambda flipper, handle, value=None: flipper.fonts.attribute(handle, "alignment", value),
+    "FONT_ROTAT": lambda flipper, handle, value=None: flipper.fonts.attribute(handle, "rotation", value),
+    "FONT_COLOR": lambda flipper, *args, **kwargs: flipper.fonts.colors(*args, **kwargs),
+    "FONT_MAGNI": lambda flipper, *args, **kwargs: flipper.fonts.magnify(*args, **kwargs),
+    "FONT_UNDER": lambda flipper, *args, **kwargs: flipper.fonts.set_underline(*args, **kwargs),
+    "FRET_TYPE": lambda flipper, *args: flipper.fonts.type(*args),
+    "LINE_LEN": lambda flipper, *args: flipper.fonts.length(*args),
+    "LINE_DIR": lambda flipper, value=None: flipper.fonts.line_attribute("direction", value),
+    "LINE_JUST": lambda flipper, value=None: flipper.fonts.line_attribute("justification", value),
+    "LINE_UNDER": lambda flipper, value=None: flipper.fonts.line_attribute("underline_enabled", value),
+    "SAY_FIXED": lambda flipper, *args, **kwargs: flipper.fonts.fixed(*args, **kwargs),
+    "SAY_TEXT": lambda flipper, *args: flipper.fonts.say(*args),
+    "SAY_FMT": lambda flipper, text: flipper.fonts.format(text),
+    "SET_SAYERR": lambda flipper, value=None: flipper.fonts.line_attribute("say_errors", value),
+    "GET_COLOR": lambda flipper, *args: flipper.fonts.set_get_colors(*args),
+    "GET_CURSOR": lambda flipper, value=None: flipper.fonts.line_attribute("get_caret", value),
+    "IS_CURSOR": lambda flipper: bool(flipper.fonts.get_caret),
+    "GET_COL": lambda flipper: flipper.fonts.position[0],
+    "GET_ROW": lambda flipper: flipper.fonts.position[1],
+    "GET_SAY": lambda flipper, *args: flipper.fonts.get_say(*args),
+    "GET_GET": lambda flipper, *args: flipper.fonts.get_edit(*args),
     "PCX_HEADER": Flipper.pcx_header, "FPCX_PUT": Flipper.pcx_put,
     "PRT_AREA": Flipper.printer_area, "PRT_SCREEN": Flipper.printer_screen,
     "PRT_SCALE": Flipper.printer_scale, "PRT_STAT": lambda flipper, reporting=None: flipper.print_status,
@@ -723,12 +1102,49 @@ FLIPPER_FUNCTIONS = {
     "PAT_SETLIN": Flipper.select_line_pattern,
     "PAT_EDFILL": Flipper.edit_pattern, "PAT_SETFIL": Flipper.select_pattern, "FBOX": Flipper.box,
     "MS_RESET": Flipper.mouse_reset, "MS_HALT": Flipper.mouse_halt, "REGN_INIT": Flipper.mouse_regions,
+    "REGN_SET": Flipper.region_set,
+    "REGN_ON": lambda flipper: flipper.regions_enabled(True),
+    "REGN_OFF": lambda flipper: flipper.regions_enabled(False),
+    "MS_REGION": lambda flipper: flipper.input.region,
     "CUR_DEFINE": Flipper.cursor_define, "MS_CURSOR": Flipper.mouse_cursor, "MS_CURON": Flipper.cursor_on,
     "MS_CUROFF": Flipper.cursor_off, "MS_SETXY": Flipper.mouse_move, "MS_WINDOW": Flipper.mouse_window,
     "MS_CURR_X": lambda flipper: flipper.screen.pointer.x, "MS_CURR_Y": lambda flipper: flipper.screen.pointer.y,
     "MS_BUTTON": lambda flipper: flipper.screen.pointer.buttons,
+    "MS_MASK": Flipper.mouse_mask,
+    "MS_MICKEY": lambda flipper: flipper.input.mickey(),
+    "MS_MSTATE": lambda flipper, flag: flipper.input.flag(flipper.input.mouse_flags, flag),
+    "MS_REPEAT": lambda flipper, *args: flipper.input.repeat(*args),
     "KEY_PRESS": Flipper.key_press, "KP_ASCII": lambda flipper: flipper.last_ascii,
     "KP_SCAN": lambda flipper: flipper.last_scan, "KP_BUTTON": Flipper.key_button,
     "KP_ABS_X": lambda flipper: flipper.last_pointer.x if flipper.last_pointer else 0,
     "KP_ABS_Y": lambda flipper: flipper.last_pointer.y if flipper.last_pointer else 0,
+    "KP_SCALE_X": Flipper.key_scale,
+    "KP_SCALE_Y": lambda flipper: flipper.key_scale(vertical=True),
+    "KP_TIME": lambda flipper: flipper.input.tick,
+    "KP_FLAGS": lambda flipper, flag: flipper.input.flag(flipper.input.key_flags, flag),
+    "KP_MSTATE": lambda flipper, flag: flipper.input.flag(flipper.last_mouse_flags, flag),
+    "RET_TIME": lambda flipper: bios_time(),
+    "TIME_SET": lambda flipper, *args: flipper.input.time_set(*args),
+    "TIME_STOP": lambda flipper: flipper.input.time_stop(),
+    "TIME_START": lambda flipper: flipper.input.time_start(),
+    "MENU_OPEN": lambda flipper, *args: flipper.menus.open(*args),
+    "MENU_EDIT": lambda flipper, *args: flipper.menus.edit(*args),
+    "MENU_ITEM": lambda flipper, *args: flipper.menus.item(*args),
+    "MENU_COLOR": lambda flipper, *args: flipper.menus.set_colors(*args),
+    "MENU_WAKE": lambda flipper, handle: flipper.menus.wake(handle),
+    "MENU_SLEEP": lambda flipper, handle: flipper.menus.sleep(handle),
+    "MENU_ONLY": lambda flipper, handle: flipper.menus.only(handle),
+    "IS_MENU_ON": lambda flipper, handle: flipper.menus.active(handle),
+    "BUTTON_ADD": lambda flipper, *args: flipper.menus.button(*args),
+    "BUTTON_EDT": lambda flipper, *args: flipper.menus.button_edit(*args),
+    "BUTTON_CNT": lambda flipper, handle=None: flipper.menus.count(handle),
+    "BUTTON_CUR": lambda flipper, handle=None: flipper.menus.current(handle),
+    "BUTTON_HOT": lambda flipper, *args: flipper.menus.hot(*args),
+    "CLR_BUTTON": lambda flipper, *args: flipper.menus.clear_button(*args),
+    "CLR_MENU": lambda flipper, handle: flipper.menus.clear(handle),
+    "CLR_ALL": lambda flipper: flipper.menus.clear_all(),
+    "SCROLL_BAR": lambda flipper, *args: flipper.menus.scrollbar(*args),
+    "SCROLL_HOT": lambda flipper, orientation: flipper.menus.scroll_hit(orientation),
+    "KP_MENU": lambda flipper: flipper.menus.last_menu,
+    "KP_ITEM_NO": lambda flipper: flipper.menus.last_item,
 }

@@ -33,8 +33,9 @@ SOURCES = {
     "fall110": (), "fall111": (), "fall112": (), "fall113": (), "fall114": (),
     "fall115": ("PARBOX.PRG", "KIDBOX.PRG"), "fall116": (), "fall117": (), "fall118": (), "fall119": ("BOTH.PRG",),
     "fall120": (), "fall121": (), "fall122": ("QBOTH.PRG",), "fall123": (), "fall124": (), "fall125": (),
+    "fall126": (), "fall127": (), "fall128": (), "fall129": (), "fall130": (),
 }
-TEXT_PANEL_CASES = {"fall125"}
+TEXT_PANEL_CASES = {"fall125", "fall126", "fall127", "fall128", "fall129"}
 TABLES = {
     "fall07": ("STOCK.DBF", "FLAGS.DBF"), "fall08": ("ITEMS.DBF",), "fall09": ("ITEMS.DBF",),
     "fall10": ("DATES.DBF",), "fall11": ("NOTES.DBF",), "fall13": ("PEOPLE.DBF",),
@@ -49,12 +50,12 @@ TABLES = {
     "fall100": ("LAYOUT.DBF", "SORTED.DBF", "SCOPED.DBF", "INBACK.DBF"),
     "fall104": ("MAIN.DBF", "TOTALS.DBF", "JOINED.DBF"), "fall106": ("NOTES.DBF",), "fall111": ("T.DBF",),
 }
-INPUT_FILES = {"fall112": ("TEST.FRM", "TEST.LBL")}
+INPUT_FILES = {"fall112": ("TEST.FRM", "TEST.LBL"), "fall127": ("TESTFONT.@",)}
 OUTPUT_FILES = {
     "fall100": ("FIXED.TXT", "PLAIN.TXT", "QUOTED.TXT"),
     "fall101": ("BLOCK.TXT", "TYPED.TXT", "PRINTED.PRN"),
     "fall102": ("DISPA.TXT", "DISPB.TXT", "LISTA.TXT", "LISTB.TXT"),
-    "fall106": ("NUMBERS.TXT",), "fall112": ("REPORT.TXT", "LABELS.TXT"),
+    "fall106": ("NUMBERS.TXT",), "fall112": ("REPORT.TXT", "LABELS.TXT"), "fall126": ("SAMPLE.PIC",),
 }
 MEM_FILES = {"fall105": ("ALLVARS.MEM", "EXCEPT.MEM", "LIKEVAR.MEM", "NOVARS.MEM", "SELECTED.MEM")}
 FPT_HEADERS = {"fall106": ("NOTES.FPT",)}
