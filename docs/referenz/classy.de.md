@@ -34,9 +34,9 @@ Ein öffentliches `READONLY`-Feld ist von außen lesbar. Die definierende Klasse
 | `oObjekt:Feld`, `oObjekt:Feld := xWert` | Liest oder schreibt ein Feld abhängig von seiner Sichtbarkeit. |
 | `oObjekt:Methode([Arg, …])` | Sendet eine Nachricht. Ein `@Arg` kann die Variable des Aufrufers an die Methode binden. |
 | `Self`, `::Feld`, `::Methode(…)` | `Self` bezeichnet den Empfänger. `::` ist die Kurzform für eine Nachricht an ihn. |
-| `oObjekt:Class`, `oObjekt:ClassName` | Liefern das Klassenobjekt bzw. den Namen der Klasse. |
+| `oObjekt:Class`, `oObjekt:ClassName`, `oObjekt:ClassH` | Liefern Klassenobjekt, Klassenname und numerische Klassenkennung. Die Kennung kann innerhalb eines Programmlaufs verglichen werden. |
 | `oObjekt:IsKindOf(oKlasse)` | Liefert `.T.`, wenn die Instanz zur übergebenen Klasse gehört oder von ihr erbt. |
-| `oObjekt:Perform(cNachricht [, Arg, …])` | Sucht die Nachricht dynamisch und gibt das Ergebnis zurück. Der Name ist unabhängig von der Groß- und Kleinschreibung. |
+| `oObjekt:Perform(Nachricht [, Arg, …])` | Sucht die Nachricht dynamisch und gibt das Ergebnis zurück. Akzeptiert einen Namen als Zeichenfolge oder ein Symbolobjekt. |
 | `::Super:Methode(…)` | Sucht die Nachricht ab der ersten direkten Basisklasse. Der Empfänger bleibt dasselbe Objekt. |
 | `::Basisname:Methode(…)` | Wählt bei Mehrfachvererbung den Suchzweig über die benannte Basisklasse. |
 | `::Class:Feld` | Greift aus einer Instanzmethode auf die Klassenvariable zu. |
@@ -47,4 +47,22 @@ Bei Mehrfachvererbung entscheidet die Reihenfolge der Basisklassen über die Met
 
 Plypper hält eine `SHARED`-Variable bei der deklarierenden Klasse und teilt ihren Wert mit den Unterklassen. Im aufgezeichneten DOS-Vergleich blieb der Wert trotz Zuweisung `NIL`. `METACLASS Name` bindet zusätzliche Instanzfelder und Instanzmethoden der Metaklasse an das Klassenobjekt. [SHARED](../../referenz/dos/fall63/README.de.md) · [METACLASS](../../referenz/dos/fall65/README.de.md)
 
-Explizite Nachrichtenaliasse und Weiterleitungen wie `MESSAGE … IS` oder `MESSAGE … TO`, abstrakte Nachrichtendeklarationen, `@:` und skalare Klassen gehören noch zu den offenen Profilen. Dasselbe gilt für die Vererbung von Clipper-Systemklassen wie `Get`. [Kompatibilitätsübersicht](../clipper-syntax.de.md#classy-24b)
+## Nachrichten umbenennen und weiterleiten
+
+| Syntax | Wirkung |
+| --- | --- |
+| `[CLASS] MESSAGE Name METHOD Methode` | Verknüpft einen Nachrichtennamen mit einer gleich oder anders benannten Methode. |
+| `[CLASS] MESSAGE Name IS GeerbterName`, `MESSAGE Name [IS GeerbterName] IN Basis` | Gibt einer geerbten Nachricht einen weiteren Namen oder legt bei Mehrfachvererbung die Basisklasse fest. Plypper liefert `CSYMULTI.CH` als Include für Quellen mit `IN`. |
+| `MESSAGE Name IS NULL`, `MESSAGE Name IS DEFERRED` | Eine Nullmethode liefert `NIL`. Eine aufgeschobene Methode ohne Überschreibung meldet `CLASS(Y)/60`. |
+| `[CLASS] VAR Alias IS GeerbtesFeld` | Legt einen Lese- und Schreibalias für das geerbte Feld an. |
+| `MESSAGE Name [IS Zielname] TO Feld`, `VAR Alias IS Zielfeld TO Feld` | Leitet Aufrufe bzw. Feldzugriffe an das Objekt im Zielfeld weiter. `TO SENDER` und `Sender()` adressieren den Delegator. |
+| `@:Methode(…)` | Ruft die Methodenimplementierung der aktuell definierenden Klasse direkt auf. |
+| `METHOD Name CONSTRUCTOR`, `METHOD Name CTOR` | Stellt `Klasse():Name(…)` als weiteren Konstruktor bereit. Der Rückgabewert stammt aus der Instanzmethode. |
+
+Die Deklarationsklauseln `ACCESS` und `INTERNAL` werden akzeptiert. Der erweiterte Class(y)-Objektinspektor steht noch aus. [Aliasse und direkte Aufrufe](../../referenz/dos/fall115/README.de.md) · [Konstruktor und Delegation](../../referenz/dos/fall118/README.de.md) · [Mehrfachvererbung](../../referenz/dos/fall119/README.de.md)
+
+## Skalare Werte, Symbole und Systemklassen
+
+Arrays, Blöcke, Zeichenfolgen, Datum, Zahlen, logische Werte und `NIL` beantworten `:Class`, `:ClassName` und `:ClassH`. Zeichenfolgen und Arrays liefern ihre Länge über `:Size()`. Blöcke können mit `:Eval()` ausgeführt werden. `Symbol():New(cName)` und `Symbol():Name` erzeugen ein Symbolobjekt. `oSymbol:Exec(…)` ruft die gleichnamige Funktion auf und `oSymbol:IsEqual(oAnderes)` vergleicht die Namen. [DOS-Vergleich](../../referenz/dos/fall116/README.de.md)
+
+`Error()`, `TBColumn()`, `TBrowse()` und `Get()` liefern Klassenobjekte für `:New(…)` oder für die Verwendung als Basisklasse. Abgenommen sind eine Unterklasse von `Error` mit eigenen Feldern, die Kopfzeile einer `TBColumn`, der Rahmen eines `TBrowse` und der Zugriff auf die an ein `Get` gebundene Variable. Weitere Nachrichten der Systemklassen sowie Randfälle bei Sichtbarkeit und qualifizierten Feldaliasen stehen zur Abnahme aus. [DOS-Vergleich](../../referenz/dos/fall117/README.de.md)

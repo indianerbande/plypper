@@ -1,0 +1,10 @@
+object-h=13
+scalar-base-h=5
+symbol-h=16
+error=failure/tag
+error-class=ErrBox
+column-heading=Number
+browse-top=1
+get-name=X
+get-value=10
+get-set=16

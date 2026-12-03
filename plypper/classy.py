@@ -1,5 +1,13 @@
 """Objects and message lookup for the supported Class(y) declarations."""
 
+from dataclasses import dataclass
+
+
+SCALAR_CLASSES = {
+    "A": ("ARRAY", 4), "B": ("BLOCK", 6), "C": ("CHARACTER", 7), "D": ("DATE", 8),
+    "L": ("LOGICAL", 10), "U": ("NIL", 11), "N": ("NUMERIC", 12),
+}
+
 
 class UnknownMessage(LookupError):
     pass
@@ -21,8 +29,10 @@ def superclass_order(parents):
 
 
 class ClassDefinition:
-    def __init__(self, name, parents, fields, methods, class_fields=None, class_methods=None, metaclass=None):
+    def __init__(self, name, parents, fields, methods, class_fields=None, class_methods=None, metaclass=None,
+                 *, handle=0):
         self.name = name
+        self.handle = handle
         self.metaclass = metaclass
         self.parent = parents[0] if parents else None
         self.precedence = (self, *superclass_order(parents))
@@ -70,10 +80,28 @@ class ClassDefinition:
                 raise
             return self.metaclass.resolve(name)
 
+    def message_base(self, name, target, *, class_member):
+        for base in self.precedence[1:]:
+            if target is not None:
+                if base.name.upper() == target:
+                    return base
+            else:
+                fields, methods = (base.class_fields, base.class_methods) if class_member else (
+                    base.fields, base.methods)
+                if name in fields or name in methods:
+                    return base
+        raise UnknownMessage(name)
+
+
+@dataclass(frozen=True, eq=False)
+class ClassSymbol:
+    name: str
+
 
 class ClassInstance:
     def __init__(self, definition):
         self.definition = definition
+        self.native = None
         self.values = {
             (owner, name): None
             for owner in definition.lineage()

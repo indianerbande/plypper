@@ -46,7 +46,8 @@ A `.ply` file contains a JSON object. The compiler writes it in ASCII with JSON 
 | Field | Meaning |
 | --- | --- |
 | `format` | The `plypper-bytecode` identifier. |
-| `version` | Format version. The runtime currently reads versions 1, 2, and 3. The compiler selects the version according to the bytecode features used. |
+| `version` | Format version. The runtime reads versions 1 through 4. Builds using Class(y) use version 4. |
+| `classy` | Identifies a program using the Class(y) profile in version 4. |
 | `entry` | Symbol for the entry routine. |
 | `initializers` | Ordered list of symbols initialized at startup. |
 | `routines` | Routines keyed by symbol. Each entry contains the parameters and the bytecode operations. |

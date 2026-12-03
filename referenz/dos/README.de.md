@@ -89,6 +89,7 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - Die Fälle 104 bis 112 prüfen `TOTAL`, `JOIN`, `UPDATE`, MEM-Dateien, Formatprozeduren und `SET`-Optionen, vier GET-Steuerelemente, Datensatzauswahl und Report-/Label-Dateien. Die Prüfläufe vergleichen je nach Fall auch DBF-Datensätze, MEM-Werte, Bildschirmzellen sowie Text- und Druckdateien. [Fall 104](fall104) · [Fall 105](fall105) · [Fall 106](fall106) · [Fall 107](fall107) · [Fall 108](fall108) · [Fall 109](fall109) · [Fall 110](fall110) · [Fall 111](fall111) · [Fall 112](fall112)
 - Fall 113 vergleicht die Datensatzposition und Feldwerte in den mit `EVAL` und `EVERY` definierten Fortschrittsaufrufen von `INDEX` und `REINDEX`. [Fall 113](fall113)
 - Fall 114 prüft Fehlerblock und Programmstatus nach einem unzulässigen Aufruf einer geschützten SuperClass-Methode. [Fall 114](fall114)
+- Die Fälle 115–119 vergleichen Class(y)-Aliasse, direkte Methodenaufrufe und Weiterleitungen, skalare Werte und Symbole, vier Clipper-Systemklassen, einen alternativen Konstruktor mit Delegation und die Auswahl geerbter Nachrichten. [Fall 115](fall115) · [Fall 116](fall116) · [Fall 117](fall117) · [Fall 118](fall118) · [Fall 119](fall119)
 
 ## Originalbeispiele der Tools
 

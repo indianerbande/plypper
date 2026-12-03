@@ -13,6 +13,10 @@ if TYPE_CHECKING:
 
 
 PROPERTIES = {
+    "NTOP": "top",
+    "NLEFT": "left",
+    "NBOTTOM": "bottom",
+    "NRIGHT": "right",
     "COLSEP": "column_separator",
     "HEADSEP": "heading_separator",
     "COLORSPEC": "color_spec",
@@ -35,11 +39,18 @@ class TBColumn:
     default_colors: tuple[int, int] = (1, 2)
 
     def get(self, name):
+        if name == "HEADING":
+            return self.heading
+        if name == "BLOCK":
+            return self.block
         if name != "DEFCOLOR":
             raise KeyError(name)
         return list(self.default_colors)
 
     def set(self, name, value):
+        if name == "HEADING" and isinstance(value, str):
+            self.heading = value
+            return
         if name != "DEFCOLOR":
             raise KeyError(name)
         if not isinstance(value, list) or len(value) != 2 or any(type(index) is not int or index < 1 for index in value):
@@ -97,6 +108,8 @@ class TBrowse:
         return max(0, position - self.first_record) + 1
 
     def record_order(self):
+        if self.database.table is None:
+            return range(0)
         self.database.refresh()
         if self.database.hide_deleted or self.database.filter is not None:
             return list(self.database.visible_positions())

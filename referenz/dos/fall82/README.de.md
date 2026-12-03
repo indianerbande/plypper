@@ -12,15 +12,15 @@ python3 referenz/classy_beispiel.py --dos-only
 python3 referenz/classy_beispiel.py
 ```
 
-DOSBox-X kompiliert und linkt beide Module. Zwei Tastensequenzen prüfen
-den direkten Ausstieg mit `Esc` sowie den Menüpunkt **Self in block**.
-Im zweiten Lauf wählt `Enter` den Menüpunkt aus, eine Pfeiltaste beendet
-`WAIT`, und `Esc` verlässt das erneut angezeigte Menü. Die Hervorhebung
-von **Self in block** bestätigt, dass die Pfeiltaste in `WAIT` ankam.
-Plypper prüft zusätzlich vor der Tasteneingabe für `WAIT` die Ausgabe
-`self:top = 2`.
+DOSBox-X kompiliert und linkt beide Module. Drei Tastensequenzen prüfen
+den direkten Ausstieg mit `Esc` sowie die Menüpunkte **Self in block** und
+**Scalar classes**. Bei den Menüpunkten wählt `Enter` den Eintrag aus,
+eine Pfeiltaste beendet `WAIT`, und `Esc` verlässt das Menü. Die
+Hervorhebung des jeweiligen Eintrags bestätigt, dass `WAIT` die
+Pfeiltaste übernommen hat. Vor der Tasteneingabe prüft Plypper zusätzlich
+`self:top = 2` bzw. die Tabelle mit Klassenkennungen und Typnamen.
 
-In beiden Abläufen stimmen alle 2.000 VGA-Textzellen mit Zeichen und
+In allen drei Abläufen stimmen alle 2.000 VGA-Textzellen mit Zeichen und
 Farbattributen beim Programmende sowie Compilerdiagnosen und Status 0
 überein. Diagnose, Status und Bildschirmaufzeichnungen liegen im
 angezeigten Laufordner. `--archive` akzeptiert einen anderen Pfad zum

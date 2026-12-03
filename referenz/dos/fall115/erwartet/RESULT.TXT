@@ -1,0 +1,15 @@
+ref=9
+override=child
+perform=child
+direct=base
+inherited-var=33
+alias-write=44
+forward-get=11
+forward-set=55
+forward-method=base
+class-alias=class-info
+null=U
+class-name=KidBox
+class-handle=N
+super-name=KidBox
+deferred=CLASS(Y)/60/KidBox/Message PENDING should be implemented by subclass

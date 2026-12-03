@@ -9,6 +9,6 @@ python3 referenz/classy_beispiel.py --dos-only
 python3 referenz/classy_beispiel.py
 ```
 
-DOSBox-X builds both modules. Two key sequences check exiting directly with `Esc` and choosing **Self in block**. In the second run, `Enter` selects the menu item, an arrow key ends `WAIT`, and `Esc` exits the menu when it reappears. The highlight on **Self in block** confirms that the arrow key reached `WAIT`. Plypper also checks the output `self:top = 2` before sending the key to `WAIT`.
+DOSBox-X builds both modules. Three key sequences check exiting with `Esc` and choosing **Self in block** or **Scalar classes**. In the menu runs, `Enter` selects the entry, an arrow key ends `WAIT`, and `Esc` exits the menu. The highlighted entry confirms that the arrow key reached `WAIT`. Before sending that key, Plypper checks `self:top = 2` or the table of class handles and type names.
 
-In both sequences, all 2,000 VGA text cells match at program exit, including characters and color attributes. Compiler diagnostics and exit code 0 also match. Diagnostics, status, and screen recordings are written to the displayed run directory. Supply `--archive` to use a different path to the original archive. Frame and clear commands are also covered in [case 86](../fall86/README.md).
+In all three sequences, all 2,000 VGA text cells match at program exit, including characters and color attributes. Compiler diagnostics and exit code 0 also match. Diagnostics, status, and screen recordings are written to the displayed run directory. Supply `--archive` to use a different path to the original archive. Frame and clear commands are also covered in [case 86](../fall86/README.md).

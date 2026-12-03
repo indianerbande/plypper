@@ -24,9 +24,12 @@ SOURCES = {
 }
 WIDTH, HEIGHT = 80, 25
 SCENARIOS = {
-    "esc": (("esc",), 3),
+    "esc": (("esc",), 3, ()),
     # The Down after Enter must be consumed by WAIT. Otherwise Esc leaves the next menu entry selected.
-    "self-in-block": (("down",) * 6 + ("enter", "down", "esc"), 10),
+    "self-in-block": (("down",) * 6 + ("enter", "down", "esc"), 10, (b"self:top = 2",)),
+    "scalar-classes": (("down",) * 7 + ("enter", "down", "esc"), 11,
+                       (b"classH VALTYPE() className", b"6 B BLOCK", b"11 U NIL", b"12 N NUMERIC",
+                        b"10 L LOGICAL", b"7 C CHARACTER", b"4 A ARRAY", b"8 D DATE")),
 }
 
 
@@ -58,7 +61,7 @@ def run_original(work, emulator, keys, selected_row):
     return screen
 
 
-def check_plypper(work, keys, original, *, check_wait):
+def check_plypper(work, keys, original, wait_text):
     bytecode = work / "heritest.ply"
     build = plypper(work, "compile", "-w", "-o", bytecode, *(work / name for name in SOURCES))
     (work / "PLYBUILD.LOG").write_bytes(build.stderr)
@@ -76,19 +79,19 @@ def check_plypper(work, keys, original, *, check_wait):
     def replay():
         nonlocal waiting
         for index, key in enumerate(keys):
-            if check_wait and index == len(keys) - 2:
+            if wait_text and index == len(keys) - 2:
                 waiting = terminal.save(0, 0, HEIGHT - 1, WIDTH - 1).encode("cp437")
             yield from terminal.read_events((key,))
 
     terminal.key_reader = replay()
     status = Runtime(json.loads(bytecode.read_bytes()), terminal).run()
     compare("Programmstatus", status, dos_status(work, "Program"))
-    if check_wait:
+    if wait_text:
         compare("Bildschirm vor der WAIT-Tasteneingabe erfasst", waiting is not None, True)
         (work / "WAIT.BIN").write_bytes(waiting)
         text = b" ".join(waiting[::2].split())
-        compare("Ergebnis des Self-in-block-Tests", b"self:top = 2" in text, True)
-        compare("WAIT-Eingabeaufforderung", b"Press any key to continue..." in text, True)
+        for expected in (*wait_text, b"Press any key to continue..."):
+            compare(f"Ausgabe vor WAIT: {expected.decode('ascii')}", expected in text, True)
     actual = terminal.save(0, 0, HEIGHT - 1, WIDTH - 1).encode("cp437")
     (work / "PLYPPER.BIN").write_bytes(actual)
     for offset in range(0, len(original), 2):
@@ -107,7 +110,7 @@ def main():
     sys.path.insert(0, str(PROJECT))
     work = run_directory(CASE.name)
     print(f"Referenzlauf {work}", flush=True)
-    for scenario, (keys, selected_row) in SCENARIOS.items():
+    for scenario, (keys, selected_row, wait_text) in SCENARIOS.items():
         case_work = work / scenario
         case_work.mkdir()
         copy_original_sources(args.archive, case_work)
@@ -115,7 +118,7 @@ def main():
         if args.dos_only:
             print(f"{scenario}: CA-Clipper beendet das Programm mit Status 0.")
         else:
-            check_plypper(case_work, keys, original, check_wait=scenario == "self-in-block")
+            check_plypper(case_work, keys, original, wait_text)
             print(f"{scenario}: {WIDTH * HEIGHT} VGA-Textzellen stimmen bytegleich überein. Programmstatus 0.")
 
 

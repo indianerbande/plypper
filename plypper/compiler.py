@@ -9,7 +9,7 @@ from .syntax import CompileError, Diagnostic, Location, Tokens, tokenize
 
 
 FORMAT = "plypper-bytecode"
-FORMAT_VERSION = 3
+FORMAT_VERSION = 4
 OPERATORS = {
     ".OR.": (1, "JUMP_TRUE"),
     ".AND.": (2, "JUMP_FALSE"),
@@ -63,6 +63,7 @@ class Routine:
     lifecycle: str | None = None
     announcement: str | None = None
     dependencies: list[str] = field(default_factory=list)
+    classy: bool = False
 
 
 @dataclass
@@ -189,7 +190,8 @@ class RoutineCompiler:
                     self.code.extend((["CALL", "_PLYPPER_CLEAR_ALL", 0], ["POP"]))
                 self.warn_getlist(location, reads=0, cleared=True)
                 self.code.append(["CLEAR_GETS"])
-            elif tokens.accept("@"):
+            elif (keyword == "@" and len(tokens.items) > 1 and tokens.items[1].value != ":"
+                  and tokens.accept("@")):
                 self.screen_statement(tokens)
             elif keyword == "MENU" and len(tokens.items) > 1 and tokens.items[1].value == "TO":
                 tokens.take()
@@ -1270,6 +1272,11 @@ class RoutineCompiler:
             if tokens.peek().value != ":":
                 raise CompileError(tokens.location)
             code.append(["GET_LOCAL", "SELF"])
+        elif self.method and tokens.accept("@"):
+            tokens.expect(":")
+            name = tokens.take("name")
+            count = self.arguments(tokens, code, lexical, ")") if tokens.accept("(") else 0
+            code.append(["CALL_METHOD", f"@METHOD:{self.method}:{name}", count])
         elif tokens.accept("&"):
             self.macro_source(tokens, code, lexical)
             code.append(["MACRO_EVAL"])
@@ -1447,6 +1454,7 @@ class ClassCompiler:
         self.methods = {}
         self.class_fields = {}
         self.class_methods = {}
+        self.implementations = {}
         self.implemented = set()
         self.open = True
         self.factory = Routine(factory, [], [
@@ -1467,42 +1475,70 @@ class ClassCompiler:
             class_member = tokens.accept("CLASS")
             fields, methods = (self.class_fields, self.class_methods) if class_member else (self.fields, self.methods)
             field = tokens.accept("VAR")
-            if not field:
+            message = not field and tokens.accept("MESSAGE")
+            if not field and not message:
                 tokens.expect("METHOD")
             names = [tokens.take("name")]
             while tokens.accept(","):
                 names.append(tokens.take("name"))
             if len(names) != len(set(names)):
                 raise CompileError(tokens.location, "Duplicate class member", "R2002")
-            readonly = field and (tokens.accept("READONLY") or tokens.accept("RO"))
+            implementation = tokens.take("name") if message and tokens.accept("METHOD") else None
+            route = self.route(tokens, field) if (field or message) and implementation is None else None
+            readonly = field and (tokens.accept("READONLY") or tokens.accept("RO") or tokens.accept("NOASSIGN"))
             shared = class_member and field and tokens.accept("SHARED")
+            constructor = (not class_member and not field and route is None
+                           and (tokens.accept("CONSTRUCTOR") or tokens.accept("CTOR")))
+            tokens.accept("INTERNAL" if field else "ACCESS")
+            if route is not None and (readonly or shared or route[1] is not None and len(names) > 1):
+                raise CompileError(tokens.location, "Unsupported clauses for a Class(y) alias", "R2002")
             for name in names:
                 if name in fields or name in methods:
                     raise CompileError(tokens.location, f"Duplicate class member: {name}", "R2002")
-                if field:
+                if route is not None:
+                    kind, target, owner = route
+                    methods[name] = [[kind, target or name, owner, field], self.visibility]
+                elif field:
                     if readonly:
                         fields[name] = [self.visibility, shared, True]
                     else:
                         fields[name] = [self.visibility, True] if shared else self.visibility
                 else:
-                    if name in self.methods or name in self.class_methods:
-                        raise CompileError(tokens.location, f"Duplicate method implementation: {name}", "R2002")
-                    methods[name] = [f"@METHOD:{self.name}:{name}", self.visibility]
+                    method = implementation or name
+                    target = self.implementations.setdefault(method, f"@METHOD:{self.name}:{method}")
+                    methods[name] = [target, self.visibility]
+                    if constructor:
+                        if name in self.class_fields or name in self.class_methods:
+                            raise CompileError(tokens.location, f"Duplicate class member: {name}", "R2002")
+                        self.class_methods[name] = [["constructor", name, None, False], self.visibility]
         tokens.finish()
+
+    @staticmethod
+    def route(tokens, field):
+        target = tokens.take("name") if tokens.accept("IS") else None
+        if tokens.accept("IN"):
+            return "ancestor", target, tokens.take("name")
+        if tokens.accept("TO"):
+            if tokens.accept("CLASS"):
+                return "class", target, tokens.take("name")
+            return "forward", target, tokens.take("name")
+        if target is not None:
+            return (target.lower() if not field and target in ("NULL", "DEFERRED") else "ancestor",
+                    target, None)
+        return None
 
     def method(self, tokens):
         tokens.expect("METHOD")
         kind = tokens.take() if tokens.peek().value in ("FUNCTION", "PROCEDURE") else "METHOD"
         name = tokens.take("name")
-        methods = self.methods | self.class_methods
-        if name not in methods or name in self.implemented:
+        if name not in self.implementations or name in self.implemented:
             raise CompileError(tokens.location, f"Unexpected method definition: {name}", "R2002")
         parameters = tokens.names(")") if tokens.accept("(") else []
         self.implemented.add(name)
-        return kind, methods[name][0], ["SELF", *parameters], name
+        return kind, self.implementations[name], ["SELF", *parameters], name
 
     def finish(self):
-        missing = (self.methods.keys() | self.class_methods.keys()) - self.implemented
+        missing = self.implementations.keys() - self.implemented
         if self.open or missing:
             message = f"Missing method definitions: {', '.join(sorted(missing))}" if missing else "Missing END CLASS"
             raise CompileError(self.location, message, "R2002")
@@ -1567,7 +1603,7 @@ def compile_module(path, include_dirs, diagnostics, warnings):
                 routines.append(current.finish())
             kind, name, parameters, message = classy.method(line)
             current = RoutineCompiler(kind, name, parameters, module, True, diagnostics, warnings, module_statics)
-            current.method = True
+            current.method = classy.name
             if line.accept(","):
                 current.routine.locations[0] = line.location
                 target = line.take("name") if line.peek().kind == "name" else message
@@ -1621,6 +1657,7 @@ def compile_module(path, include_dirs, diagnostics, warnings):
     if routines:
         routines[0].announcement = announcement
         routines[0].dependencies = dependencies
+        routines[0].classy = "__PLYPPER_CLASSY__" in preprocessor.macros or classy is not None
     return routines
 
 
@@ -1645,7 +1682,7 @@ def compile_macro(text):
 def linked_code(code, symbols, known, missing, module_id):
     result = []
     for opcode, *operands in code:
-        if opcode == "CALL":
+        if opcode in ("CALL", "CALL_METHOD"):
             name = operands[0]
             operands[0] = symbols.get(name, name)
             if operands[0] not in known:
@@ -1660,7 +1697,7 @@ def linked_code(code, symbols, known, missing, module_id):
                 if operands[6] not in known:
                     missing.add(metaclass)
             for index in (3, 5):
-                operands[index] = {name: [symbols[target], visibility]
+                operands[index] = {name: [symbols[target] if isinstance(target, str) else target, visibility]
                                    for name, (target, visibility) in operands[index].items()}
         elif opcode in ("CLOSURE", "EVAL_AREA"):
             operands[1] = linked_code(operands[1], symbols, known, missing, module_id)
@@ -1706,7 +1743,8 @@ def link(routines, builtins, *, debug=False):
 
     known = definitions.keys() | builtins
     dependencies = known | announcements | {"DBFNTX", "DBFCDX", "_DBFCDX"}
-    version = 1
+    uses_classy = any(routine.classy for routine in routines)
+    version = FORMAT_VERSION if uses_classy else 1
     for routine, name in zip(routines, routine_names):
         symbols = module_symbols[routine.module]
         missing = {dependency for dependency in routine.dependencies
@@ -1721,17 +1759,10 @@ def link(routines, builtins, *, debug=False):
             }
         if missing:
             raise LinkError(f"{routine.name}: unresolved symbols: {', '.join(sorted(missing))}")
-        instruction = routine.code[0]
-        if instruction[0] == "MAKE_CLASS":
-            version = max(version, 2)
-            fields = (*instruction[3].values(), *instruction[5].values())
-            if any(isinstance(field, list) and len(field) > 2 for field in fields):
-                version = FORMAT_VERSION
-        elif any(operation[0] == "CALL_SUPER" for operation in routine.code):
-            version = FORMAT_VERSION
     return {
         "format": FORMAT,
         "version": version,
+        **({"classy": True} if uses_classy else {}),
         "entry": module_symbols[entry.module][entry.name],
         "initializers": initializers,
         "init_procedures": start_procedures[::-1],

@@ -1,0 +1,7 @@
+#include "CLASS(Y).CH"
+#include "CSYMULTI.CH"
+CREATE CLASS Both FROM LSide, RSide
+EXPORT:
+   MESSAGE Tag IN RSide
+   MESSAGE LeftTag IS Tag IN LSide
+END CLASS

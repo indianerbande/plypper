@@ -1,0 +1,17 @@
+1=B/BLOCK/6
+2=U/NIL/11
+3=N/NUMERIC/12
+4=L/LOGICAL/10
+5=C/CHARACTER/7
+6=A/ARRAY/4
+7=D/DATE/8
+8=N/NUMERIC/12
+class=CHARACTER
+size=3
+block=5
+nil=U
+symbol=TWICE
+symbol-exec=12
+symbol-equal=yes
+symbol-perform=TWICE
+class-handle=1

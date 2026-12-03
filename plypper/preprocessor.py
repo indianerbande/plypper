@@ -511,8 +511,9 @@ class Preprocessor:
 
     def find_include(self, name, location):
         relative = Path(name.replace("\\", "/"))
-        if relative.as_posix().casefold() == "class(y).ch":
-            return STANDARD_HEADER.with_name("CLASS(Y).CH")
+        name_upper = relative.as_posix().upper()
+        if name_upper in ("CLASS(Y).CH", "CSYMULTI.CH"):
+            return STANDARD_HEADER.with_name(name_upper)
         for root in (location.path.parent, *self.include_dirs, STANDARD_HEADER.parent):
             path = root
             for part in relative.parts:

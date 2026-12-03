@@ -89,6 +89,7 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - Cases 104–112 check `TOTAL`, `JOIN`, `UPDATE`, MEM files, format procedures and `SET` options, four GET controls, record selection, and report and label files. Depending on the case, the runs also compare DBF records, MEM values, screen cells, and text or printer files. [Case 104](fall104) · [Case 105](fall105) · [Case 106](fall106) · [Case 107](fall107) · [Case 108](fall108) · [Case 109](fall109) · [Case 110](fall110) · [Case 111](fall111) · [Case 112](fall112)
 - Case 113 compares the record position and field values in progress calls from `INDEX` and `REINDEX` with `EVAL` and `EVERY`. [Case 113](fall113)
 - Case 114 checks the error block and exit status after a disallowed call to a protected SuperClass method. [Case 114](fall114)
+- Cases 115–119 compare Class(y) aliases, direct method calls and forwarding, scalar values and symbols, four Clipper system classes, an alternate constructor and delegation, and selection of inherited messages. [Case 115](fall115) · [Case 116](fall116) · [Case 117](fall117) · [Case 118](fall118) · [Case 119](fall119)
 
 ## Original Tools examples
 
