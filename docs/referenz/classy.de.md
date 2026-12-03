@@ -24,6 +24,8 @@ Bindet dasselbe Modul zusätzlich `SUPERCLS.CH` ein, meldet der Compiler `R2001`
 
 Ein öffentliches `READONLY`-Feld ist von außen lesbar. Die definierende Klasse und ihre Unterklassen dürfen es beschreiben. Bei `PROTECTED: VAR … READONLY` ist der Schreibzugriff auf die definierende Klasse beschränkt. `HIDDEN: VAR … READONLY` sperrt auch im Besitzer den Schreibzugriff. Schreibverletzungen gehen als `CLASS(Y)`-Fehler an `ERRORBLOCK()`. [Sichtbarkeit und READONLY](../../referenz/dos/fall84/README.de.md)
 
+Fehlende Nachrichten melden `CLASS(Y)/20`. Zugriffsverletzungen melden `CLASS(Y)/41` für `HIDDEN` und `CLASS(Y)/42` für `PROTECTED`. Schreibzugriffe tragen im Operationsnamen einen Unterstrich vor dem Feldnamen. [Fehlerobjekte](../../referenz/dos/fall120/README.de.md)
+
 ## Objekte erzeugen und Nachrichten senden
 
 | Aufruf | Ergebnis und Verhalten |
@@ -45,7 +47,7 @@ Bei Mehrfachvererbung entscheidet die Reihenfolge der Basisklassen über die Met
 
 ## Klassenvariablen und Metaklassen
 
-Plypper hält eine `SHARED`-Variable bei der deklarierenden Klasse und teilt ihren Wert mit den Unterklassen. Im aufgezeichneten DOS-Vergleich blieb der Wert trotz Zuweisung `NIL`. `METACLASS Name` bindet zusätzliche Instanzfelder und Instanzmethoden der Metaklasse an das Klassenobjekt. [SHARED](../../referenz/dos/fall63/README.de.md) · [METACLASS](../../referenz/dos/fall65/README.de.md)
+Bei neu übersetztem Bytecode liefert eine `SHARED`-Klassenvariable im geprüften Class(y)-2.4b-Profil auch nach der Zuweisung `NIL`. Älterer Plypper-Bytecode verwendet den gemeinsamen Speicherwert. `METACLASS Name` bindet zusätzliche Instanzfelder und Instanzmethoden der Metaklasse an das Klassenobjekt. [SHARED](../../referenz/dos/fall63/README.de.md) · [METACLASS](../../referenz/dos/fall65/README.de.md)
 
 ## Nachrichten umbenennen und weiterleiten
 
@@ -59,10 +61,16 @@ Plypper hält eine `SHARED`-Variable bei der deklarierenden Klasse und teilt ihr
 | `@:Methode(…)` | Ruft die Methodenimplementierung der aktuell definierenden Klasse direkt auf. |
 | `METHOD Name CONSTRUCTOR`, `METHOD Name CTOR` | Stellt `Klasse():Name(…)` als weiteren Konstruktor bereit. Der Rückgabewert stammt aus der Instanzmethode. |
 
-Die Deklarationsklauseln `ACCESS` und `INTERNAL` werden akzeptiert. Der erweiterte Class(y)-Objektinspektor steht noch aus. [Aliasse und direkte Aufrufe](../../referenz/dos/fall115/README.de.md) · [Konstruktor und Delegation](../../referenz/dos/fall118/README.de.md) · [Mehrfachvererbung](../../referenz/dos/fall119/README.de.md)
+`CLASS VAR … IS` erstellt einen Alias auf Klassenebene. `CLASS VAR … TO` und `CLASS MESSAGE … TO` leiten Feldzugriffe oder Nachrichten an das Objekt in der bezeichneten Klassenvariablen weiter. [Klassenaliasse](../../referenz/dos/fall121/README.de.md)
+
+Bei `VAR Feld IN Basis` beginnt der qualifizierte Eintrag im gemessenen Profil mit einem eigenen `NIL`-Wert. Ein Zugriff auf den mit `VAR Alias IS Feld IN Basis` deklarierten Alias meldet im archivierten DOS-Profil `CLASS(Y)/20`. Plypper bildet diese Ergebnisse für neu kompilierten Bytecode ab. [Qualifizierte Felder](../../referenz/dos/fall122/README.de.md) · [Mehrfachvererbung bei Nachrichten](../../referenz/dos/fall119/README.de.md)
+
+## Objektinspektion im Debugger
+
+Im Bereich **Variablen** zeigt ein aufgeklapptes Class(y)-Objekt seine Felder und die Ergebnisse von Methoden mit `ACCESS`. `VAR … INTERNAL` blendet das Feld dort aus. Ein eigenes `AsString()` liefert die Kurzbeschreibung. `MESSAGE AsString METHOD CsyNameStr` verbindet Klassenname und den Wert von `:Name`. Markiere für `ACCESS` Methoden, die ohne Argumente ausgewertet werden können und den Programmzustand beim Lesen unverändert lassen. [Objektbeschreibungen](../../referenz/dos/fall124/README.de.md)
 
 ## Skalare Werte, Symbole und Systemklassen
 
 Arrays, Blöcke, Zeichenfolgen, Datum, Zahlen, logische Werte und `NIL` beantworten `:Class`, `:ClassName` und `:ClassH`. Zeichenfolgen und Arrays liefern ihre Länge über `:Size()`. Blöcke können mit `:Eval()` ausgeführt werden. `Symbol():New(cName)` und `Symbol():Name` erzeugen ein Symbolobjekt. `oSymbol:Exec(…)` ruft die gleichnamige Funktion auf und `oSymbol:IsEqual(oAnderes)` vergleicht die Namen. [DOS-Vergleich](../../referenz/dos/fall116/README.de.md)
 
-`Error()`, `TBColumn()`, `TBrowse()` und `Get()` liefern Klassenobjekte für `:New(…)` oder für die Verwendung als Basisklasse. Abgenommen sind eine Unterklasse von `Error` mit eigenen Feldern, die Kopfzeile einer `TBColumn`, der Rahmen eines `TBrowse` und der Zugriff auf die an ein `Get` gebundene Variable. Weitere Nachrichten der Systemklassen sowie Randfälle bei Sichtbarkeit und qualifizierten Feldaliasen stehen zur Abnahme aus. [DOS-Vergleich](../../referenz/dos/fall117/README.de.md)
+`Error()`, `TBColumn()`, `TBrowse()` und `Get()` liefern Klassenobjekte für `:New(…)` oder als Basisklassen. Für `Get` sind Fokus, Puffer, Einfügen, Übernehmen und `ReadModal()` mit einer Unterklasse geprüft. Der Browse-Test verwendet Unterklassen, Kopfzeile, Breite, Fußzeile, `SkipBlock`, `GoTopBlock`, `GoBottomBlock` und `ForceStable()`. Der `SkipBlock` gibt die tatsächlich zurückgelegte vorzeichenbehaftete Zeilenzahl zurück. [Konstruktion](../../referenz/dos/fall117/README.de.md) · [Interaktive Systemklassen](../../referenz/dos/fall123/README.de.md)

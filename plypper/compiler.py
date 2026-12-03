@@ -9,7 +9,7 @@ from .syntax import CompileError, Diagnostic, Location, Tokens, tokenize
 
 
 FORMAT = "plypper-bytecode"
-FORMAT_VERSION = 4
+FORMAT_VERSION = 5
 OPERATORS = {
     ".OR.": (1, "JUMP_TRUE"),
     ".AND.": (2, "JUMP_FALSE"),
@@ -1489,7 +1489,15 @@ class ClassCompiler:
             shared = class_member and field and tokens.accept("SHARED")
             constructor = (not class_member and not field and route is None
                            and (tokens.accept("CONSTRUCTOR") or tokens.accept("CTOR")))
-            tokens.accept("INTERNAL" if field else "ACCESS")
+            inspector_flag = tokens.accept("INTERNAL" if field else "ACCESS")
+            qualified_field = (field and not class_member and route is not None
+                               and route[0] == "ancestor" and route[2] is not None)
+            if qualified_field and route[1] is not None:
+                # The 2.4b CSYMULTI header leaves a renamed qualified instance variable unbound.
+                tokens.finish()
+                return
+            if qualified_field:
+                route = None
             if route is not None and (readonly or shared or route[1] is not None and len(names) > 1):
                 raise CompileError(tokens.location, "Unsupported clauses for a Class(y) alias", "R2002")
             for name in names:
@@ -1497,21 +1505,34 @@ class ClassCompiler:
                     raise CompileError(tokens.location, f"Duplicate class member: {name}", "R2002")
                 if route is not None:
                     kind, target, owner = route
-                    methods[name] = [[kind, target or name, owner, field], self.visibility]
+                    if kind == "ancestor" and owner is None and not field and (target in fields or target in methods):
+                        kind = "local"
+                    methods[name] = self.message_entry([kind, target or name, owner, field],
+                                                       inspector_flag != field)
                 elif field:
-                    if readonly:
+                    if qualified_field:
+                        fields[name] = [self.visibility, shared, readonly, inspector_flag, True]
+                    elif inspector_flag:
+                        fields[name] = [self.visibility, shared, readonly, True]
+                    elif readonly:
                         fields[name] = [self.visibility, shared, True]
                     else:
                         fields[name] = [self.visibility, True] if shared else self.visibility
                 else:
                     method = implementation or name
-                    target = self.implementations.setdefault(method, f"@METHOD:{self.name}:{method}")
-                    methods[name] = [target, self.visibility]
+                    if implementation == "CSYNAMESTR":
+                        target = ["name-string", None, None, False]
+                    else:
+                        target = self.implementations.setdefault(method, f"@METHOD:{self.name}:{method}")
+                    methods[name] = self.message_entry(target, inspector_flag)
                     if constructor:
                         if name in self.class_fields or name in self.class_methods:
                             raise CompileError(tokens.location, f"Duplicate class member: {name}", "R2002")
                         self.class_methods[name] = [["constructor", name, None, False], self.visibility]
         tokens.finish()
+
+    def message_entry(self, target, inspect):
+        return [target, self.visibility, True] if inspect else [target, self.visibility]
 
     @staticmethod
     def route(tokens, field):
@@ -1697,8 +1718,8 @@ def linked_code(code, symbols, known, missing, module_id):
                 if operands[6] not in known:
                     missing.add(metaclass)
             for index in (3, 5):
-                operands[index] = {name: [symbols[target] if isinstance(target, str) else target, visibility]
-                                   for name, (target, visibility) in operands[index].items()}
+                operands[index] = {name: [symbols[target] if isinstance(target, str) else target, *properties]
+                                   for name, (target, *properties) in operands[index].items()}
         elif opcode in ("CLOSURE", "EVAL_AREA"):
             operands[1] = linked_code(operands[1], symbols, known, missing, module_id)
         elif opcode in FILE_STATIC_OPCODES:

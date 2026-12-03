@@ -11,11 +11,11 @@ import subprocess
 from time import monotonic
 
 from .arrays import ARRAY_FUNCTIONS
-from .browse import TBColumn, TBrowse
+from .browse import CallbackBrowse, TBColumn, TBrowse
 from .choice import achoice
 from .clipper_tools import SEARCH_FUNCTIONS, TOOLS_FUNCTIONS, TOOLS_REFERENCE_ARGUMENTS, Search, TokenEnvironment, char_arg
-from .classy import (SCALAR_CLASSES, ClassDefinition, ClassInstance, ClassSymbol, SuperReceiver, UnknownMessage,
-                     check_visibility, class_receiver, has_visibility, variable_storage)
+from .classy import (SCALAR_CLASSES, ClassDefinition, ClassInstance, ClassScopeError, ClassSymbol, SuperReceiver,
+                     UnknownMessage, check_visibility, class_receiver, has_visibility, variable_slot, variable_storage)
 from .compiler import FORMAT, FORMAT_VERSION, compile_macro, macro_tokens
 from .database import DATABASE_FUNCTIONS, WORK_AREA_FUNCTIONS, Database, TransferFileError, WorkAreas
 from .dbf import FieldTypeError, is_dbf
@@ -227,10 +227,11 @@ TOOLS_PROFILE_DEFAULT = "000001100010100101000"
 class Runtime:
     def __init__(self, program, terminal=None, *, debugger=None, program_path=None, program_arguments=()):
         if (not isinstance(program, dict) or program.get("format") != FORMAT
-                or program.get("version") not in (1, 2, 3, FORMAT_VERSION)):
+                or program.get("version") not in range(1, FORMAT_VERSION + 1)):
             raise RuntimeFault("Unsupported bytecode format or version")
         self.routines = program["routines"]
         self.debugger = debugger
+        self.inspection_steps = None
         self.entry = program["entry"]
         self.program_path = Path(program_path or self.entry)
         self.program_arguments = program_arguments
@@ -249,6 +250,7 @@ class Runtime:
         self.statics = {}
         self.classes = {}
         self.classy_enabled = program.get("classy", program["version"] in (2, 3))
+        self.legacy_shared_storage = program["version"] < 5
         self.classy_object = ClassDefinition("Object", (), {}, {}, handle=13)
         self.class_metaclass = ClassDefinition("Class", (self.classy_object,), {}, {}, handle=1)
         self.scalar_base = ClassDefinition("ScalarObject", (self.classy_object,), {}, {}, handle=5)
@@ -525,6 +527,17 @@ class Runtime:
             cell.value = []
         self.form.clear_read()
 
+    def read_get_fields(self, fields, save=False):
+        if self.inspection_steps is not None:
+            raise RuntimeFault("Class(y) inspector methods cannot read keyboard input")
+        if any(isinstance(field, ClassInstance) for field in fields):
+            bound = [field.native if isinstance(field, ClassInstance) else field for field in fields]
+            self.form.read(bound, save=save)
+            if not bound:
+                fields.clear()
+        else:
+            self.form.read(fields, save=save)
+
     def execute(self, code, parameters, args, captured):
         locals_ = captured.copy()
         for index, name in enumerate(parameters):
@@ -548,6 +561,10 @@ class Runtime:
         pc = begin
         instruction_limit = len(code) if limit is None else limit
         while 0 <= pc < instruction_limit:
+            if self.inspection_steps is not None:
+                self.inspection_steps -= 1
+                if self.inspection_steps < 0:
+                    raise RuntimeFault("Class(y) inspector method exceeded its instruction limit")
             if self.debugger:
                 self.debugger.instruction(code, pc)
             opcode, *operands = code[pc]
@@ -651,7 +668,7 @@ class Runtime:
                     right, left = stack.pop(), stack.pop()
                     stack.append(self.apply_binary(opcode, left, right))
                 case "RAISE_ERROR":
-                    raise RuntimeFault(stack.pop().get("DESCRIPTION"))
+                    raise RuntimeFault(self.get_member(stack.pop(), "DESCRIPTION"))
                 case "NEGATE":
                     value = stack.pop()
                     stack.append(-value if type(value) in NUMERIC_TYPES else self.signal_error("-", 1080, [value]))
@@ -798,7 +815,7 @@ class Runtime:
                 case "READ_GETS":
                     if self.format_procedure is not None:
                         self.eval(self.format_procedure)
-                    self.form.read(self.get_list(locals_), save=bool(operands and operands[0]))
+                    self.read_get_fields(self.get_list(locals_), save=bool(operands and operands[0]))
                 case "JUMP_FALSE" | "JUMP_TRUE":
                     value = stack.pop()
                     if type(value) is not bool:
@@ -1219,6 +1236,8 @@ class Runtime:
         return process.returncode
 
     def accept_line(self, prompt=None):
+        if self.inspection_steps is not None:
+            raise RuntimeFault("Class(y) inspector methods cannot read keyboard input")
         if prompt is not None:
             self.qout(prompt)
         line = []
@@ -1400,6 +1419,8 @@ class Runtime:
         return self.form.read_text(Cell(initial), row, col, say is True, prompt, secret=secret)
 
     def inkey(self, timeout=None, mask=None):
+        if self.inspection_steps is not None:
+            raise RuntimeFault("Class(y) inspector methods cannot read keyboard input")
         if timeout not in (None, 0):
             raise RuntimeFault("INKEY supports an omitted timeout or INKEY(0)")
         mask = self.event_mask if mask is None else int(mask)
@@ -1967,7 +1988,7 @@ class Runtime:
             self.next_class_handle += 1
             self.classes[key] = definition
             if "INITCLASS" in definition.class_methods:
-                routine, _ = definition.class_methods["INITCLASS"]
+                routine = definition.class_methods["INITCLASS"][0]
                 self.invoke_class_method(definition, definition, "INITCLASS", routine, [])
             return definition
         except BaseException:
@@ -1979,7 +2000,21 @@ class Runtime:
         return self.execute(routine["code"], routine["parameters"], [instance, *(args or ())],
                             {"@CLASS": Cell(definition)})
 
+    def inspect_class_message(self, instance, declaration, name):
+        debugger, self.debugger = self.debugger, None
+        self.inspection_steps = 10_000
+        try:
+            return self.get_member(SuperReceiver(instance, declaration), name, (), Cell(declaration))
+        except (RuntimeFault, SequenceBreak, ProgramQuit, ProgramAbort, ArithmeticError, LookupError,
+                TypeError, ValueError, OSError) as error:
+            raise ValueError(str(error) or "Class(y) inspector method stopped") from error
+        finally:
+            self.inspection_steps = None
+            self.debugger = debugger
+
     def class_route(self, instance, declaration, kind, message, target):
+        if kind == "local":
+            return SuperReceiver(instance, declaration)
         if kind == "ancestor":
             base = declaration.message_base(message, target, class_member=isinstance(instance, ClassDefinition))
             return SuperReceiver(instance, base)
@@ -1998,10 +2033,12 @@ class Runtime:
             return None
         if kind == "deferred":
             class_name = instance.name if isinstance(instance, ClassDefinition) else instance.definition.name
-            return self.signal_error(class_name, 60, subsystem="CLASS(Y)",
-                                     description=f"Message {name} should be implemented by subclass", gencode=13)
+            return self.report_class_error(class_name, 60, f"Message {name} should be implemented by subclass")
         if kind == "constructor":
             return self.new_class_instance(instance, args, initialize=True, initializer=message)
+        if kind == "name-string":
+            label = self.get_member(instance, "NAME", scope=Cell(declaration))
+            return self.apply_binary("ADD", f"{self.class_string(instance)}: ", label)
         receiver = self.class_route(instance, declaration, kind, message, target)
         sender = self.class_sender
         if kind == "forward" and target != "SENDER":
@@ -2067,6 +2104,10 @@ class Runtime:
             for ancestor in start.precedence[1:]:
                 if ancestor.name.upper() == name:
                     return SuperReceiver(instance, ancestor)
+            if name == "ASSTRING":
+                return self.class_string(instance)
+            if name == "ASEXPSTR":
+                return self.class_member(owner, "ASSTRING", (), scope)
             if not is_class:
                 native = self.native_base(start)
                 if native is not None:
@@ -2079,8 +2120,29 @@ class Runtime:
         if routine is None:
             if args:
                 raise UnknownMessage(name)
-            return variable_storage(instance, definition, name)[definition, name]
+            return variable_storage(instance, definition, name)[variable_slot(instance, definition, name)]
         return self.invoke_class_method(instance, definition, name, routine, args)
+
+    def class_string(self, instance):
+        if isinstance(instance, ClassDefinition):
+            return f"{instance.name} class"
+        return f"{instance.definition.name} object"
+
+    def class_error(self, owner, name, visibility=None, *, write=False):
+        if isinstance(owner, (ClassInstance, ClassDefinition, SuperReceiver)):
+            instance, _ = class_receiver(owner)
+            class_name = instance.name + " class" if isinstance(instance, ClassDefinition) else instance.definition.name
+        else:
+            class_name = self.scalar_classes[self.valtype(owner)].name
+        message = "_" + name[:9] if write else name[:10]
+        subcode = {None: 20, "HIDDEN": 41, "PROTECTED": 42}[visibility]
+        description = "Message not found" if visibility is None else f"Scope violation ({visibility.lower()})"
+        return self.report_class_error(f"{class_name}:{message}", subcode, description)
+
+    def report_class_error(self, operation, subcode, description):
+        error = ClipperError(OPERATION=operation, SUBCODE=subcode, DESCRIPTION=description,
+                             GENCODE=13, SUBSYSTEM="CLASS(Y)", SEVERITY=2)
+        self.eval(self.error_handler, error)
 
     def new_class_instance(self, definition, args, initialize, initializer="INIT"):
         instance = ClassInstance(definition)
@@ -2106,9 +2168,10 @@ class Runtime:
             instance.native = ClipperError()
         elif definition.name == "TBCOLUMN":
             instance.native = self.tbcolumn_new(*values)
+            instance.native.owner = instance
         elif definition.name == "TBROWSE":
             bounds = values or (0, 0, self.terminal.row_count - 1, self.terminal.column_count - 1)
-            instance.native = TBrowse(Database(), self.terminal, self.eval, *bounds, self.dates.render)
+            instance.native = CallbackBrowse(Database(), self.terminal, self.eval, *bounds, self.dates.render)
         elif definition.name == "GET":
             row, col, block, name, *options = values
             cell = Accessor(lambda: self.eval(block), lambda value: self.eval(block, value))
@@ -2119,19 +2182,16 @@ class Runtime:
     def native_member(self, instance, name, args):
         native = instance.native
         if isinstance(native, Get):
-            if name == "VARGET":
-                return native.cell.value
-            if name == "VARPUT" and args:
-                value = args[0].value if isinstance(args[0], Cell) else args[0]
-                native.cell.value = value
-                return value
-            attribute = {"ROW": "row", "COL": "col", "NAME": "name", "PICTURE": "picture"}.get(name)
-            if attribute is None:
+            values = [arg.value if isinstance(arg, Cell) else arg for arg in (args or ())]
+            try:
+                return native.send(name, values, self.terminal)
+            except KeyError:
                 raise UnknownMessage(name)
-            return getattr(native, attribute)
         if args and isinstance(native, TBrowse) and name == "ADDCOLUMN":
             args = [arg.native if isinstance(arg, ClassInstance) else arg for arg in args]
         result = self.get_member(native, name, args)
+        if isinstance(result, TBColumn) and result.owner is not None:
+            return result.owner
         return instance if result is native else result
 
     def member_reference(self, owner, name, scope):
@@ -2156,35 +2216,44 @@ class Runtime:
                     receiver = self.class_route(instance, definition, kind, message, target)
                     return self.member_reference(receiver, message, Cell(definition))
                 if routine is None:
-                    key = definition, name
+                    key = variable_slot(instance, definition, name)
                     values = variable_storage(instance, definition, name)
+                    discard = (not self.legacy_shared_storage and isinstance(instance, ClassDefinition)
+                               and definition in instance.lineage() and definition.is_shared(name))
+
+                    def store_value(value):
+                        if not discard:
+                            values[key] = value
+                        return value
+
                     if readonly:
                         def load():
-                            check_visibility(name, definition, visibility, scope)
+                            if not has_visibility(definition, visibility, scope):
+                                return self.class_error(owner, name, visibility)
                             return values[key]
 
                         def store(value):
                             write_visibility = "PROTECTED" if visibility == "EXPORT" else "HIDDEN"
                             # Class(y) 2.4b rejects writes to hidden READONLY fields even in the owner.
                             if visibility != "HIDDEN" and has_visibility(definition, write_visibility, scope):
-                                values[key] = value
-                                return value
-                            class_name = (instance.name + " class" if isinstance(instance, ClassDefinition)
-                                          else instance.definition.name)
-                            error = ClipperError(OPERATION=f"{class_name}:_{name[:9]}",
-                                                 SUBCODE=42 if write_visibility == "PROTECTED" else 41,
-                                                 DESCRIPTION=f"Scope violation ({write_visibility.lower()})",
-                                                 GENCODE=13, SUBSYSTEM="CLASS(Y)", SEVERITY=2)
-                            self.eval(self.error_handler, error)
-                            return None
+                                return store_value(value)
+                            return self.class_error(owner, name, write_visibility, write=True)
 
                         return ReadOnlyFieldReference(load, store)
-                    return Accessor(lambda: values[key], lambda value: values.__setitem__(key, value))
+                    return Accessor(lambda: values[key], store_value)
+            except ClassScopeError as error:
+                scope_visibility = error.visibility
+                return ReadOnlyFieldReference(lambda: self.class_error(owner, name, scope_visibility),
+                                              lambda value: self.class_error(owner, name, scope_visibility, write=True))
             except UnknownMessage:
                 if (isinstance(instance, ClassInstance) and instance.native is not None
-                        and self.native_base(start) is not None and not isinstance(instance.native, Get)):
+                        and self.native_base(start) is not None):
+                    if isinstance(instance.native, Get):
+                        native = instance.native
+                        return Accessor(lambda: native.get(name), lambda value: native.set(name, value))
                     return self.member_reference(instance.native, name, None)
-            raise RuntimeFault(f"No assignable Class(y) variable: {name}")
+            return ReadOnlyFieldReference(lambda: self.class_error(owner, name),
+                                          lambda value: self.class_error(owner, name, write=True))
         owner = clipper_object(owner)
         return Accessor(lambda: owner.get(name), lambda value: owner.set(name, value))
 
@@ -2192,8 +2261,10 @@ class Runtime:
         if isinstance(owner, (ClassDefinition, ClassInstance, SuperReceiver)):
             try:
                 return self.class_member(owner, name, args, scope.value if scope is not None else None)
-            except UnknownMessage:
-                pass
+            except ClassScopeError as error:
+                return self.class_error(owner, error.args[0], error.visibility)
+            except UnknownMessage as error:
+                return self.class_error(owner, error.args[0])
         elif isinstance(owner, ClassSymbol):
             try:
                 return self.symbol_member(owner, name, args)
@@ -2225,8 +2296,10 @@ class Runtime:
         elif self.classy_enabled and self.valtype(owner) in self.scalar_classes:
             try:
                 return self.scalar_member(owner, name, args, scope)
-            except UnknownMessage:
-                pass
+            except ClassScopeError as error:
+                return self.class_error(owner, error.args[0], error.visibility)
+            except UnknownMessage as error:
+                return self.class_error(owner, error.args[0])
         return self.signal_error(name[:10], 1004, [owner, *(args or ())],
                                  description="No exported method", gencode=13)
 
@@ -2400,6 +2473,7 @@ BUILTINS = {
     "SAVEGETS": Runtime.save_gets,
     "COUNTGETS": lambda vm: len(vm.tools_get_list()),
     "CURRENTGET": lambda vm: vm.form.active_index,
+    "READMODAL": Runtime.read_get_fields,
     "GETFLDROW": lambda vm, field=None: vm.tools_get_field(field, "row", -1),
     "GETFLDCOL": lambda vm, field=None: vm.tools_get_field(field, "col", -1),
     "GETFLDVAR": lambda vm, field=None: vm.tools_get_field(field, "name", ""),

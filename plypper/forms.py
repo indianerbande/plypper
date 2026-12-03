@@ -1,6 +1,6 @@
 """GET editing, READ navigation, and text menus."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 from copy import copy
 from decimal import Decimal
@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 NEXT_FIELD = ("tab", "down")
 PREVIOUS_FIELD = ("backtab", "up")
 FINISH_CONTROL_READ = frozenset(KEY_CODES[key] for key in ("pageup", "pagedown", "ctrl-end"))
+GET_PROPERTIES = {"ROW": "row", "COL": "col", "NAME": "name", "PICTURE": "picture"}
 
 
 @dataclass
@@ -33,6 +34,7 @@ class Get:
     name: str = ""
     normal_color: int | None = None
     active_color: int | None = None
+    editor: "Editor | None" = field(default=None, init=False, repr=False, compare=False)
 
     def __post_init__(self):
         self.numeric = type(self.cell.value) in NUMERIC_TYPES
@@ -106,6 +108,52 @@ class Get:
             return "".join(upper_char(char) for char in text)
         return text
 
+    def open_editor(self, *, intensity=True):
+        self.editor = Editor(self, intensity=intensity)
+        return self.editor
+
+    def get(self, name):
+        if name == "HASFOCUS":
+            return self.editor is not None
+        if name == "BUFFER":
+            return self.editor.buffer if self.editor is not None else None
+        if name == "CHANGED":
+            return self.editor is not None and self.editor.changed
+        return getattr(self, GET_PROPERTIES[name])
+
+    def set(self, name, value):
+        setattr(self, GET_PROPERTIES[name], value)
+        if name == "PICTURE":
+            self.__post_init__()
+
+    def send(self, name, args, terminal):
+        if name == "VARGET":
+            return self.cell.value
+        if name == "VARPUT" and args:
+            self.cell.value = args[0]
+            return args[0]
+        if name == "SETFOCUS":
+            if self.editor is None:
+                self.open_editor()
+        elif name == "KILLFOCUS":
+            self.editor = None
+        elif name == "DISPLAY":
+            (self.editor or Editor(self)).paint(terminal)
+        elif name in ("INSERT", "OVERSTRIKE", "ASSIGN", "RESET", "LEFT", "RIGHT", "HOME", "END", "DELETE", "BACKSPACE"):
+            if self.editor is None:
+                return None
+            if name == "ASSIGN":
+                self.editor.assign()
+            elif name == "RESET":
+                self.editor.reset()
+            else:
+                key = args[0] if name in ("INSERT", "OVERSTRIKE") else name.lower()
+                self.editor.edit(key, insert=name == "INSERT")
+        else:
+            if args:
+                self.set(name, args[0])
+            return self.get(name)
+
     def input_char(self, char, position):
         if self.logical:
             char = char.upper()
@@ -171,6 +219,8 @@ class Editor:
 
     def close(self, screen):
         field = self.field
+        if field.editor is self:
+            field.editor = None
         if field.normal_color is not None or field.active_color is not None:
             cursor = screen.row, screen.col
             screen.write(field.row, field.col, field.display_value()[:field.visible_width], field.normal_color)
@@ -468,7 +518,7 @@ class Form:
             if isinstance(field, ListBox):
                 return ListBoxEditor(field, screen)
             if isinstance(field, Get):
-                return Editor(field, intensity=self.intensity)
+                return field.open_editor(intensity=self.intensity)
             return ControlEditor(field, screen)
 
         editor = open_editor(fields[position])

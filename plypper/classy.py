@@ -13,6 +13,12 @@ class UnknownMessage(LookupError):
     pass
 
 
+class ClassScopeError(UnknownMessage):
+    def __init__(self, name, visibility):
+        super().__init__(name)
+        self.visibility = visibility
+
+
 def superclass_order(parents):
     paths = [list(parent.lineage()) for parent in parents] + [list(parents)]
     while paths := [path for path in paths if path]:
@@ -68,7 +74,7 @@ class ClassDefinition:
                     return definition, field[0], None, len(field) > 2 and field[2]
                 return definition, field, None, False
             if name in methods:
-                routine, visibility = methods[name]
+                routine, visibility = methods[name][:2]
                 return definition, visibility, routine, False
         raise UnknownMessage(name)
 
@@ -130,6 +136,18 @@ def variable_storage(instance, declaring_class, name):
     return instance.values
 
 
+def variable_slot(instance, declaring_class, name):
+    if isinstance(instance, ClassInstance):
+        for owner in instance.definition.lineage():
+            spec = owner.fields.get(name)
+            if not isinstance(spec, list) or len(spec) <= 4 or not spec[4]:
+                continue
+            inherited = owner.precedence[1:]
+            if declaring_class in inherited:
+                return next((base, name) for base in inherited if name in base.fields)
+    return declaring_class, name
+
+
 def has_visibility(declaring_class, visibility, scope):
     return (visibility == "EXPORT" or scope is declaring_class
             or (visibility == "PROTECTED" and scope is not None and declaring_class in scope.lineage()))
@@ -137,4 +155,4 @@ def has_visibility(declaring_class, visibility, scope):
 
 def check_visibility(name, declaring_class, visibility, scope):
     if not has_visibility(declaring_class, visibility, scope):
-        raise UnknownMessage(name)
+        raise ClassScopeError(name, visibility)

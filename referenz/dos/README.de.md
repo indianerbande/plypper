@@ -90,6 +90,7 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - Fall 113 vergleicht die Datensatzposition und Feldwerte in den mit `EVAL` und `EVERY` definierten Fortschrittsaufrufen von `INDEX` und `REINDEX`. [Fall 113](fall113)
 - Fall 114 prüft Fehlerblock und Programmstatus nach einem unzulässigen Aufruf einer geschützten SuperClass-Methode. [Fall 114](fall114)
 - Die Fälle 115–119 vergleichen Class(y)-Aliasse, direkte Methodenaufrufe und Weiterleitungen, skalare Werte und Symbole, vier Clipper-Systemklassen, einen alternativen Konstruktor mit Delegation und die Auswahl geerbter Nachrichten. [Fall 115](fall115) · [Fall 116](fall116) · [Fall 117](fall117) · [Fall 118](fall118) · [Fall 119](fall119)
+- Die Fälle 120–124 vergleichen Fehlerobjekte, Aliasse auf Klassenebene, qualifizierte Instanzfelder, GET- und Browse-Abläufe sowie Objektbeschreibungen. [Fall 120](fall120) · [Fall 121](fall121) · [Fall 122](fall122) · [Fall 123](fall123) · [Fall 124](fall124)
 
 ## Originalbeispiele der Tools
 

@@ -1,0 +1,12 @@
+CLASS(Y)/20/Locker:ABSENT/Message not found/13/2/F
+CLASS(Y)/41/Locker:TOKEN/Scope violation (hidden)/13/2/F
+CLASS(Y)/41/Locker:SECRET/Scope violation (hidden)/13/2/F
+CLASS(Y)/42/Locker:GUARD/Scope violation (protected)/13/2/F
+CLASS(Y)/42/Locker:PROTECT/Scope violation (protected)/13/2/F
+CLASS(Y)/41/Locker:_TOKEN/Scope violation (hidden)/13/2/F
+CLASS(Y)/42/Locker:_GUARD/Scope violation (protected)/13/2/F
+CLASS(Y)/20/Locker:_MISSING/Message not found/13/2/F
+CLASS(Y)/41/Locker class:NHID/Scope violation (hidden)/13/2/F
+CLASS(Y)/41/Locker class:_NHID/Scope violation (hidden)/13/2/F
+CLASS(Y)/20/NUMERIC:ABSENT/Message not found/13/2/F
+CLASS(Y)/20/Locker class:TOKEN/Message not found/13/2/F

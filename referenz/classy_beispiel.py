@@ -30,6 +30,12 @@ SCENARIOS = {
     "scalar-classes": (("down",) * 7 + ("enter", "down", "esc"), 11,
                        (b"classH VALTYPE() className", b"6 B BLOCK", b"11 U NIL", b"12 N NUMERIC",
                         b"10 L LOGICAL", b"7 C CHARACTER", b"4 A ARRAY", b"8 D DATE")),
+    "class-variables": (("down",) * 10 + ("enter", "down", "esc"), 14,
+                        (b"Accessing :nRects and :nBoxes via the oBox object:", b"42 23",
+                         b"Do the same use the Box() class function:", b"NIL")),
+    "class-objects": (("down",) * 11 + ("enter", "down", "esc"), 15,
+                      (b"Access class variables via a class object:",
+                       b"Check that class object is same as returned by class function:", b".T.")),
 }
 
 
@@ -53,7 +59,7 @@ def run_original(work, emulator, keys, selected_row):
     compare("Größe der VGA-Aufzeichnung", len(screen), WIDTH * HEIGHT * 2)
     for label in (b"Private access", b"Self in block", b"Scalar classes", b"Class objects"):
         compare(f"DOS-Menüeintrag {label.decode('ascii')}", label in screen[::2], True)
-    for row in (3, 10, 11):
+    for row in sorted({3, 10, 11, selected_row}):
         start = (row * WIDTH + 6) * 2
         attributes = screen[start + 1:start + 36:2]
         compare(f"Auswahlfarbe in Menüzeile {row}", attributes, bytes([112 if row == selected_row else 61]) * 18)

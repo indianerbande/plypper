@@ -1,0 +1,6 @@
+class-alias=22
+class-alias-write=33
+parent-distinct=11
+class-field-forward=44
+class-field-write=55
+class-method-forward=receiver

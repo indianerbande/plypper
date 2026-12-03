@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 from threading import Condition, Event
 
-from .classy import ClassDefinition, ClassInstance
+from .classy import ClassDefinition, ClassInstance, UnknownMessage, variable_slot, variable_storage
 
 
 class DebugStopped(Exception):
@@ -28,6 +28,13 @@ class Frame:
     location: tuple[str, int] | None = None
 
 
+@dataclass(frozen=True)
+class InspectionMessage:
+    receiver: object
+    declaration: ClassDefinition
+    name: str
+
+
 class Debugger:
     def __init__(self, program, on_stop, *, stop_on_entry=False, enabled=True):
         self.sources = {id(routine["code"]): routine["debug"] for routine in program["routines"].values()
@@ -45,6 +52,7 @@ class Debugger:
         self.frames = []
         self.ids = count(1)
         self.references = {}
+        self.inspect_message = None
         self.paused = False
         self.pause_requested = False
         self.step = "entry" if stop_on_entry and enabled else None
@@ -172,8 +180,34 @@ class Debugger:
         self.references[ref] = children
         return ref
 
+    def class_children(self, value):
+        is_class = isinstance(value, ClassDefinition)
+        lineage = value.lineage() if is_class else value.definition.lineage()
+        contexts = [(owner, owner.class_fields, owner.class_methods) if is_class else
+                    (owner, owner.fields, owner.methods) for owner in lineage]
+        if is_class and value.metaclass is not None:
+            contexts.extend((owner, owner.fields, owner.methods) for owner in value.metaclass.lineage())
+        children = {}
+        for owner, fields, methods in contexts:
+            for name, spec in fields.items():
+                if isinstance(spec, list) and len(spec) > 3 and spec[3]:
+                    continue
+                label = f"{owner.name}:{name}" if name in children else name
+                children[label] = variable_storage(value, owner, name)[variable_slot(value, owner, name)]
+            for name, entry in methods.items():
+                if len(entry) > 2 and entry[2]:
+                    label = f"{owner.name}:{name}" if name in children else name
+                    children[label] = InspectionMessage(value, owner, name)
+        return list(children.items())
+
     def variable(self, name, value):
         children = None
+        if isinstance(value, InspectionMessage):
+            try:
+                value = self.inspect_message(value.receiver, value.declaration, value.name)
+            except Exception as error:
+                return {"name": name, "value": f"<{str(error) or 'Evaluation stopped'}>",
+                        "type": "Error", "variablesReference": 0}
         if value is None:
             text, kind = "NIL", "NIL"
         elif type(value) is bool:
@@ -186,7 +220,16 @@ class Debugger:
         elif isinstance(value, (ClassInstance, ClassDefinition)):
             text = value.name if isinstance(value, ClassDefinition) else value.definition.name
             kind = "Class" if isinstance(value, ClassDefinition) else "Object"
-            children = [(field, item) for (_, field), item in value.values.items()]
+            if self.inspect_message is not None and isinstance(value, ClassInstance):
+                try:
+                    declaration, _, routine, _ = value.definition.resolve("ASSTRING")
+                    if routine is not None:
+                        result = self.inspect_message(value, declaration, "ASSTRING")
+                        if isinstance(result, str):
+                            text = result
+                except (UnknownMessage, ValueError):
+                    pass
+            children = self.class_children(value)
         else:
             kind = type(value).__name__
             text = str(value)

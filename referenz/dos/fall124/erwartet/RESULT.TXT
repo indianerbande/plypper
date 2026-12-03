@@ -1,0 +1,4 @@
+default=InspectMe object
+named=InspectMe object: test object
+expression=InspectMe object: test object
+type=InspectMe

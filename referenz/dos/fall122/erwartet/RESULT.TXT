@@ -1,0 +1,12 @@
+base-left=22
+base-right=22
+qualified=NIL
+assign=33
+qualified-after=33
+left-after=22
+right-after=22
+error=CLASS(Y)/20/Both:NAMED
+named=NIL
+error=CLASS(Y)/20/Both:_NAMED
+named-set=NIL
+base-right-final=22

@@ -24,6 +24,8 @@ If the same module also includes `SUPERCLS.CH`, the compiler reports `R2001`. [C
 
 Any caller can read a public `READONLY` field. The defining class and its subclasses can write to it. With `PROTECTED: VAR … READONLY`, only the defining class can write. `HIDDEN: VAR … READONLY` prevents writes even from the owner. Write violations reach `ERRORBLOCK()` as `CLASS(Y)` errors. [Visibility and READONLY](../../referenz/dos/fall84/README.md)
 
+Missing messages report `CLASS(Y)/20`. Visibility violations report `CLASS(Y)/41` for `HIDDEN` and `CLASS(Y)/42` for `PROTECTED`. The operation name prefixes the field with an underscore for writes. [Error objects](../../referenz/dos/fall120/README.md)
+
 ## Create objects and send messages
 
 | Call | Result and behavior |
@@ -45,7 +47,7 @@ Under multiple inheritance, the order of the base classes determines method look
 
 ## Class variables and metaclasses
 
-Plypper stores a `SHARED` variable on the declaring class and shares its value with subclasses. In the recorded DOS comparison, the value remained `NIL` after assignment. `METACLASS Name` adds instance fields and methods from the metaclass to the class object. [SHARED](../../referenz/dos/fall63/README.md) · [METACLASS](../../referenz/dos/fall65/README.md)
+In newly compiled bytecode, a `SHARED` class variable reads as `NIL` after assignment, matching the verified Class(y) 2.4b profile. Earlier Plypper bytecode uses the shared stored value. `METACLASS Name` adds instance fields and methods from the metaclass to the class object. [SHARED](../../referenz/dos/fall63/README.md) · [METACLASS](../../referenz/dos/fall65/README.md)
 
 ## Alias and forward messages
 
@@ -59,10 +61,16 @@ Plypper stores a `SHARED` variable on the declaring class and shares its value w
 | `@:Method(…)` | Calls the implementation in the class that defines the current method. |
 | `METHOD Name CONSTRUCTOR`, `METHOD Name CTOR` | Adds `ClassName():Name(…)` as an alternate constructor. The result comes from the instance method. |
 
-Plypper accepts the `ACCESS` and `INTERNAL` declaration clauses. The enhanced Class(y) object inspector remains open. [Aliases and direct calls](../../referenz/dos/fall115/README.md) · [Constructor and delegation](../../referenz/dos/fall118/README.md) · [Multiple inheritance](../../referenz/dos/fall119/README.md)
+`CLASS VAR … IS` adds a class-level alias. `CLASS VAR … TO` and `CLASS MESSAGE … TO` forward field access or messages to the object in the specified class variable. [Class-level aliases](../../referenz/dos/fall121/README.md)
+
+In the verified profile, `VAR Field IN Base` starts with its own `NIL` value. Accessing an alias declared with `VAR Alias IS Field IN Base` reports `CLASS(Y)/20` in the archived DOS profile. Plypper reproduces these results in newly compiled bytecode. [Qualified fields](../../referenz/dos/fall122/README.md) · [Message selection in multiple inheritance](../../referenz/dos/fall119/README.md)
+
+## Inspect objects in the debugger
+
+Expand a Class(y) object in **Variables** to see its fields and results from methods marked `ACCESS`. `VAR … INTERNAL` hides the field in that view. An `AsString()` implementation supplies the object summary. `MESSAGE AsString METHOD CsyNameStr` combines the class name with the value of `:Name`. Mark methods as `ACCESS` when they can run without arguments and leave program state unchanged. [Object summaries](../../referenz/dos/fall124/README.md)
 
 ## Scalar values, symbols, and system classes
 
 Arrays, blocks, strings, dates, numbers, logical values, and `NIL` respond to `:Class`, `:ClassName`, and `:ClassH`. Strings and arrays return their length through `:Size()`. Use `:Eval()` to execute a block. `Symbol():New(cName)` and `Symbol():Name` create a symbol object. `oSymbol:Exec(…)` calls the named function and `oSymbol:IsEqual(oOther)` compares names. [DOS comparison](../../referenz/dos/fall116/README.md)
 
-`Error()`, `TBColumn()`, `TBrowse()`, and `Get()` return class objects for `:New(…)` or use as base classes. The DOS comparison covers an `Error` subclass with its own fields, a `TBColumn` heading, a `TBrowse` rectangle, and read and write access to the variable bound to a `Get`. Further system-class messages and edge cases for visibility and qualified field aliases remain open. [DOS comparison](../../referenz/dos/fall117/README.md)
+`Error()`, `TBColumn()`, `TBrowse()`, and `Get()` return class objects for `:New(…)` or use as base classes. The GET comparison checks focus, buffer, insertion, assignment, and `ReadModal()` with a subclass. The browse comparison uses subclasses, a heading, width and footing, `SkipBlock`, `GoTopBlock`, `GoBottomBlock`, and `ForceStable()`. The `SkipBlock` returns the actual signed row movement. [Construction](../../referenz/dos/fall117/README.md) · [Interactive system classes](../../referenz/dos/fall123/README.md)

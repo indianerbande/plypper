@@ -31,6 +31,7 @@ SOURCES = {
     "fall104": (), "fall105": (), "fall106": ("FORMAT.FMT",), "fall107": (), "fall108": (), "fall109": (),
     "fall110": (), "fall111": (), "fall112": (), "fall113": (), "fall114": (),
     "fall115": ("PARBOX.PRG", "KIDBOX.PRG"), "fall116": (), "fall117": (), "fall118": (), "fall119": ("BOTH.PRG",),
+    "fall120": (), "fall121": (), "fall122": ("QBOTH.PRG",), "fall123": (), "fall124": (),
 }
 TABLES = {
     "fall07": ("STOCK.DBF", "FLAGS.DBF"), "fall08": ("ITEMS.DBF",), "fall09": ("ITEMS.DBF",),

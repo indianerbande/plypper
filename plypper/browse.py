@@ -1,7 +1,7 @@
 """A database-backed TBrowse over the current work area's record order."""
 
 from bisect import bisect_left
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from .dates import ClipperDate
@@ -26,6 +26,8 @@ PROPERTIES = {
     "RIGHTVISIBLE": "right_visible",
     "ROWPOS": "row_pos",
     "ROWCOUNT": "row_count",
+    "COLCOUNT": "column_count",
+    "STABLE": "stable",
     "HITTOP": "hit_top",
     "HITBOTTOM": "hit_bottom",
 }
@@ -37,12 +39,19 @@ class TBColumn:
     heading: str
     block: "Block"
     default_colors: tuple[int, int] = (1, 2)
+    width: int | None = None
+    footing: str = ""
+    owner: object = field(default=None, repr=False, compare=False)
 
     def get(self, name):
         if name == "HEADING":
             return self.heading
         if name == "BLOCK":
             return self.block
+        if name == "WIDTH":
+            return self.width
+        if name == "FOOTING":
+            return self.footing
         if name != "DEFCOLOR":
             raise KeyError(name)
         return list(self.default_colors)
@@ -50,6 +59,15 @@ class TBColumn:
     def set(self, name, value):
         if name == "HEADING" and isinstance(value, str):
             self.heading = value
+            return
+        if name == "FOOTING" and isinstance(value, str):
+            self.footing = value
+            return
+        if name == "WIDTH" and type(value) is int and value > 0:
+            self.width = value
+            return
+        if name == "BLOCK" and hasattr(value, "code"):
+            self.block = value
             return
         if name != "DEFCOLOR":
             raise KeyError(name)
@@ -88,6 +106,7 @@ class TBrowse:
         self.refresh_requested = False
         self.col_pos = 1
         self.hit_top = self.hit_bottom = False
+        self.stable = False
 
     @property
     def has_headings(self):
@@ -100,7 +119,15 @@ class TBrowse:
 
     @property
     def row_count(self):
-        return self.bottom - self.first_row + 1
+        return self.last_row - self.first_row + 1
+
+    @property
+    def last_row(self):
+        return self.bottom - any(column.footing for column in self.columns)
+
+    @property
+    def column_count(self):
+        return len(self.columns)
 
     @property
     def row_pos(self):
@@ -117,7 +144,7 @@ class TBrowse:
 
     def get(self, name):
         if name not in PROPERTIES:
-            raise ValueError(f"Unsupported TBrowse property: {name}")
+            raise KeyError(name)
         return getattr(self, PROPERTIES[name])
 
     def set(self, name, value):
@@ -140,11 +167,18 @@ class TBrowse:
                 raise ValueError("TBrowse ADDCOLUMN requires a TBColumn")
             self.columns.append(args[0])
             self.widths = None
+            self.stable = False
             return self
+        if name == "GETCOLUMN" and len(args) == 1:
+            index = args[0]
+            return self.columns[index - 1] if type(index) is int and 1 <= index <= len(self.columns) else None
+        if name in PROPERTIES and not args:
+            return self.get(name)
         if args:
             raise ValueError(f"Unexpected arguments for TBrowse {name}")
         if name in ("FORCESTABLE", "STABILIZE"):
             return self.force_stable()
+        self.stable = False
         if name in ("REFRESHALL", "REFRESHCURRENT"):
             self.widths = None
             self.refresh_requested = True
@@ -212,6 +246,8 @@ class TBrowse:
     def numeric_field(self, column):
         # DBF access returns plain numbers. Recover the declared display width
         # when the entire column expression is one field from this work area.
+        if self.database.table is None:
+            return None
         match column.block.code:
             case [["GET_NAME" | "GET_SELECTED_FIELD", name], ["RETURN"]]:
                 position = self.database.field_pos(name)
@@ -284,11 +320,36 @@ class TBrowse:
         self.refresh_requested = False
         record = order[position] if order else self.database.record_count()
         self.database.position = record
+        layout = self.prepare_layout()
+        focus_row = position - self.first_record
+
+        def fields():
+            empty_fields = None
+            for offset in range(self.row_count):
+                current = self.first_record + offset
+                if current < len(order):
+                    self.database.position = order[current]
+                    yield [self.value(index) for index, _, _ in layout]
+                else:
+                    if empty_fields is None:
+                        self.database.position = self.database.record_count()
+                        empty_fields = [self.value(index) for index, _, _ in layout]
+                    yield empty_fields if current == 0 else [" " * len(value) for value in empty_fields]
+
+        try:
+            self.paint(layout, fields(), focus_row)
+        finally:
+            self.database.position = record
+        return True
+
+    def prepare_layout(self):
         if self.widths is None:
             self.numeric_fields = [self.numeric_field(column) for column in self.columns]
-            self.widths = [max(1, len(column.heading), len(self.value(index)))
+            self.widths = [column.width or max(1, len(column.heading), len(column.footing), len(self.value(index)))
                            for index, column in enumerate(self.columns)]
-        layout = self.layout()
+        return self.layout()
+
+    def paint(self, layout, rows, focus_row):
         colors = self.colors or self.terminal.colors
         width = self.right - self.left + 1
         cursor_col = next(start for index, start, _ in layout if index == self.col_pos - 1)
@@ -302,41 +363,107 @@ class TBrowse:
             if self.heading_separator:
                 self.terminal.write(self.top + 1, self.left, self.heading_separator * width, colors[0])
 
-        try:
-            empty_fields = None
-            for row in range(self.first_row, self.bottom + 1):
-                current = self.first_record + row - self.first_row
-                self.terminal.write(row, self.left, " " * width, colors[0])
-                if current < len(order):
-                    self.database.position = order[current]
-                    fields = [self.value(index) for index, _, _ in layout]
-                else:
-                    if empty_fields is None:
-                        self.database.position = self.database.record_count()
-                        empty_fields = [self.value(index) for index, _, _ in layout]
-                    # Clipper displays the EOF field values on the first row of an empty view.
-                    fields = empty_fields if current == 0 else [" " * len(value) for value in empty_fields]
-                for offset, ((index, start, size), value) in enumerate(zip(layout, fields)):
-                    if offset:
-                        self.terminal.write(row, start - len(self.column_separator),
-                                            self.column_separator, colors[0])
-                    numeric = self.numeric_fields[index] is not None
-                    # Heading-width padding gets the browse color. Only the
-                    # actual field bytes use the column color or highlight.
-                    cell = value[:size]
-                    col = start + max(0, size - len(cell)) if numeric else start
-                    focused = current == position and index == self.col_pos - 1
-                    color_index = self.columns[index].default_colors[int(focused)]
-                    self.terminal.write(row, col, cell, self.column_color(colors, color_index))
-                    if focused:
-                        cursor_col = col
-        finally:
-            self.database.position = record
-
-        self.displayed_row = position - self.first_record
+        rows = iter(rows)
+        for offset in range(self.row_count):
+            row = self.first_row + offset
+            self.terminal.write(row, self.left, " " * width, colors[0])
+            fields = next(rows, ())
+            for column, ((index, start, size), value) in enumerate(zip(layout, fields)):
+                if column:
+                    self.terminal.write(row, start - len(self.column_separator), self.column_separator, colors[0])
+                cell = value[:size]
+                col = start + max(0, size - len(cell)) if self.numeric_fields[index] is not None else start
+                focused = offset == focus_row and index == self.col_pos - 1
+                color_index = self.columns[index].default_colors[int(focused)]
+                self.terminal.write(row, col, cell, self.column_color(colors, color_index))
+                if focused:
+                    cursor_col = col
+        if self.last_row < self.bottom:
+            self.terminal.write(self.bottom, self.left, " " * width, colors[0])
+            for index, start, size in layout:
+                self.terminal.write(self.bottom, start, self.columns[index].footing[:size], colors[0])
+        self.displayed_row = focus_row
         self.terminal.cursor(self.first_row + self.displayed_row, cursor_col)
-        return True
+        self.stable = True
 
     @staticmethod
     def column_color(colors, index):
         return colors[index - 1] if index <= len(colors) else colors[0]
+
+
+class CallbackBrowse(TBrowse):
+    callbacks = {"SKIPBLOCK": "skip_block", "GOTOPBLOCK": "go_top_block", "GOBOTTOMBLOCK": "go_bottom_block"}
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.skip_block = self.go_top_block = self.go_bottom_block = None
+
+    @property
+    def row_pos(self):
+        return (self.displayed_row or 0) + 1
+
+    def get(self, name):
+        if name in self.callbacks:
+            return getattr(self, self.callbacks[name])
+        return super().get(name)
+
+    def set(self, name, value):
+        if name in self.callbacks:
+            if value is not None and not hasattr(value, "code"):
+                raise ValueError(f"TBrowse {name} requires a code block")
+            setattr(self, self.callbacks[name], value)
+            self.stable = False
+        else:
+            super().set(name, value)
+
+    def send(self, name, args):
+        if name in self.callbacks:
+            if args:
+                self.set(name, args[0])
+            return self.get(name)
+        result = super().send(name, args)
+        return self if name == "FORCESTABLE" else result
+
+    def skip(self, count):
+        if not count or self.skip_block is None:
+            return 0
+        moved = self.evaluate(self.skip_block, count)
+        if (type(moved) not in NUMERIC_TYPES or int(moved) != moved
+                or not min(0, count) <= moved <= max(0, count)):
+            raise ValueError("TBrowse SkipBlock must return the actual signed row movement")
+        return int(moved)
+
+    def move_vertical(self, name):
+        self.hit_top = self.hit_bottom = False
+        if name in ("GOTOP", "GOBOTTOM"):
+            top = name == "GOTOP"
+            action = self.go_top_block if top else self.go_bottom_block
+            if action is not None:
+                self.evaluate(action)
+            self.displayed_row = 0 if top else max(0, self.row_count - 1)
+            return
+        direction = 1 if name in ("DOWN", "PAGEDOWN") else -1
+        count = direction * (self.row_count if name in ("PAGEUP", "PAGEDOWN") else 1)
+        moved = self.skip(count)
+        self.displayed_row = min(max(self.row_pos - 1 + moved, 0), self.row_count - 1)
+        self.hit_top = direction < 0 and moved != count
+        self.hit_bottom = direction > 0 and moved != count
+
+    def force_stable(self):
+        if not self.columns or self.row_count < 1:
+            raise ValueError("TBrowse requires a column and at least one data row")
+        layout = self.prepare_layout()
+        position = self.skip(-(self.row_pos - 1))
+        focus_row = -position
+        rows = []
+        try:
+            for row in range(self.row_count):
+                rows.append([self.value(index) for index, _, _ in layout])
+                if row + 1 == self.row_count or self.skip(1) != 1:
+                    break
+                position += 1
+        finally:
+            if self.skip(-position) != -position:
+                raise ValueError("TBrowse SkipBlock could not restore the current row")
+        self.paint(layout, rows, focus_row)
+        return True

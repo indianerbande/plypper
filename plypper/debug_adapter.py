@@ -198,8 +198,10 @@ class DebugAdapter:
             os.chdir(self.run_settings.working_directory)
             self.terminal = TextPanelTerminal(TEXT_MODES[self.run_settings.text_mode], self.read_key,
                                               lambda frame: self.event("plypperScreen", frame), self.poll_key)
-            status = Runtime(self.program, self.terminal, debugger=self.debugger, program_path=self.program_path,
-                             program_arguments=self.run_settings.arguments).run()
+            runtime = Runtime(self.program, self.terminal, debugger=self.debugger, program_path=self.program_path,
+                              program_arguments=self.run_settings.arguments)
+            self.debugger.inspect_message = runtime.inspect_class_message
+            status = runtime.run()
         except (DebugStopped, TextPanelClosed):
             status = 0
         except Exception as error:

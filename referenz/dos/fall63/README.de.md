@@ -10,9 +10,9 @@ getrennt.
 
 Unter Clipper 5.3 Intl., Class(y) 2.4b und Blinker 6 im Real Mode
 liefert der Zugriff auf die gemeinsame Variable nach einer Zuweisung
-weiterhin `NIL`. Plypper speichert den Wert gemeinsam, wie im
-Class(y)-Handbuch beschrieben. Die Suite prüft beide Ausgaben
-jeweils gegen ihre eigene Datei `RESULT.TXT` oder `PLYPPER.TXT`.
+weiterhin `NIL`. Neu übersetzter Plypper-Bytecode verwendet denselben
+Sollwert `RESULT.TXT`. Bereits mit Bytecode-Version 4 übersetzte
+Programme behalten ihre gemeinsame Speicherbelegung.
 
 ```sh
 python3 referenz/programm.py fall63
