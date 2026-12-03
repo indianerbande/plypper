@@ -65,6 +65,10 @@ class ProgramQuit(Exception):
     pass
 
 
+class ProgramAbort(Exception):
+    pass
+
+
 class ClipperError:
     def __init__(self, **properties):
         self.properties = {
@@ -297,6 +301,8 @@ class Runtime:
                     continue
             self.work_areas.close_all()
             return self.errorlevel
+        except ProgramAbort:
+            return 1
         finally:
             try:
                 self.work_areas.close_all(flush=False)
@@ -347,7 +353,9 @@ class Runtime:
         if name in SUPERCLASS_FUNCTIONS:
             return SUPERCLASS_FUNCTIONS[name](self.superclasses, *values)
         if name == "SUPERBLOCK":
-            block = self.superclasses.super_block(*values[:2])
+            block = self.superclass_block(*values[:2])
+            if block is None:
+                return values[2] if len(values) > 2 else None
             if len(args) > 2 and isinstance(args[2], Cell):
                 args[2].value = block
             return block
@@ -1793,6 +1801,29 @@ class Runtime:
             return result
         raise RuntimeFault(description)
 
+    def superclass_block(self, class_name=None, message=None):
+        for value in (class_name, message):
+            if not isinstance(value, str):
+                self.signal_error("UPPER", 1102, [value])
+                return None
+        return self.superclasses.super_block(class_name, message)
+
+    def superclass_done(self, *args):
+        # The DOS linker exposes this internal step of NewClassDef as a symbol.
+        return self.signal_error("array assign", 1133, description="Bound error", gencode=2, substitute=False)
+
+    def reject_superclass_method(self, name):
+        try:
+            self.eval(self.error_handler, ClipperError())
+        except SequenceBreak:
+            pass
+        except RuntimeFault as error:
+            if str(error):
+                raise
+            raise RuntimeFault(f"SuperClass protection violation: {name}") from None
+        # The DOS library aborts even if the application's error handler returns or breaks.
+        raise ProgramAbort()
+
     def db_use(self, *args):
         driver = args[1] if len(args) > 1 else None
         name = args[2] if len(args) > 2 else None
@@ -2056,8 +2087,14 @@ class Runtime:
             if name in definition.fields:
                 return "protected" if definition.fields[name] == "P" and not inside else owner.values[name]
             method = definition.methods.get(name)
-            if method is not None and (method.visibility == "E" or inside):
+            if method is not None:
+                if method.visibility != "E" and not inside:
+                    self.reject_superclass_method(name)
                 return self.superclasses.call_method(owner, method, args or ())
+            if name == "CLASSNAME":
+                return definition.name
+            if name == "CLASSH":
+                return definition.handle
         elif isinstance(owner, (TBrowse, TBColumn, ClipperError, OopObject)):
             try:
                 if args is None:
@@ -2079,6 +2116,7 @@ class Runtime:
 
 # The linker and VM use the same names.
 BUILTINS = {
+    "CHYDONE": Runtime.superclass_done,
     "_PLYPPER_CLEAR_MEMORY": Runtime.clear_memory,
     "_PLYPPER_CLEAR_ALL": Runtime.clear_all,
     "_PLYPPER_SAVE_MEMORY": Runtime.save_memory,

@@ -11,6 +11,11 @@ Oberklasse. Es prüft auch umbenannte und entfernte Mitglieder. Bei
 `OClone()` bleiben die Feldzuweisungen unabhängig und enthaltene Arrays
 bleiben gemeinsam referenziert.
 
+Der Test prüft außerdem geschützte und private Methoden auf derselben
+konkreten Klasse, Feldzugriffe über Klassengrenzen, Klassenkennungen,
+`SuperBlock()` mit und ohne Rückfallwert und den Fehler eines direkten
+`ChyDone()`-Aufrufs. [Abbruch bei unzulässigem Methodenaufruf](../fall114/README.de.md)
+
 ```sh
 python referenz/programm.py fall99
 SUPERCLASS_ROOT=/pfad/zur/installation python referenz/programm.py --dos fall99

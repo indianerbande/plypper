@@ -12,9 +12,9 @@ class SuperMethod:
 @dataclass(eq=False)
 class SuperClass:
     name: str
+    handle: int = 0
     fields: dict = field(default_factory=dict)
     methods: dict = field(default_factory=dict)
-    ancestors: set = field(default_factory=set)
     field_visibility: str = "E"
     method_visibility: str = "E"
 
@@ -35,6 +35,7 @@ class SuperClasses:
         self.evaluate = evaluate
         self.building = []
         self.definitions = {}
+        self.handles = {}
         self.receivers = []
 
     @property
@@ -44,17 +45,18 @@ class SuperClasses:
         return self.building[-1]
 
     def begin(self, name):
-        definition = SuperClass(name.upper())
-        self.building.append(definition)
-        return definition
+        self.building.append(SuperClass(name.upper()))
 
     def finish(self, name):
         definition = self.current
         if definition.name != name.upper():
             raise ValueError(f"SuperClass definition mismatch: {name}")
         self.building.pop()
+        # Clipper's Error class occupies handle 1.
+        definition.handle = len(self.handles) + 2
+        self.handles[definition.handle] = definition
         self.definitions[definition.name] = definition
-        return definition
+        return definition.handle
 
     def field_visibility(self, visibility):
         self.current.field_visibility = visibility.upper()
@@ -77,7 +79,6 @@ class SuperClasses:
         ancestor = parent.definition
         definition.fields.update(ancestor.fields)
         definition.methods.update(ancestor.methods)
-        definition.ancestors.update(ancestor.ancestors | {ancestor})
 
     def rename_field(self, source, destination):
         fields = self.current.fields
@@ -94,14 +95,14 @@ class SuperClasses:
         self.current.methods.pop(name.upper(), None)
 
     def super_block(self, class_name, message):
-        definition = self.definitions[class_name.upper()]
-        return SuperBlock(definition.methods[message.upper()])
+        definition = self.definitions.get(class_name.upper())
+        if definition is not None:
+            method = definition.methods.get(message.upper())
+            if method is not None:
+                return SuperBlock(method)
 
     def inside_method(self, instance):
-        if not self.receivers:
-            return False
-        caller = self.receivers[-1].definition
-        return instance.definition is caller or instance.definition in caller.ancestors
+        return bool(self.receivers) and instance.definition is self.receivers[-1].definition
 
     def call_method(self, instance, method, args):
         self.receivers.append(instance)
@@ -117,9 +118,10 @@ class SuperClasses:
         clone.values = instance.values.copy()
         return clone
 
-    def new_object(self, definition):
-        if not isinstance(definition, SuperClass):
-            raise ValueError("NEWOBJECT expects a SuperClass definition")
+    def new_object(self, handle):
+        definition = self.handles.get(handle)
+        if definition is None:
+            raise ValueError("NEWOBJECT expects a SuperClass handle")
         return SuperObject(definition)
 
 

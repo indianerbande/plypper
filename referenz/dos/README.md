@@ -88,6 +88,7 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - Cases 100–103 check `SDF` and `DELIMITED`, `COPY STRUCTURE EXTENDED`, `SORT`, printer and screen output, console input, and CDX scopes and tag deletion. [Case 100](fall100) · [Case 101](fall101) · [Case 102](fall102) · [Case 103](fall103)
 - Cases 104–112 check `TOTAL`, `JOIN`, `UPDATE`, MEM files, format procedures and `SET` options, four GET controls, record selection, and report and label files. Depending on the case, the runs also compare DBF records, MEM values, screen cells, and text or printer files. [Case 104](fall104) · [Case 105](fall105) · [Case 106](fall106) · [Case 107](fall107) · [Case 108](fall108) · [Case 109](fall109) · [Case 110](fall110) · [Case 111](fall111) · [Case 112](fall112)
 - Case 113 compares the record position and field values in progress calls from `INDEX` and `REINDEX` with `EVAL` and `EVERY`. [Case 113](fall113)
+- Case 114 checks the error block and exit status after a disallowed call to a protected SuperClass method. [Case 114](fall114)
 
 ## Original Tools examples
 

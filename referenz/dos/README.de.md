@@ -88,6 +88,7 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - Die Fälle 100 bis 103 prüfen `SDF` und `DELIMITED`, `COPY STRUCTURE EXTENDED`, `SORT`, Druck- und Bildschirmausgabe, Konsoleneingaben sowie CDX-Bereichsgrenzen und Tag-Löschung. [Fall 100](fall100) · [Fall 101](fall101) · [Fall 102](fall102) · [Fall 103](fall103)
 - Die Fälle 104 bis 112 prüfen `TOTAL`, `JOIN`, `UPDATE`, MEM-Dateien, Formatprozeduren und `SET`-Optionen, vier GET-Steuerelemente, Datensatzauswahl und Report-/Label-Dateien. Die Prüfläufe vergleichen je nach Fall auch DBF-Datensätze, MEM-Werte, Bildschirmzellen sowie Text- und Druckdateien. [Fall 104](fall104) · [Fall 105](fall105) · [Fall 106](fall106) · [Fall 107](fall107) · [Fall 108](fall108) · [Fall 109](fall109) · [Fall 110](fall110) · [Fall 111](fall111) · [Fall 112](fall112)
 - Fall 113 vergleicht die Datensatzposition und Feldwerte in den mit `EVAL` und `EVERY` definierten Fortschrittsaufrufen von `INDEX` und `REINDEX`. [Fall 113](fall113)
+- Fall 114 prüft Fehlerblock und Programmstatus nach einem unzulässigen Aufruf einer geschützten SuperClass-Methode. [Fall 114](fall114)
 
 ## Originalbeispiele der Tools
 
