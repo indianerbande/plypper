@@ -1704,9 +1704,9 @@ def macro_tokens(text):
     return Tokens(tokenize(text, location), location)
 
 
-def compile_macro(text):
+def compile_macro(text, parameters=()):
     tokens = macro_tokens(text)
-    compiler = RoutineCompiler("FUNCTION", "", [], tokens.location.path, False, [], False)
+    compiler = RoutineCompiler("FUNCTION", "", parameters, tokens.location.path, False, [], False)
     compiler.expression(tokens, compiler.code, compiler.locals)
     tokens.finish()
     compiler.code.append(["RETURN"])

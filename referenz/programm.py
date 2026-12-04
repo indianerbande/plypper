@@ -38,7 +38,7 @@ SOURCES = {
     "fall131": (), "fall132": (), "fall133": (), "fall134": (), "fall135": (),
     "fall136": (), "fall137": (), "fall138": (), "fall139": (), "fall140": (),
     "fall141": (), "fall142": (), "fall143": (),
-    "fall144": (), "fall145": (), "fall146": (), "fall147": (),
+    "fall144": (), "fall145": (), "fall146": (), "fall147": (), "fall148": (),
 }
 TPC_CASES = {"fall144", "fall145", "fall146", "fall147"}
 TEXT_PANEL_CASES = {"fall125", "fall126", "fall127", "fall128", "fall129", "fall131", "fall133", "fall134", "fall135"}
@@ -168,19 +168,23 @@ def run_original(case, emulator, *, read_from=None):
         (work / "READ.PRG").rename(work / "CHECK.PRG")
         copy_data_files(case, read_from, work)
     link_source = case if (case / "programm.lnk").is_file() else ROOT
-    if case.name in TPC_CASES:
-        tpc = Path(os.environ.get("TPC_ROOT", LOCAL / "tpc"))
+    if case.name in TPC_CASES or case.name == "fall148":
+        library = "OOP" if case.name == "fall148" else "TPC"
+        variable = library + "_ROOT"
+        installation = Path(os.environ.get(variable, LOCAL / library.lower()))
         linker_script = case / "programm.lnk" if link_source == case else ROOT / "TPC.LNK"
         copy_sources(linker_script.parent, work, (linker_script.name,))
         if linker_script.name != "programm.lnk":
             (work / linker_script.name).rename(work / "programm.lnk")
         files = ["LIB/TPC.LIB", "LIB/CT.LIB", "LIB/SUPERCLS.LIB"]
+        if library == "OOP":
+            files.append("LIB/OOP.LIB")
         if b"CTGR.OBJ" in linker_script.read_bytes().upper():
             files.append("OBJ/CTGR.OBJ")
         for name in files:
-            if not (tpc / name).is_file():
-                raise SystemExit(f"TPC-Referenzdatei fehlt: {tpc / name}. TPC_ROOT kann den Pfad festlegen.")
-            copyfile(tpc / name, work / Path(name).name)
+            if not (installation / name).is_file():
+                raise SystemExit(f"{library}-Referenzdatei fehlt: {installation / name}. {variable} kann den Pfad festlegen.")
+            copyfile(installation / name, work / Path(name).name)
     else:
         copy_sources(link_source, work, ("programm.lnk",))
     if b"CTUS.OBJ" in (work / "programm.lnk").read_bytes().upper():
@@ -289,6 +293,8 @@ def check_program(work, case, reference, emulator=None):
     environment = {"PLYPPER_CT_LIBRARY": "CT53" if ct53 else "CT"}
     if case.name in TPC_CASES:
         environment["PLYPPER_LIBRARY_PROFILE"] = "tpc"
+    elif case.name == "fall148":
+        environment["PLYPPER_LIBRARY_PROFILE"] = "oop"
     if case.name == "fall143":
         image = work / "WORK.IMG"
         create_diskette(image)

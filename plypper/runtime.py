@@ -25,13 +25,14 @@ from .file_io import (
     DirectoryTools, FileCopies, FileHandles, FileSearch, binary_to_integer, delete_files, file_check,
     erase_file, file_exists, file_valid, integer_to_binary, move_file, rename_file, set_file_attributes, set_file_datetime, true_name,
 )
-from .forms import Form, Get
+from .forms import Form, Get, GetBinding
 from .get_controls import GetControl, RadioButton
 from .flipper import BIOS_MODE, FLIPPER_FUNCTIONS, FLIPPER_REFERENCE_FUNCTIONS, Flipper, GraphicsScreen
 from .memoedit import memoedit
 from .memfile import decode_mem, encode_mem
 from .numeric import FormattedNumber, NUMERIC_TYPES, number_text, parse_number, picture_number, rounded_number
 from .oop import Decision, Desktop, Message, OopObject, OopSystem, PromptMenu, Window, input_box, yes_no
+from .oop_input import key_input, oop_eingabe, x2c
 from .printer import Printer
 from .print_forms import LabelLayout, ReportLayout
 from .terminal import GraphicsPointer, KEY_CODES, Terminal, color_attribute
@@ -243,7 +244,7 @@ class Runtime:
         self.inspection_steps = None
         self.entry = program["entry"]
         self.program_path = Path(program_path or self.entry)
-        self.tpc_profile = os.environ.get("PLYPPER_LIBRARY_PROFILE", "").casefold() == "tpc"
+        self.library_profile = os.environ.get("PLYPPER_LIBRARY_PROFILE", "").casefold()
         self.program_arguments = program_arguments
         self.cancel_enabled = True
         self.printer = Printer(self.program_path)
@@ -416,7 +417,7 @@ class Runtime:
             return self.eval(values[0], *args[1:])
         if name == "TRANSDB" and args and isinstance(args[0], Cell):
             return TPC_FUNCTIONS[name](self, *values, reference=args[0])
-        if self.tpc_profile and name in TPC_FUNCTIONS:
+        if self.library_profile == "tpc" and name in TPC_FUNCTIONS:
             function = TPC_FUNCTIONS[name]
         else:
             function = BUILTINS.get(name)
@@ -743,7 +744,12 @@ class Runtime:
                     right, left = stack.pop(), stack.pop()
                     stack.append(self.apply_binary(opcode, left, right))
                 case "RAISE_ERROR":
-                    raise RuntimeFault(self.get_member(stack.pop(), "DESCRIPTION"))
+                    error = stack.pop()
+                    description = self.get_member(error, "DESCRIPTION")
+                    if self.library_profile == "oop" and isinstance(error, ClipperError) and error.get("SUBSYSTEM"):
+                        raise RuntimeFault(f"Error {error.get('SUBSYSTEM')}/{error.get('SUBCODE')}  "
+                                           f"{description}: {error.get('OPERATION')}")
+                    raise RuntimeFault(description)
                 case "NEGATE":
                     value = stack.pop()
                     stack.append(-value if type(value) in NUMERIC_TYPES else self.signal_error("-", 1080, [value]))
@@ -998,6 +1004,8 @@ class Runtime:
         self.format_procedure = procedure
 
     def input_box(self, *args):
+        if self.library_profile == "oop":
+            return oop_eingabe(self, *args)
         if len(args) == 5 and isinstance(args[2], str) and type(args[3]) in NUMERIC_TYPES:
             title, message, initial, width, picture = args
             args = initial, picture, width, message, title
@@ -1012,6 +1020,12 @@ class Runtime:
 
     def str(self, number, width=None, decimals=None):
         return number_text(require_number(number), width, decimals)
+
+    def alltrim(self, *args):
+        if args and isinstance(args[0], str):
+            return args[0].strip(" ")
+        self.signal_error("ALLTRIM", 2022, list(args) if args else None)
+        return None
 
     def ltrim(self, value):
         return value.lstrip(" ")
@@ -2389,9 +2403,11 @@ class Runtime:
             instance.native = CallbackBrowse(Database(), self.terminal, self.eval, *bounds, self.dates.render)
         elif definition.name == "GET":
             row, col, block, name, *options = values
-            cell = Accessor(lambda: self.eval(block), lambda value: self.eval(block, value))
+            cell = GetBinding(block, self.eval)
             picture = options[0] if options else None
             instance.native = Get(row, col, cell, picture, None, dates=self.dates, name=name)
+            if len(options) > 1 and isinstance(options[1], str):
+                instance.native.set("COLORSPEC", options[1])
         return instance
 
     def native_member(self, instance, name, args):
@@ -2609,6 +2625,8 @@ BUILTINS = {
     "MAKESYSTEM": Runtime.make_oop_system,
     "JANEIN": lambda vm, *args: yes_no(vm.terminal, *args),
     "EINGABE": Runtime.input_box,
+    "KEYINPUT": key_input,
+    "X2C": x2c,
     "WAITFORKEY": Runtime.oop_wait_for_key,
     "WINDOW": lambda vm: Window(vm.terminal),
     "MESSAGE": lambda vm: Message(vm.terminal),
@@ -2821,7 +2839,7 @@ BUILTINS = {
     "QOUT": Runtime.qout,
     "QQOUT": Runtime.qqout,
     "EMPTY": Runtime.empty,
-    "ALLTRIM": lambda vm, text: text.strip(" "),
+    "ALLTRIM": Runtime.alltrim,
     "UPPER": lambda vm, text: vm.case_text(text, True),
     "LOWER": lambda vm, text: vm.case_text(text, False),
     "LEFT": lambda vm, text, length: text[:max(0, int(require_number(length)))],

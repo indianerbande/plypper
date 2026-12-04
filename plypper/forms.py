@@ -23,10 +23,24 @@ GET_PROPERTIES = {"ROW": "row", "COL": "col", "NAME": "name", "PICTURE": "pictur
 
 
 @dataclass
+class GetBinding:
+    block: "Block"
+    evaluate: object
+
+    @property
+    def value(self):
+        return self.evaluate(self.block)
+
+    @value.setter
+    def value(self, value):
+        self.evaluate(self.block, value)
+
+
+@dataclass
 class Get:
     row: int
     col: int
-    cell: "Cell | Accessor"
+    cell: "Cell | Accessor | GetBinding"
     picture: str | None
     valid: "Block | None"
     when: "Block | None" = None
@@ -35,6 +49,7 @@ class Get:
     normal_color: int | None = None
     active_color: int | None = None
     invisible: bool = False
+    color_spec: str | None = None
     editor: "Editor | None" = field(default=None, init=False, repr=False, compare=False)
 
     def __post_init__(self):
@@ -114,6 +129,10 @@ class Get:
         return self.editor
 
     def get(self, name):
+        if name == "BLOCK" and isinstance(self.cell, GetBinding):
+            return self.cell.block
+        if name == "COLORSPEC":
+            return self.color_spec
         if name == "HASFOCUS":
             return self.editor is not None
         if name == "BUFFER":
@@ -123,6 +142,15 @@ class Get:
         return getattr(self, GET_PROPERTIES[name])
 
     def set(self, name, value):
+        if name == "BLOCK" and isinstance(self.cell, GetBinding):
+            self.cell.block = value
+            return
+        if name == "COLORSPEC":
+            self.color_spec = value
+            palette = value.split(",")
+            self.normal_color = color_attribute(palette[0])
+            self.active_color = color_attribute(palette[1] if len(palette) > 1 else palette[0])
+            return
         setattr(self, GET_PROPERTIES[name], value)
         if name == "PICTURE":
             self.__post_init__()

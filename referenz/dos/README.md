@@ -111,6 +111,7 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - [Case 145 · TPC table browsers and DBF operations](fall145/README.md)
 - [Case 146 · TPC dialogs, keyboard and text display](fall146/README.md)
 - [Case 147 · TPC files, directories and file selection](fall147/README.md)
+- [Case 148 · OOP input and the Plischka inventory filter](fall148/README.md)
 
 ## Original Tools examples
 

@@ -71,6 +71,10 @@ class OopObject:
     def __init__(self, screen):
         self.screen = screen
 
+    @property
+    def class_name(self):
+        return type(self).__name__.upper()
+
     def get(self, name):
         if name in self.properties:
             return getattr(self, self.properties[name])
@@ -80,12 +84,15 @@ class OopObject:
         setattr(self, self.properties[name], value)
 
     def send(self, name, args):
+        if name == "CLASSNAME":
+            return self.class_name
         if name in self.properties and not args:
             return self.get(name)
         return getattr(self, self.methods[name])(*args)
 
 
 class OopSystem(OopObject):
+    class_name = "SYSTEM"
     methods = {"UNSETSYSTEM": "unset"}
 
     def __init__(self, screen):
@@ -346,17 +353,18 @@ def yes_no(screen, headline, message, default=None):
     return dialog.caption.upper() or "OA"
 
 
-def input_box(screen, cell, initial, picture=None, width=None, message=None, headline=None):
-    headline = headline or ""
-    lines = (message or "").split("|")
-    width = int(width) if width is not None else 15
-    initial = " " * width if initial is None else str(initial)[:width].ljust(width)
-    picture = picture or "X" * width
-    content_width = max(*map(len, lines), len(headline), width + 4) + 1
+def input_bounds(screen, lines, title_width, width):
+    content_width = max(*map(len, lines), title_width, width + 4) + 1
     height = len(lines) + 7
     top = (screen.row_count - height) // 2
     left = (screen.column_count - content_width) // 2 - 2
     bottom, right = top + height - 1, left + content_width + 2
+    return top, left, bottom, right
+
+
+def paint_input(screen, bounds, lines, headline, picture):
+    top, left, bottom, right = bounds
+    content_width = right - left - 2
     window = Window(screen).configure(top, left, bottom, right, "N/W")
     window.show()
     try:
@@ -367,6 +375,21 @@ def input_box(screen, cell, initial, picture=None, width=None, message=None, hea
         draw_frame(screen, (upper_edge, left + 2, bottom - 1, right - 2), SINGLE_FRAME, " ", 0x70, 0x78, 0x7F)
         row = upper_edge + 1
         col = left + (content_width - len(picture) + 4) // 2
+    except BaseException:
+        window.hide()
+        raise
+    return window, row, col
+
+
+def input_box(screen, cell, initial, picture=None, width=None, message=None, headline=None):
+    headline = headline or ""
+    lines = (message or "").split("|")
+    width = int(width) if width is not None else 15
+    initial = " " * width if initial is None else str(initial)[:width].ljust(width)
+    picture = picture or "X" * width
+    bounds = input_bounds(screen, lines, len(headline), width)
+    window, row, col = paint_input(screen, bounds, lines, headline, picture)
+    try:
         field = Get(row, col, cell(initial), picture, None)
         editor = Editor(field)
         screen.set_cursor_style(1)

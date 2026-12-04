@@ -107,6 +107,8 @@ class SuperClasses:
     def call_method(self, instance, method, args):
         self.receivers.append(instance)
         try:
+            if callable(method.block):
+                return method.block(instance, *args)
             return self.evaluate(method.block, instance, *args)
         finally:
             self.receivers.pop()
