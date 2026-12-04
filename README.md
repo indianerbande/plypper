@@ -33,6 +33,7 @@ The program calculates the total for three items at 12.50 each. The terminal dis
 | REICOM.LIB | [REICOM profile and 44 exports](docs/referenz/reicom.md) | [Compare PopUp with both DOS libraries](referenz/dos/fall160/README.md) |
 | DIO4CL53.LIB | [DIO profile and 153 entry points](docs/referenz/dio4cl53.md) | [Compare named windows with DOS](referenz/dos/fall164/README.md) |
 | DIO4CL52.LIB | [DIO profile and 158 entry points](docs/referenz/dio4cl52.md) | [Compare named windows with DOS](referenz/dos/fall168/README.md) |
+| DIOLIB52.LIB (WCL 3.0) | [DIO profile and 140 entry points](docs/referenz/diolib52.md) | [Compare named windows with DOS](referenz/dos/fall174/README.md) |
 | Flipper 5.0 | [VGA, palette, and input](docs/referenz/flipper.md) | [Draw a VGA pattern](docs/howtos/flipper-vga.md) |
 | Class(y) 2.4b | [Classes and messages](docs/referenz/classy.md) | [Build a counter and a subclass](docs/howtos/classy-zaehler.md) |
 | SuperClass | [Header commands and runtime](docs/referenz/superclass.md) | [Build an account and a bonus subclass](docs/howtos/superclass-konto.md) |

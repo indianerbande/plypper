@@ -4,9 +4,9 @@ from collections import deque
 from dataclasses import replace
 
 from .compiler import LinkError, called_names, compile_module, link
-from .dio import DIO_FUNCTIONS
-from .dio52 import DIO52_FUNCTIONS, DIO52_MENUS
-from .preprocessor import STANDARD_HEADER
+from .dio52 import DIO_PROFILES, DIO52_MENUS
+from .preprocessor import STANDARD_HEADER, Preprocessor
+from .syntax import Location
 
 
 MODULES = ("DIORTNS", "DIOBROW", "DIOCALC", "DIOCOLOR", "DIODAT2", "DIODISP", "DIOFILE",
@@ -16,31 +16,40 @@ MODULES = ("DIORTNS", "DIOBROW", "DIOCALC", "DIOCOLOR", "DIODAT2", "DIODISP", "D
 def link_sources(application, builtins, directory, includes, *, profile="dio4cl53", debug=False):
     if not directory.is_dir():
         raise LinkError(f"{profile.upper()} source directory does not exist: {directory}")
-    if profile == "dio4cl53":
-        # A caller or a PRC can still supply its own definition of these names.
-        builtins = builtins - (DIO52_FUNCTIONS.keys() - DIO_FUNCTIONS.keys()) - {"_PLYPPER_DIO52_SCOREBOARD"}
+    # Keep only this archive's native routines. Applications can define their own.
+    builtins = builtins - (set().union(*DIO_PROFILES.values()) - DIO_PROFILES[profile].keys())
+    if profile != "dio4cl52":
+        builtins = builtins - {"_PLYPPER_DIO52_SCOREBOARD"}
     files = {path.name.upper(): path for path in directory.iterdir()}
     app_names = {r.name[:10]: r.name for r in application if not r.static}
     modules = {}
     owners = {}
-    # WCL 3.1 ships DIORTNS as a C object. Its four routines live in the runtime.
+    # WCL 3.0 has neither the directory validators nor the replacement GET system.
+    # Both 5.2 archives ship DIORTNS as a C object provided by the runtime.
+    extension = ".PRG" if profile == "diolib52" else ".PRC"
+    headers = [STANDARD_HEADER.with_name("SET.CH")]
+    if profile == "diolib52":
+        # The WCL 3.0 PRGs use K_* constants without including INKEY.CH.
+        headers.append(Preprocessor(includes).find_include("INKEY.CH", Location(directory / "DIOCALC.PRG", 1)))
     for module in MODULES:
-        if profile == "dio4cl52" and module == "DIORTNS":
+        if profile != "dio4cl53" and module == "DIORTNS":
             continue
-        path = files.get(module + ".PRC")
+        if profile == "diolib52" and module in ("DIODIR", "DIOGETS"):
+            continue
+        filename = module + extension
+        path = files.get(filename)
         if path is None:
-            raise LinkError(f"Missing {module}.PRC in {directory}")
+            raise LinkError(f"Missing {filename} in {directory}")
         library = compile_module(path, includes, [], False, short_locals=True, dio_dialect=True,
-                                 headers=(STANDARD_HEADER.with_name("SET.CH"),))
-        if profile == "dio4cl52":
-            # The shipped objects differ from the PRCs for the menu return values and insert indicator.
-            if module == "DIOMENU":
-                if not DIO52_MENUS.keys() <= {r.name for r in library if not r.static}:
-                    raise LinkError(f"{path} lacks the WCL 3.1 menu entry points required by DIO4CL52")
-                library = [r for r in library if r.static or r.name not in DIO52_MENUS]
-            elif module == "DIOGETS":
-                library = [replace(r, code=[["CALL", "_PLYPPER_DIO52_SCOREBOARD", 0], ["RETURN"]], locations={})
-                           if r.static and r.name == "SHOWSCOREBOARD" else r for r in library]
+                                 headers=headers)
+        # Use the measured menu returns and the WCL 3.1 object's insert indicator.
+        if profile != "dio4cl53" and module == "DIOMENU":
+            if not DIO52_MENUS.keys() <= {r.name for r in library if not r.static}:
+                raise LinkError(f"{path} lacks the menu entry points required by {profile.upper()}")
+            library = [r for r in library if r.static or r.name not in DIO52_MENUS]
+        elif profile == "dio4cl52" and module == "DIOGETS":
+            library = [replace(r, code=[["CALL", "_PLYPPER_DIO52_SCOREBOARD", 0], ["RETURN"]], locations={})
+                       if r.static and r.name == "SHOWSCOREBOARD" else r for r in library]
         modules[module] = library
         for routine in library:
             if not routine.static:

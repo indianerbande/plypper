@@ -82,7 +82,7 @@ def set_argument(ref, value):
 
 def region(vm, top, left, bottom, right):
     terminal = vm.terminal
-    if vm.library_profile == "dio4cl52":
+    if vm.library_profile in ("diolib52", "dio4cl52"):
         return max(0, top), max(0, left), min(bottom, terminal.row_count - 1), min(right, terminal.column_count - 1)
     return (max(0, top), max(0, left), min(bottom + 1, terminal.row_count - 1),
             min(right + 2, terminal.column_count - 1))
@@ -105,7 +105,7 @@ def open_window(vm, name=None, y=None, x=None, height=None, width=None, style=No
     if text_color is None:
         text_color = set_argument(text, vm.invoke("WINTEXTCOLOR", []))
     bounds = region(vm, top, left, bottom, right)
-    earlier = vm.library_profile == "dio4cl52"
+    earlier = vm.library_profile in ("diolib52", "dio4cl52")
     # The 5.2 object linked with the reference runtime stores PRow() alongside Col().
     saved_row = vm.printer.row if earlier else t.row
     put(vm, window_key(name), [top, left, bottom, right, saved_row, t.col, t.cursor_style,

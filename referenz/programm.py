@@ -43,19 +43,24 @@ SOURCES = {
     "fall150": (), "fall151": (), "fall152": (), "fall153": (), "fall154": (),
     "fall155": (), "fall156": (), "fall157": (), "fall158": (), "fall159": (),
     "fall160": (), "fall161": (), "fall162": (), "fall163": (), "fall164": (), "fall165": (),
-    "fall168": (), "fall169": (), "fall171": (),
+    "fall168": (), "fall169": (), "fall171": (), "fall174": (), "fall175": (), "fall178": (),
 }
-DIO_SOURCE_CASES = ("fall166", "fall167", "fall170", "fall172", "fall173")
+DIO_SOURCE_CASES = ("fall166", "fall167", "fall170", "fall172", "fall173", "fall176", "fall177")
 DIO52_CASES = {"fall168", "fall169", "fall170", "fall171", "fall172", "fall173"}
-# Exercise both archives with the same unchanged Clipper programs.
-SHARED_PROGRAMS = {"fall168": "fall164", "fall170": "fall166", "fall171": "fall165", "fall172": "fall167"}
-DIO_CASES = {"fall164", "fall165", *DIO_SOURCE_CASES, *DIO52_CASES}
+DIOLIB52_CASES = {"fall174", "fall175", "fall176", "fall177", "fall178"}
+# Exercise the archives with the same unchanged Clipper programs.
+SHARED_PROGRAMS = {"fall168": "fall164", "fall170": "fall166", "fall171": "fall165", "fall172": "fall167",
+                   "fall174": "fall164", "fall175": "fall169", "fall177": "fall167"}
+DIO_CASES = {**dict.fromkeys(("fall164", "fall165", "fall166", "fall167"), "dio4cl53"),
+             **dict.fromkeys(DIO52_CASES, "dio4cl52"), **dict.fromkeys(DIOLIB52_CASES, "diolib52")}
+DIO_INVENTORIES = {"dio4cl53": "fall164", "dio4cl52": "fall168", "diolib52": "fall174"}
 REICOM_CASES = {"fall160", "fall161", "fall162", "fall163"}
 RCOOP_CASES = {"fall155", "fall156", "fall157", "fall158", "fall159"}
 TPC_CASES = {"fall144", "fall145", "fall146", "fall147"}
 OOP_CASES = {"fall148", "fall149", "fall150", "fall151", "fall152", "fall153", "fall154"}
 TEXT_PANEL_CASES = {"fall125", "fall126", "fall127", "fall128", "fall129", "fall131", "fall133", "fall134", "fall135"}
 TABLES = {
+    "fall176": ("SAMPLE.DBF",),
     "fall166": ("SAMPLE.DBF",), "fall170": ("SAMPLE.DBF",),
     "fall162": ("DEST.DBF",),
     "fall155": ("STOCK.DBF",), "fall159": ("COPIED.DBF",),
@@ -77,7 +82,8 @@ INPUT_FILES = {
     "fall131": ("FROMDOS.CAD", "FROMHOST.CAD"),
 }
 OUTPUT_FILES = {
-    "fall173": ("SCORE.BIN",),
+    "fall177": ("WCL.BIN",), "fall178": ("SCORE.BIN",),
+    "fall173": ("SCORE.BIN",), "fall174": ("WINDOWS.BIN",),
     "fall168": ("WINDOWS.BIN",), "fall170": ("FORMS.BIN",), "fall172": ("WCL.BIN",),
     "fall164": ("WINDOWS.BIN",), "fall166": ("FORMS.BIN",), "fall167": ("WCL.BIN",),
     "fall160": ("MENUS.BIN",),
@@ -202,14 +208,15 @@ def run_original(case, emulator, *, read_from=None, compare_rcoop=False):
         copy_sources(link_source, work, ("programm.lnk",))
         installation = Path(os.environ.get("DIO4CL53_ROOT", LOCAL / "dio4cl53"))
         from dos.dio_exports import exports
-        if case.name in DIO52_CASES:
-            archive = Path(os.environ.get("DIO4CL52_LIB", LOCAL / "dio4cl52/DIO4CL52.LIB"))
-            inventory = ROOT / "fall168/erwartet/EXPORTS.TXT"
+        profile = DIO_CASES[case.name]
+        library = profile.upper() + ".LIB"
+        if profile == "dio4cl53":
+            archive = installation / "LIB" / library
         else:
-            archive = installation / "LIB/DIO4CL53.LIB"
-            inventory = ROOT / "fall164/erwartet/EXPORTS.TXT"
+            archive = Path(os.environ.get(profile.upper() + "_LIB", LOCAL / profile / library))
+        inventory = ROOT / DIO_INVENTORIES[profile] / "erwartet/EXPORTS.TXT"
         compare(f"{archive.name} publics", exports(archive), inventory.read_text().splitlines())
-        copyfile(archive, work / ("DIO4CL52.LIB" if case.name in DIO52_CASES else "DIO4CL53.LIB"))
+        copyfile(archive, work / library)
         for library in ("REICOM", "CT", "LLIBCE"):
             source = installation / "LIB" / (library + ".LIB")
             copyfile(source, work / source.name)
@@ -272,7 +279,7 @@ def run_original(case, emulator, *, read_from=None, compare_rcoop=False):
         (work / "KEYS.COM").write_bytes(timer_program(scans, first_key_ticks=24, scan_codes=True))
         batch = work / "programm.bat"
         batch.write_bytes(batch.read_bytes().replace(b"CHECK.EXE > RUN.LOG", b"KEYS.COM\r\nCHECK.EXE > RUN.LOG"))
-    if case.name in ("fall167", "fall172"):
+    if case.name in ("fall167", "fall172", "fall177"):
         copyfile(wcl_module(case.name), work / "WCL78.PRG")
         copy_sources(ROOT / "fall167", work, ("WCL.BAT",))
         run_dos(work, emulator, "WCL.BAT", timeout=30)
@@ -326,7 +333,7 @@ def copy_data_files(case, source, target):
 
 
 def wcl_module(case):
-    version = "WCL31" if case == "fall172" else "WCL32"
+    version = "WCL30" if case == "fall177" else "WCL31" if case == "fall172" else "WCL32"
     variable = version + "_SOURCE"
     path = Path(os.environ.get(variable, LOCAL / version.lower() / "SOURCE")) / "WCL78.PRG"
     if not path.is_file():
@@ -346,12 +353,15 @@ def compile_plypper(work, source, reference, *, case=None):
         sources.extend(source.parent / name for name in SOURCES.get(case, ()) if name.endswith(".PRG"))
     if case in DIO_SOURCE_CASES:
         root = Path(os.environ.get("DIO4CL53_ROOT", LOCAL / "dio4cl53"))
-        earlier = case in DIO52_CASES
-        variable = "DIO4CL52_SOURCES" if earlier else "DIO4CL53_SOURCES"
-        default = LOCAL / "dio4cl52/PRG" if earlier else root / "PRG"
-        prc = Path(os.environ.get(variable, default)).resolve()
-        options.extend(("--dio52-sources" if earlier else "--dio-sources", prc, "-I", (root / "INCLUDE").resolve()))
-    if case in ("fall167", "fall172"):
+        if case in DIOLIB52_CASES:
+            option, variable, default = "--diolib52-sources", "DIOLIB52_SOURCES", LOCAL / "diolib52"
+        elif case in DIO52_CASES:
+            option, variable, default = "--dio52-sources", "DIO4CL52_SOURCES", LOCAL / "dio4cl52/PRG"
+        else:
+            option, variable, default = "--dio-sources", "DIO4CL53_SOURCES", root / "PRG"
+        sources_dir = Path(os.environ.get(variable, default)).resolve()
+        options.extend((option, sources_dir, "-I", (root / "INCLUDE").resolve()))
+    if case in ("fall167", "fall172", "fall177"):
         sources.append(wcl_module(case))
         expected.extend(diagnostics(reference / "WCL78.LOG"))
     build = plypper(work, "compile", "-w", *options, "-o", bytecode, *sources)
@@ -379,10 +389,10 @@ def check_execution(work, bytecode, reference, label, *, expected_result=None, t
 def check_program(work, case, reference, emulator=None):
     source = case.with_name(SHARED_PROGRAMS.get(case.name, case.name)) / "CHECK.PRG"
     bytecode = compile_plypper(work, source, reference, case=case.name)
-    if case.name in ("fall166", "fall170") and emulator is not None:
-        earlier = case.name in DIO52_CASES
-        native_modules = {"DIODATES", "DIORTNS"} if earlier else {"DIODATES"}
-        inventory = (ROOT / ("fall168" if earlier else "fall164") / "erwartet/EXPORTS.TXT").read_text().splitlines()
+    if case.name in ("fall166", "fall170", "fall176") and emulator is not None:
+        profile = DIO_CASES[case.name]
+        native_modules = {"DIODATES"} if profile == "dio4cl53" else {"DIODATES", "DIORTNS"}
+        inventory = (ROOT / DIO_INVENTORIES[profile] / "erwartet/EXPORTS.TXT").read_text().splitlines()
         link_map = (reference / "CHECK.MAP").read_text(encoding="cp437")
         resident = set(re.findall(r"^\s*[0-9A-F]+:[0-9A-F]+\s+Res\s+(\w+)\s*$", link_map, re.MULTILINE))
         publics = re.findall(r"^\s*[0-9A-F]+H\s+1\s+\d+\s+(\w+)\s+(\w+)\s*$", link_map, re.MULTILINE)
@@ -412,7 +422,7 @@ def check_program(work, case, reference, emulator=None):
     ct53 = link.is_file() and b"CT53.LIB" in link.read_bytes().upper()
     environment = {"PLYPPER_CT_LIBRARY": "CT53" if ct53 else "CT"}
     if case.name in DIO_CASES:
-        environment["PLYPPER_LIBRARY_PROFILE"] = "dio4cl52" if case.name in DIO52_CASES else "dio4cl53"
+        environment["PLYPPER_LIBRARY_PROFILE"] = DIO_CASES[case.name]
     elif case.name in REICOM_CASES:
         environment["PLYPPER_LIBRARY_PROFILE"] = "reicom"
     elif case.name in RCOOP_CASES:

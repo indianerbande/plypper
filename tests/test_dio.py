@@ -7,9 +7,9 @@ import unittest
 
 from plypper.compiler import FORMAT, LinkError, compile_module
 from plypper.dio import DIO_FUNCTIONS
-from plypper.dio52 import DIO52_FUNCTIONS
+from plypper.dio52 import DIOLIB52_FUNCTIONS, DIO52_FUNCTIONS
 from plypper.dio_link import MODULES, link_sources
-from plypper.runtime import BUILTIN_NAMES, Runtime, RuntimeFault
+from plypper.runtime import BUILTIN_NAMES, Cell, Runtime, RuntimeFault
 
 
 CASES = Path(__file__).resolve().parents[1] / "referenz/dos"
@@ -48,6 +48,51 @@ class DioTests(unittest.TestCase):
         vm.library_profile = "dio4cl52"
         with self.assertRaisesRegex(ValueError, "at least 75 bytes"):
             vm.invoke("CHECKID", ["short"])
+
+    def test_wcl30_archive_delta_and_native_trim(self):
+        def inventory(case):
+            rows = (CASES / case / "erwartet/EXPORTS.TXT").read_text().splitlines()
+            return {tuple(row.split()) for row in rows}
+
+        original, later = inventory("fall174"), inventory("fall168")
+        self.assertEqual(len(original), 143)
+        self.assertEqual(len({module for module, _ in original}), 15)
+        self.assertEqual(original - later, {("DIOCALC", "ZERORTRIM")})
+        self.assertEqual(later - original, {row for row in later if row[0] in ("DIODIR", "DIOGETS")}
+                         | {("DIOCALC", "ZEROTRIM")})
+        native = {name[:10] for name in DIOLIB52_FUNCTIONS}
+        self.assertEqual(len(native), 61)
+        self.assertTrue(native <= {name for _, name in original})
+        vm = Runtime({"format": FORMAT, "version": 1, "entry": "", "routines": {}, "library_profile": "diolib52"})
+        value = Cell("100.00")
+        self.assertEqual(vm.invoke("ZERORTRIM", [value]), "100.")
+        self.assertEqual(value.value, "100.")
+        with self.assertRaisesRegex(RuntimeFault, "Unresolved symbol"):
+            vm.invoke("ZEROTRIM", ["100"])
+        for profile in ("dio4cl52", "dio4cl53"):
+            vm.library_profile = profile
+            with self.subTest(profile=profile), self.assertRaisesRegex(RuntimeFault, "Unresolved symbol"):
+                vm.invoke("ZERORTRIM", ["100"])
+
+    @unittest.skipUnless(os.getenv("DIOLIB52_SOURCES") and os.getenv("DIO4CL53_ROOT"),
+                         "requires WCL 3.0 DIO sources and Clipper headers")
+    def test_wcl30_source_link_covers_archive(self):
+        includes = [Path(os.environ["DIO4CL53_ROOT"]) / "INCLUDE"]
+        source = Path(os.environ["DIOLIB52_SOURCES"])
+        app = compile_module(CASES / "fall176/CHECK.PRG", includes, [], False)
+        program = link_sources(app, BUILTIN_NAMES, source, includes, profile="diolib52")
+        rows = (CASES / "fall174/erwartet/EXPORTS.TXT").read_text().splitlines()
+        exports = {name for _, name in map(str.split, rows) if name.isupper()}
+        self.assertEqual(len(exports), 140)
+        self.assertEqual(program["library_profile"], "diolib52")
+        names = {name[:10] for name in program["routines"] if not name.startswith("@")}
+        self.assertTrue(exports <= names.union(name[:10] for name in DIOLIB52_FUNCTIONS))
+        self.assertFalse({"VALIDDIR", "READMODAL", "ZEROTRIM"} & names)
+        with TemporaryDirectory() as directory:
+            caller = Path(directory) / "MAIN.PRG"
+            caller.write_text('FUNCTION Main()\nRETURN ZeroTrim("5.1000")\n')
+            with self.assertRaisesRegex(LinkError, "ZEROTRIM"):
+                link_sources(compile_module(caller, [], [], False), BUILTIN_NAMES, source, includes, profile="diolib52")
 
     def test_profile_selection_and_color_state(self):
         program = {"format": FORMAT, "version": 1, "entry": "", "routines": {}, "library_profile": "dio4cl53"}

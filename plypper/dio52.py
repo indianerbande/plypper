@@ -83,3 +83,10 @@ DIO52_FUNCTIONS = {
     **DIO52_MENUS,
     "DIOCOMP": lambda vm: "0.99090000ACS  Antwerp Container Services NV".ljust(50),
 }
+
+
+# WCL 3.0 exports the calculator helper under its earlier spelling.
+DIOLIB52_FUNCTIONS = {name: fn for name, fn in DIO52_FUNCTIONS.items() if name != "ZEROTRIM"}
+DIOLIB52_FUNCTIONS["ZERORTRIM"] = DIO52_FUNCTIONS["ZEROTRIM"]
+
+DIO_PROFILES = {"diolib52": DIOLIB52_FUNCTIONS, "dio4cl52": DIO52_FUNCTIONS, "dio4cl53": DIO_FUNCTIONS}

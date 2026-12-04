@@ -68,7 +68,7 @@ def compile_command(args):
             warnings = build.warnings or warnings
             output = output.resolve() if output is not None else build.output
             directory = build.working_directory
-        dio_sources = args.dio52_sources or args.dio_sources
+        dio_sources = args.diolib52_sources or args.dio52_sources or args.dio_sources
         if dio_sources:
             dio_sources = dio_sources.resolve()
         with working_directory(directory):
@@ -77,7 +77,8 @@ def compile_command(args):
             if dio_sources:
                 from .dio_link import link_sources
                 program = link_sources(routines, BUILTIN_NAMES, dio_sources, include,
-                                       profile="dio4cl52" if args.dio52_sources else "dio4cl53")
+                                       profile=("diolib52" if args.diolib52_sources else
+                                                "dio4cl52" if args.dio52_sources else "dio4cl53"))
             else:
                 program = link(routines, BUILTIN_NAMES)
             if directory is not None:
@@ -138,6 +139,7 @@ def main():
     compiler.add_argument("-o", "--output", type=Path, help="output bytecode file (.ply)")
     compiler.add_argument("-I", "--include", action="append", default=[], type=Path)
     dio = compiler.add_mutually_exclusive_group()
+    dio.add_argument("--diolib52-sources", type=Path, help="link the original WCL 3.0 DIOLIB52 PRG directory")
     dio.add_argument("--dio52-sources", type=Path, help="link the original DIO4CL52 PRC source directory")
     dio.add_argument("--dio-sources", type=Path, help="link the original DIO4CL53 PRC source directory")
     compiler.add_argument("-w", "--warnings", action="store_true")

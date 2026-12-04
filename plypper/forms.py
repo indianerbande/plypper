@@ -560,12 +560,19 @@ class Form:
                 return position
         return None
 
-    def read(self, fields, *, save=False):
+    def paint_insert_indicator(self):
+        if self.scoreboard:
+            screen = self.terminal
+            row, col = screen.row, screen.col
+            screen.write(0, max(0, screen.column_count - 20), "Ins" if self.insert else "   ")
+            screen.cursor(row, col)
+
+    def read(self, fields, *, save=False, insert_indicator=False):
         previous = self.active_fields, self.active_index, self.read_killed
         self.active_fields, self.active_index = fields, 0
         self.read_killed = False
         try:
-            self.read_fields(fields, save)
+            self.read_fields(fields, save, insert_indicator)
         finally:
             if self.read_killed and not save:
                 fields.clear()
@@ -581,7 +588,7 @@ class Form:
         self.active_fields = None
         self.active_index = 0
 
-    def read_fields(self, fields, save):
+    def read_fields(self, fields, save, insert_indicator):
         self.updated = False
         has_listbox = any(isinstance(field, ListBox) for field in fields)
         position = self.eligible_field(fields, 0, 1)
@@ -603,6 +610,8 @@ class Form:
                 return field.open_editor(intensity=self.intensity)
             return ControlEditor(field, screen)
 
+        if insert_indicator:
+            self.paint_insert_indicator()
         editor = open_editor(fields[position])
         try:
             editor.paint(screen)
@@ -617,6 +626,12 @@ class Form:
                         return
                     editor.paint(screen)
                     continue
+                # Clipper READ interprets Ctrl-E and Ctrl-X as Up and Down,
+                # including when KEYBOARD queued the numeric key codes.
+                if code == KEY_CODES["up"]:
+                    key = "up"
+                elif code == KEY_CODES["down"]:
+                    key = "down"
                 listbox = isinstance(editor, (ListBoxEditor, ControlEditor))
                 if key == "esc" and self.escape:
                     if listbox:
@@ -649,6 +664,8 @@ class Form:
                 else:
                     if not finish and key not in (*NEXT_FIELD, *PREVIOUS_FIELD, "enter"):
                         full = self.edit(editor, key)
+                        if key == "insert" and insert_indicator:
+                            self.paint_insert_indicator()
                         editor.paint(screen)
                         if full and self.bell:
                             screen.bell()
@@ -668,7 +685,7 @@ class Form:
                     return
                 if candidate is not None:
                     position = candidate
-                elif key == "enter":
+                elif key == "enter" or self.exit_at_ends:
                     break
                 elif listbox:
                     continue

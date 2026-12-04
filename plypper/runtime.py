@@ -33,8 +33,7 @@ from .memoedit import memoedit
 from .memfile import decode_mem, encode_mem
 from .numeric import FormattedNumber, NUMERIC_TYPES, number_text, parse_number, picture_number, rounded_number
 from .oop import Decision, Desktop, Message, OopObject, OopSystem, PromptMenu, Window, input_box, yes_no
-from .dio import DIO_FUNCTIONS
-from .dio52 import DIO52_FUNCTIONS, show_scoreboard
+from .dio52 import DIO_PROFILES, show_scoreboard
 from .dio_support import DIO_RUNTIME
 from .reicom import REICOM_FUNCTIONS, REICOM_REFERENCES
 from .rcoop import RCOOP_FUNCTIONS, RCOOP_LINK_NAMES, RCOOP_REFERENCES
@@ -247,7 +246,6 @@ TOOLS_PROFILE_OPTIONS = {
 TOOLS_PROFILE_DEFAULT = "000001100010100101000"
 
 
-DIO_PROFILES = {"dio4cl52": DIO52_FUNCTIONS, "dio4cl53": DIO_FUNCTIONS}
 
 
 class Runtime:
@@ -472,8 +470,8 @@ class Runtime:
             return DIO_RUNTIME[name](self, *values)
         dio = DIO_PROFILES.get(self.library_profile)
         if dio is not None and name in dio:
-            return dio[name](self, *(args if name in ("OPENWIN", "ZEROTRIM") else values))
-        if self.library_profile in ("reicom", "dio4cl52", "dio4cl53") and name in REICOM_FUNCTIONS:
+            return dio[name](self, *(args if name in ("OPENWIN", "ZEROTRIM", "ZERORTRIM") else values))
+        if (self.library_profile == "reicom" or self.library_profile in DIO_PROFILES) and name in REICOM_FUNCTIONS:
             return REICOM_FUNCTIONS[name](self, *(args if name in REICOM_REFERENCES else values))
         if self.library_profile == "rcoop" and name in RCOOP_FUNCTIONS:
             return RCOOP_FUNCTIONS[name](self, *(args if name in RCOOP_REFERENCES else values))
@@ -669,14 +667,15 @@ class Runtime:
     def read_get_fields(self, fields, save=False):
         if self.inspection_steps is not None:
             raise RuntimeFault("Class(y) inspector methods cannot read keyboard input")
+        insert_indicator = self.library_profile == "diolib52"
         with self.keys.input_mode(4):
             if any(isinstance(field, ClassInstance) for field in fields):
                 bound = [field.native if isinstance(field, ClassInstance) else field for field in fields]
-                self.form.read(bound, save=save)
+                self.form.read(bound, save=save, insert_indicator=insert_indicator)
                 if not bound:
                     fields.clear()
             else:
-                self.form.read(fields, save=save)
+                self.form.read(fields, save=save, insert_indicator=insert_indicator)
 
     def execute(self, code, parameters, args, captured):
         locals_ = captured.copy()
@@ -946,7 +945,8 @@ class Runtime:
                 case "CLEAR_GETS":
                     self.clear_gets(locals_)
                 case "SCREEN_SAY":
-                    attribute = color_attribute(stack.pop()) if len(operands) > 1 and operands[1] else None
+                    color = stack.pop() if len(operands) > 1 and operands[1] else None
+                    attribute = color_attribute(color) if color is not None else None
                     text = self.display_value(stack.pop())
                     col = int(require_number(stack.pop()))
                     row = int(require_number(stack.pop()))
@@ -2874,6 +2874,7 @@ BUILTINS = {
     "TRAPINPUT": lambda vm, *args: vm.keys.trap("input", vm.routines, *args),
     "GETINPUT": Runtime.get_tool_input,
     "GETSECRET": lambda vm, *args: vm.get_tool_input(*args, secret=True),
+    "READEXIT": lambda vm, value=None: vm.tools_logical_option(30, value),
     "READINSERT": lambda vm, value=None: vm.tools_logical_option(29, value),
     "KEYSEND": lambda vm, *args: vm.terminal.send_keys(*args),
     "MILLISEC": Runtime.tools_millisec,
@@ -3067,6 +3068,6 @@ BUILTINS = {
     "TOKENEND": lambda vm: vm.tokens.ended(),
 }
 
-BUILTIN_NAMES = ({"_PLYPPER_DIO52_SCOREBOARD"} | DIO_RUNTIME.keys() | DIO52_FUNCTIONS.keys() | REICOM_FUNCTIONS.keys() | RCOOP_FUNCTIONS.keys() | BUILTINS.keys() | {"FREAD", "STRSWAP", "TOKENINIT", "DATATYPE"} | DATABASE_FUNCTIONS.keys() | WORK_AREA_FUNCTIONS.keys()
+BUILTIN_NAMES = ({"_PLYPPER_DIO52_SCOREBOARD"} | DIO_RUNTIME.keys() | set().union(*DIO_PROFILES.values()) | REICOM_FUNCTIONS.keys() | RCOOP_FUNCTIONS.keys() | BUILTINS.keys() | {"FREAD", "STRSWAP", "TOKENINIT", "DATATYPE"} | DATABASE_FUNCTIONS.keys() | WORK_AREA_FUNCTIONS.keys()
                  | TOOLS_FUNCTIONS.keys() | SEARCH_FUNCTIONS.keys() | SCREEN_FUNCTIONS.keys() | TRIGONOMETRY.keys()
                  | SUPERCLASS_FUNCTIONS.keys() | FLIPPER_FUNCTIONS.keys() | {"SUPERBLOCK"})

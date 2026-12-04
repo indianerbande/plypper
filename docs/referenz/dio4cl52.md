@@ -1,6 +1,6 @@
 # DIO4CL52.LIB for WCL 3.1
 
-[Deutsch](dio4cl52.de.md) · [DIO4CL53 for WCL 3.2](dio4cl53.md)
+[Deutsch](dio4cl52.de.md) · [DIO4CL53 for WCL 3.2](dio4cl53.md) · [DIOLIB52 from WCL 3.0](diolib52.md)
 
 The `dio4cl52` profile supports the 158 Clipper entry points in the archive supplied with WCL 3.1. The inventory records 161 public symbols in 17 modules, including three internal C symbols. The tested archive has SHA-256 `0dbf35dd6780d65a2effa68a74debec37f256acd9121b5a8c715b6d8090b1fd5`. [Export inventory](../../referenz/dos/fall168/erwartet/EXPORTS.TXT)
 

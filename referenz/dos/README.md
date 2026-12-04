@@ -137,6 +137,11 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - [Case 171 · DIO4CL52 · Dates, version and palettes](fall171/README.md)
 - [Case 172 · DIO4CL52 · WCL 3.1 directory dialog](fall172/README.md)
 - [Case 173 · DIO4CL52 · GET insert indicator](fall173/README.md)
+- [Case 174 · DIOLIB52 · Named windows and archive exports](fall174/README.md)
+- [Case 175 · DIOLIB52 · Menu levels, checksum and saved cursor](fall175/README.md)
+- [Case 176 · DIOLIB52 · Full link, calculator and DBF](fall176/README.md)
+- [Case 177 · DIOLIB52 · WCL 3.0 directory dialog](fall177/README.md)
+- [Case 178 · DIOLIB52 · Insert indicator in the standard GET system](fall178/README.md)
 
 ## Original Tools examples
 

@@ -1,6 +1,6 @@
 # DIO4CL52.LIB für WCL 3.1
 
-[English](dio4cl52.md) · [DIO4CL53 für WCL 3.2](dio4cl53.de.md)
+[English](dio4cl52.md) · [DIO4CL53 für WCL 3.2](dio4cl53.de.md) · [DIOLIB52 aus WCL 3.0](diolib52.de.md)
 
 Das Profil `dio4cl52` unterstützt die 158 Clipper-Einstiegspunkte der mit WCL 3.1 archivierten Bibliothek. Das Exportinventar enthält 161 öffentliche Symbole in 17 Modulen. Drei davon sind interne C-Hilfssymbole. Das geprüfte Archiv hat den SHA-256-Wert `0dbf35dd6780d65a2effa68a74debec37f256acd9121b5a8c715b6d8090b1fd5`. [Exportinventar](../../referenz/dos/fall168/erwartet/EXPORTS.TXT)
 

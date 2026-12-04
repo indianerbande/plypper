@@ -46,7 +46,7 @@ DIALOG_LINES = {
 
 
 def dialog_site(vm, name):
-    return name, DIALOG_LINES["reicom" if vm.library_profile in ("dio4cl52", "dio4cl53") else vm.library_profile][name]
+    return name, DIALOG_LINES["reicom" if vm.library_profile in ("diolib52", "dio4cl52", "dio4cl53") else vm.library_profile][name]
 
 
 def select_popup(vm, items, row, col, restore, title, initial, *, animation=None, upwards=False):
