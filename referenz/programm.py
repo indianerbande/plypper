@@ -42,12 +42,15 @@ SOURCES = {
     "fall144": (), "fall145": (), "fall146": (), "fall147": (), "fall148": (), "fall149": (),
     "fall150": (), "fall151": (), "fall152": (), "fall153": (), "fall154": (),
     "fall155": (), "fall156": (), "fall157": (), "fall158": (), "fall159": (),
+    "fall160": (), "fall161": (), "fall162": (), "fall163": (),
 }
+REICOM_CASES = {"fall160", "fall161", "fall162", "fall163"}
 RCOOP_CASES = {"fall155", "fall156", "fall157", "fall158", "fall159"}
 TPC_CASES = {"fall144", "fall145", "fall146", "fall147"}
 OOP_CASES = {"fall148", "fall149", "fall150", "fall151", "fall152", "fall153", "fall154"}
 TEXT_PANEL_CASES = {"fall125", "fall126", "fall127", "fall128", "fall129", "fall131", "fall133", "fall134", "fall135"}
 TABLES = {
+    "fall162": ("DEST.DBF",),
     "fall155": ("STOCK.DBF",), "fall159": ("COPIED.DBF",),
     "fall07": ("STOCK.DBF", "FLAGS.DBF"), "fall08": ("ITEMS.DBF",), "fall09": ("ITEMS.DBF",),
     "fall10": ("DATES.DBF",), "fall11": ("NOTES.DBF",), "fall13": ("PEOPLE.DBF",),
@@ -67,6 +70,9 @@ INPUT_FILES = {
     "fall131": ("FROMDOS.CAD", "FROMHOST.CAD"),
 }
 OUTPUT_FILES = {
+    "fall160": ("MENUS.BIN",),
+    "fall161": ("SCREENS.BIN",), "fall163": ("EDGES.BIN", "CASEMAP.BIN"),
+    "fall162": ("CHECK.INI", "CHECK.IDX", "PANELS.BIN"),
     "fall156": ("SCREENS.BIN",), "fall157": ("WINDOWS.BIN",), "fall159": ("SCREENS.BIN", "DIALOGS.BIN", "DBWORK.BIN"),
     "fall158": ("CHECK.INI",),
     "fall150": ("WINDOWS.BIN",),
@@ -83,6 +89,7 @@ OUTPUT_FILES = {
 MEM_FILES = {"fall105": ("ALLVARS.MEM", "EXCEPT.MEM", "LIKEVAR.MEM", "NOVARS.MEM", "SELECTED.MEM")}
 FPT_HEADERS = {"fall106": ("NOTES.FPT",)}
 EXCHANGES = {
+    "fall162": ("CHECK.DBX", "CHECK.DBT", "CHECK.IDX", "DEST.DBF"),
     "fall155": ("STOCK.DBF", "BYCOD.NTX"),
     "fall157": ("TEST.DBF", "TEST.DBT", "TEST.NTX"),
     "fall09": ("ITEMS.DBF", "ITEMS.NTX"),
@@ -169,7 +176,7 @@ def window_input():
     return [WINDOW_INPUT[key] for group in WINDOW_KEYS for key in (*group.split(), "scroll-lock", "a")]
 
 
-def run_original(case, emulator, *, read_from=None):
+def run_original(case, emulator, *, read_from=None, compare_rcoop=False):
     work = run_directory(case.name)
     print(f"DOS-Lauf {work}", flush=True)
     if read_from is None:
@@ -181,13 +188,22 @@ def run_original(case, emulator, *, read_from=None):
         (work / "READ.PRG").rename(work / "CHECK.PRG")
         copy_data_files(case, read_from, work)
     link_source = case if (case / "programm.lnk").is_file() else ROOT
-    if case.name in RCOOP_CASES:
-        installation = Path(os.environ.get("RCOOP_ROOT", LOCAL / "rcoop"))
-        copy_sources(link_source, work, ("programm.lnk",))
-        for filename in ("LIB/RCOOP.LIB", "LIB/SUPERCLS.LIB", "LIB/CT.LIB", "INCLUDE/RCOOP.CH", "INCLUDE/REICOM.CH"):
+    if case.name in RCOOP_CASES or case.name in REICOM_CASES:
+        library = "REICOM" if case.name in REICOM_CASES and not compare_rcoop else "RCOOP"
+        variable = library + "_ROOT"
+        default_root = os.environ.get("REICOM_ROOT", LOCAL / "reicom") if compare_rcoop else LOCAL / library.lower()
+        installation = Path(os.environ.get(variable, default_root))
+        script = "rcoop.lnk" if compare_rcoop else "programm.lnk"
+        copy_sources(link_source, work, (script,))
+        if compare_rcoop:
+            (work / script).rename(work / "programm.lnk")
+        files = [f"LIB/{library}.LIB", "LIB/CT.LIB", "INCLUDE/REICOM.CH"]
+        if library == "RCOOP":
+            files.extend(["LIB/SUPERCLS.LIB", "INCLUDE/RCOOP.CH"])
+        for filename in files:
             origin = installation / filename
             if not origin.is_file():
-                raise SystemExit(f"RCOOP-Referenzdatei fehlt: {origin}. RCOOP_ROOT kann den Pfad festlegen.")
+                raise SystemExit(f"{library}-Referenzdatei fehlt: {origin}. {variable} kann den Pfad festlegen.")
             copyfile(origin, work / origin.name)
     elif case.name in TPC_CASES or case.name in OOP_CASES:
         library = "OOP" if case.name in OOP_CASES else "TPC"
@@ -216,11 +232,13 @@ def run_original(case, emulator, *, read_from=None):
             raise SystemExit(f"Clipper-5.3-Fenstertreiber fehlt unter {driver}")
         copyfile(driver, work / "CTUS.OBJ")
     copy_sources(ROOT, work, ("programm.bat",))
-    if case.name in ("fall136", "fall154", "fall159"):
+    if case.name in ("fall136", "fall154", "fall159", "fall160"):
         from tastenlauf import timer_program
 
         if case.name == "fall136":
             keys = [scan for scan, _ in window_input()]
+        elif case.name == "fall160":
+            keys = [0x3c, 0x50, 0x1c, 0x3c, 0x01, 0x1c, 0x1c]
         elif case.name == "fall154":
             keys = [0x2d, 0x15, 0x1c]
         else:
@@ -314,12 +332,12 @@ def check_program(work, case, reference, emulator=None):
         link_map = (reference / "CHECK.MAP").read_text(encoding="cp437")
         exports = re.findall(r"^\s*[0-9A-F]+H\s+1\s+\d+\s+(\w+)\s+OOP\s*$", link_map, re.MULTILINE)
         compare("OOP.LIB linker exports", sorted(set(exports)), (case / "erwartet/EXPORTS.TXT").read_text().splitlines())
-    if case.name == "fall158" and emulator is not None:
+    if case.name in ("fall158", "fall160") and emulator is not None:
         expected_exports = (case / "erwartet" / "EXPORTS.TXT").read_text().splitlines()
         modules = {line.split()[0] for line in expected_exports}
         link_map = (reference / "CHECK.MAP").read_text(encoding="cp437")
         publics = re.findall(r"^\s*[0-9A-F]+H\s+1\s+\d+\s+(\w+)\s+(\w+)\s*$", link_map, re.MULTILINE)
-        compare("RCOOP.LIB linker exports", sorted(f"{mod} {sym}" for sym, mod in publics if mod in modules), expected_exports)
+        compare(f"{case.name} linker exports", sorted(f"{mod} {sym}" for sym, mod in publics if mod in modules), expected_exports)
     for name in INPUT_FILES.get(case.name, ()):
         copyfile(case / name, work / name)
     expected = case / "erwartet" / "PLYPPER.TXT"
@@ -330,7 +348,9 @@ def check_program(work, case, reference, emulator=None):
     link = case / "programm.lnk"
     ct53 = link.is_file() and b"CT53.LIB" in link.read_bytes().upper()
     environment = {"PLYPPER_CT_LIBRARY": "CT53" if ct53 else "CT"}
-    if case.name in RCOOP_CASES:
+    if case.name in REICOM_CASES:
+        environment["PLYPPER_LIBRARY_PROFILE"] = "reicom"
+    elif case.name in RCOOP_CASES:
         environment["PLYPPER_LIBRARY_PROFILE"] = "rcoop"
     elif case.name in TPC_CASES:
         environment["PLYPPER_LIBRARY_PROFILE"] = "tpc"
@@ -346,11 +366,25 @@ def check_program(work, case, reference, emulator=None):
         input_bytes = b"".join(data for _, data in window_input())
     elif case.name == "fall154":
         input_bytes = b"xy\r"
+    elif case.name == "fall160":
+        input_bytes = b"\x1bOQ\x1b[B\r\x1bOQ\x1b\r\r"
     elif case.name == "fall159":
         input_bytes = b"\x1b[B\r\x1b"
     result = check_execution(work, bytecode, reference, case.name, environment=environment,
                              expected_result=expected if known_difference else None,
                              text_panel=case.name in TEXT_PANEL_CASES, input_bytes=input_bytes)
+    if case.name == "fall160":
+        alternate = run_original(case, emulator, compare_rcoop=True) if emulator is not None else reference
+        recorded = case / "erwartet" / "RCOOP.TXT"
+        if emulator is not None:
+            compare("fall160 RCOOP original output", (alternate / "RESULT.TXT").read_bytes(), recorded.read_bytes())
+            compare("fall160 REICOM/RCOOP DOS screens", (alternate / "MENUS.BIN").read_bytes(),
+                    (reference / "MENUS.BIN").read_bytes())
+        other_work = work / "rcoop"
+        other_work.mkdir()
+        check_execution(other_work, bytecode, alternate, "fall160 RCOOP", expected_result=recorded,
+                        environment={"PLYPPER_LIBRARY_PROFILE": "rcoop"}, input_bytes=input_bytes)
+        compare("fall160 RCOOP screens", (other_work / "MENUS.BIN").read_bytes(), (alternate / "MENUS.BIN").read_bytes())
     if case.name == "fall143":
         disk_label = (diskette_label(reference / "WORK.IMG") if emulator is not None
                       else (reference / "FATLABEL.BIN").read_bytes())
@@ -387,7 +421,9 @@ def check_exchange(work, case, reference, emulator):
         reader = work / name
         bytecode = compile_plypper(reader, case / "READ.PRG", original_reader)
         copy_data_files(case, data, reader)
-        profile = {"PLYPPER_LIBRARY_PROFILE": "rcoop"} if case.name in RCOOP_CASES else None
+        profile = None
+        if case.name in RCOOP_CASES or case.name in REICOM_CASES:
+            profile = {"PLYPPER_LIBRARY_PROFILE": "reicom" if case.name in REICOM_CASES else "rcoop"}
         check_execution(reader, bytecode, original_reader, name, environment=profile)
         if case.name in WRITABLE_EXCHANGES:
             for table in TABLES[case.name]:

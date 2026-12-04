@@ -1,0 +1,9 @@
+# Fall 163 · REICOM-Zeichenketten, Konvertierungen und Rahmen
+
+[English](README.md)
+
+Das Programm ruft die Einstiege RCMenu, RCString und RCAdd auf und prüft dann die öffentlichen Zeichenketten- und Konvertierungsfunktionen. Neben dem Rückgabewert prüft es die Änderungen beim Aufrufer, etwa die dynamische Variable `SUFFIX`, die `Extension()` setzt. Die Dateinamen enthalten mehrere Punkte, einen führenden oder abschließenden Punkt, eine leere Zeichenfolge und NIL. Bei `LeadingZero()` werden eine negative Zahl, abgeschnittene Ziffern und nichtpositive Breiten geprüft. Die Konvertierung nutzt unter anderem ein deutsches Datumsformat und unterscheidet leere Zeichenfolgen von NIL. [Prüfprogramm](CHECK.PRG) · [Erwartete Ausgabe](erwartet/RESULT.TXT)
+
+Für jeden der 256 DOS-Bytewerte übergibt das Programm zwei gleiche Zeichen an `Upright()`. Die 512 Ergebnisbytes zeigen die Umsetzung in Großbuchstaben an der ersten Stelle und in Kleinbuchstaben an der zweiten. Beide installierten Bibliotheken ändern ASCII-Buchstaben und lassen sämtliche Bytes oberhalb von 127 unverändert. [DOS-Zeichentabelle](erwartet/CASEMAP.BIN)
+
+`KantenFarbe()` wird mit weißen, farbigen und leeren Hintergründen geprüft. Vier Bildausschnitte zeigen Form, Lichtkante und Schatten von `Kante()` bei einfachem und doppeltem Rahmen in beiden Schattierungsrichtungen. Sieben ungültige Aufrufe prüfen Fehleroperation und Fehlernummer des Originals. Weitere Aufrufe installieren einen eigenen Fehlerblock, der Ersatzwerte liefert. Der Test prüft die Fortsetzung der Auswertung und die beim Aufrufer gespeicherten Werte. `python3 referenz/programm.py fall163` prüft die gespeicherten Ergebnisse. Mit `--dos` läuft der Vergleich gegen die Originalbibliothek. [DOS-Bildausschnitte](erwartet/EDGES.BIN) · [Testumgebung](../../../docs/referenz/reicom.de.md)

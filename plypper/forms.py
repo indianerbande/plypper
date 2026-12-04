@@ -50,6 +50,8 @@ class Get:
     active_color: int | None = None
     invisible: bool = False
     color_spec: str | None = None
+    binding_arguments: tuple = ()
+    assign_on_undo: bool = False
     editor: "Editor | None" = field(default=None, init=False, repr=False, compare=False)
 
     def __post_init__(self):
@@ -385,7 +387,7 @@ class Form:
             screen.write(self.message_row, 0, message)
         screen.write(row, col, title, color)
 
-    def menu(self, initial, *, end_at_prompt=False):
+    def menu(self, initial, *, end_at_prompt=False, binding_arguments=()):
         prompts, self.prompts = self.prompts, []
         if not prompts:
             return 0
@@ -398,7 +400,7 @@ class Form:
             for _, code in screen.events():
                 binding = self.key_binding(code) if self.key_binding is not None else None
                 if binding is not None:
-                    self.evaluate(binding)
+                    self.evaluate(binding, *binding_arguments)
                     continue
                 if code in (3, 13, 18):
                     return selection
@@ -565,7 +567,8 @@ class Form:
                     self.clear_range_message()
                 binding = self.key_binding(code) if self.key_binding is not None else None
                 if binding is not None:
-                    self.evaluate(binding)
+                    arguments = getattr(fields[position], "binding_arguments", ())
+                    self.evaluate(binding, *arguments)
                     if self.active_fields is None or self.read_killed:
                         return
                     editor.paint(screen)
@@ -575,7 +578,7 @@ class Form:
                     if listbox:
                         editor.assign()
                     else:
-                        if editor.changed or editor.field.cell.value != editor.original:
+                        if editor.field.assign_on_undo or editor.changed or editor.field.cell.value != editor.original:
                             editor.field.cell.value = editor.original
                         editor.reset()
                         editor.paint(screen)

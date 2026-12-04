@@ -1,8 +1,10 @@
 """RCOOP text functions, local network information and database helpers."""
 
 from functools import partial
+from string import ascii_lowercase, ascii_uppercase
 
 from .locking import TableLockedError
+from .numeric import NUMERIC_TYPES
 from .oop_classes import new_instance
 from .oop_menus import arguments
 from .oop_system import argument, draw_edge, edge_colors
@@ -10,6 +12,11 @@ from .rcoop_config import CONFIG_FUNCTIONS
 from .rcoop_dialogs import DIALOG_FUNCTIONS
 from .rcoop_errors import ERROR_FUNCTIONS
 from .terminal import color_attribute
+
+
+# Both installed libraries fold ASCII letters and preserve the other DOS bytes.
+UPPER_CASE = str.maketrans(ascii_lowercase, ascii_uppercase)
+LOWER_CASE = str.maketrans(ascii_uppercase, ascii_lowercase)
 
 
 def assign(argument, value):
@@ -29,17 +36,33 @@ def convert(vm, value=None, *_):
     return vm.str(value).strip() if kind == "N" else ""
 
 
+def first_upper(vm, value):
+    first = value[:1] if isinstance(value, str) else vm.signal_error("LEFT", 1124, [value, 1])
+    if not isinstance(first, str):
+        return vm.signal_error("UPPER", 1102, [first])
+    return first.translate(UPPER_CASE)
+
+
 def upright(vm, text=None, *_):
     value = argument(text, "")
-    return assign(text, vm.case_text(value[:1], True) + vm.case_text(value[1:], False))
+    first = first_upper(vm, value)
+    # LEN still calls the error block when LEFT has accepted a substitute. The
+    # installed RIGHT returns an empty suffix for a non-character source.
+    width = vm.apply_binary("SUBTRACT", vm.len(value), 1)
+    suffix = value[-int(width):] if isinstance(value, str) and type(width) in NUMERIC_TYPES and width > 0 else ""
+    return assign(text, vm.apply_binary("ADD", first, suffix.translate(LOWER_CASE)))
 
 
 def delete_ext(vm, text=None, *_):
-    return assign(text, argument(text, "NIL").partition(".")[0])
+    value = argument(text, "NIL")
+    if vm.apply_binary("CONTAINS", ".", value):
+        return assign(text, value.partition(".")[0])
+    return value
 
 
 def extension(vm, text=None, *_):
-    result = argument(text, "NIL").partition(".")[2]
+    value = argument(text, "NIL")
+    result = value.partition(".")[2] if vm.apply_binary("CONTAINS", ".", value) else ""
     suffix = vm.find_memvar("SUFFIX")
     if suffix is not None:
         suffix.assign(result)
@@ -47,14 +70,21 @@ def extension(vm, text=None, *_):
 
 
 def leading_zero(vm, text=None, size=None, *_):
-    width = max(0, int(argument(size)))
-    number = vm.str(vm.invoke("VAL", [argument(text)])).lstrip()
-    return assign(text, ("0" * width + number)[-width:] if width else "")
+    size, value = argument(size), argument(text)
+    if type(size) in NUMERIC_TYPES:
+        width = max(0, int(size))
+        prefix = "0" * width
+    else:
+        width = 0
+        prefix = vm.signal_error("REPLICATE", 1106, ["0", size])
+    number = vm.invoke("VAL", [value]) if isinstance(value, str) else vm.signal_error("VAL", 1098, [value])
+    digits = vm.apply_binary("ADD", prefix, vm.str(number).lstrip())
+    return assign(text, digits[-width:] if width else "")
 
 
 def logical(vm, text=None, *_):
     value = argument(text)
-    first = vm.case_text(value[:1], True) if isinstance(value, str) else value
+    first = first_upper(vm, value) if value is not None else None
     assign(text, first)
     return first in ("1", "J", "Y")
 

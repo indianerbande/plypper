@@ -33,6 +33,7 @@ from .memoedit import memoedit
 from .memfile import decode_mem, encode_mem
 from .numeric import FormattedNumber, NUMERIC_TYPES, number_text, parse_number, picture_number, rounded_number
 from .oop import Decision, Desktop, Message, OopObject, OopSystem, PromptMenu, Window, input_box, yes_no
+from .reicom import REICOM_FUNCTIONS, REICOM_REFERENCES
 from .rcoop import RCOOP_FUNCTIONS, RCOOP_LINK_NAMES, RCOOP_REFERENCES
 from .rcoop_errors import handle_error as rcoop_error_handler
 from .oop_library import OOP_FUNCTIONS, OOP_REFERENCE_FUNCTIONS
@@ -249,12 +250,15 @@ class Runtime:
                 or program.get("version") not in range(1, FORMAT_VERSION + 1)):
             raise RuntimeFault("Unsupported bytecode format or version")
         self.routines = program["routines"]
-        self.rcoop_overrides = {name[:10]: name for name in self.routines if name[:10] in RCOOP_LINK_NAMES}
         self.debugger = debugger
         self.inspection_steps = None
         self.entry = program["entry"]
         self.program_path = Path(program_path or self.entry)
         self.library_profile = os.environ.get("PLYPPER_LIBRARY_PROFILE", "").casefold()
+        self.library_overrides = {
+            profile: {name[:10]: name for name in self.routines if name[:10] in link_names}
+            for profile, link_names in (("rcoop", RCOOP_LINK_NAMES), ("reicom", REICOM_FUNCTIONS))
+        }
         self.oop_installed_desktop = os.environ.get("PLYPPER_OOP_DESKTOP", "").casefold() == "installed"
         self.program_arguments = program_arguments
         self.cancel_enabled = True
@@ -393,8 +397,8 @@ class Runtime:
                         self.directories.restore()
 
     def invoke(self, name, args):
-        if self.library_profile == "rcoop" and name not in self.routines:
-            name = self.rcoop_overrides.get(name[:10], name)
+        if name not in self.routines and self.library_profile in self.library_overrides:
+            name = self.library_overrides[self.library_profile].get(name[:10], name)
         if name in self.routines:
             routine = self.routines[name]
             pending = len(self.superclasses.building)
@@ -448,6 +452,8 @@ class Runtime:
             return TPC_FUNCTIONS[name](self, *values, reference=args[0])
         if self.library_profile == "oop" and name == "SET":
             return system_option(self, *values)
+        if self.library_profile == "reicom" and name in REICOM_FUNCTIONS:
+            return REICOM_FUNCTIONS[name](self, *(args if name in REICOM_REFERENCES else values))
         if self.library_profile == "rcoop" and name in RCOOP_FUNCTIONS:
             return RCOOP_FUNCTIONS[name](self, *(args if name in RCOOP_REFERENCES else values))
         if self.library_profile == "oop" and name in OOP_FUNCTIONS:
@@ -2999,6 +3005,6 @@ BUILTINS = {
     "TOKENEND": lambda vm: vm.tokens.ended(),
 }
 
-BUILTIN_NAMES = (RCOOP_FUNCTIONS.keys() | BUILTINS.keys() | {"FREAD", "STRSWAP", "TOKENINIT", "DATATYPE"} | DATABASE_FUNCTIONS.keys() | WORK_AREA_FUNCTIONS.keys()
+BUILTIN_NAMES = (REICOM_FUNCTIONS.keys() | RCOOP_FUNCTIONS.keys() | BUILTINS.keys() | {"FREAD", "STRSWAP", "TOKENINIT", "DATATYPE"} | DATABASE_FUNCTIONS.keys() | WORK_AREA_FUNCTIONS.keys()
                  | TOOLS_FUNCTIONS.keys() | SEARCH_FUNCTIONS.keys() | SCREEN_FUNCTIONS.keys() | TRIGONOMETRY.keys()
                  | SUPERCLASS_FUNCTIONS.keys() | FLIPPER_FUNCTIONS.keys() | {"SUPERBLOCK"})

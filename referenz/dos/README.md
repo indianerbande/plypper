@@ -123,6 +123,10 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - [Case 157 · RCOOP system tables, users, scripts, registry and help](fall157/README.md)
 - [Case 158 · RCOOP exports, headers and configuration](fall158/README.md)
 - [Case 159 · RCOOP dialogs, error handling and database transfer](fall159/README.md)
+- [Case 160 · REICOM menus and export comparison](fall160/README.md)
+- [Case 161 · REICOM dialogs and printer status](fall161/README.md)
+- [Case 162 · REICOM configuration and DBF transfer](fall162/README.md)
+- [Case 163 · REICOM strings and screen borders](fall163/README.md)
 
 ## Original Tools examples
 

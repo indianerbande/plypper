@@ -11,6 +11,7 @@ New to Plypper? Start by compiling and running the [first project](../README.md#
 | TPC.LIB | [Runtime profile and functions](referenz/tpc.md) | [Read an INI file and check a transfer packet](../referenz/dos/fall144/README.md) |
 | OOP.LIB | [OOP profile and 62 exports](referenz/oop.md) | [Check input in the Plischka inventory filter](../referenz/dos/fall148/README.md) |
 | RCOOP.LIB | [RCOOP profile and 174 exports](referenz/rcoop.md) | [Exchange a DBF and NTX index with DOS](../referenz/dos/fall155/README.md) |
+| REICOM.LIB | [REICOM profile and 44 exports](referenz/reicom.md) | [Compare PopUp with both DOS libraries](../referenz/dos/fall160/README.md) |
 | Flipper 5.0 | [VGA graphics, palette, and input](referenz/flipper.md) | [Draw a VGA pattern and exit with Esc](howtos/flipper-vga.md) |
 | Class(y) 2.4b | [Classes, members, and messages](referenz/classy.md) | [Build a counter and a subclass](howtos/classy-zaehler.md) |
 | SuperClass | [Header commands and runtime functions](referenz/superclass.md) | [Build an account with a read-only balance and a bonus subclass](howtos/superclass-konto.md) |

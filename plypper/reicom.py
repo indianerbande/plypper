@@ -1,0 +1,25 @@
+"""Public Clipper symbols from the installed REICOM.LIB."""
+
+from .rcoop import RCOOP_REFERENCES, module_entry
+from .rcoop_procs import RCOOP_PROCS_FUNCTIONS
+
+
+# Each name uses its source spelling. Clipper also accepts the ten-character linker name.
+GROUPS = {
+    "RCMENU": "POPUP POPUP2 MENUCOLOR",
+    "RCPRINT": "CHECKPRN",
+    "RCSCREEN": ("FLAGGE COLORDEF SHADOWBOX EINGABE JANEIN WAITFORKEY TASTE FORUPDATE "
+                 "MENUMASK SHOWERROR NACHFRAGE"),
+    "RCSTRING": "UPRIGHT DELEXT EXTENSION",
+    "RCADD": "CONVERTX2C KANTE KANTENFARBE LEADINGZERO LOGICAL",
+    "RCSYSDB": ("SETUPVAR SETUPARRAY SDBUSE SYSDBNAME SYSNTXNAME SDBCLOSE SYSDBREORG CHECKSYSDB "
+                "INDEXEXPRESSION ADD2SYSDB EDITSYSDB WRITEASINI"),
+    "RCDB": "DBADDFIELDS DBTRANSFER",
+}
+
+REICOM_FUNCTIONS = dict.fromkeys(GROUPS, module_entry)
+for names in GROUPS.values():
+    for name in names.split():
+        REICOM_FUNCTIONS[name] = REICOM_FUNCTIONS[name[:10]] = RCOOP_PROCS_FUNCTIONS[name]
+
+REICOM_REFERENCES = REICOM_FUNCTIONS.keys() & RCOOP_REFERENCES

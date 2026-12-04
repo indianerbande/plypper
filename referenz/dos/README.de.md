@@ -123,6 +123,10 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - [Fall 157 · RCOOP-Systemtabellen, Benutzer, Skripte, Registry und Hilfe](fall157/README.de.md)
 - [Fall 158 · RCOOP-Exporte, Header und Konfiguration](fall158/README.de.md)
 - [Fall 159 · RCOOP-Dialoge, Fehlerbehandlung und DBF-Transfer](fall159/README.de.md)
+- [Fall 160 · REICOM Menüs und Exportvergleich](fall160/README.de.md)
+- [Fall 161 · REICOM Bildschirmdialoge und Druckerstatus](fall161/README.de.md)
+- [Fall 162 · REICOM Konfiguration und DBF-Transfer](fall162/README.de.md)
+- [Fall 163 · REICOM Zeichenketten und Rahmen](fall163/README.de.md)
 
 ## Originalbeispiele der Tools
 

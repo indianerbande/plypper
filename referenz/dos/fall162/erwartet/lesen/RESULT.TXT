@@ -1,0 +1,13 @@
+key=IndexExpression( VarSection, VarName )
+records=6
+APP:Enabled:P|Switch||||L|YES|||||{||(.T.)}|{||(.T.)}|value-length=3
+APP:Label:P|Name|Kennung|Label|Nom|C|Xlue|@S8 XXXXXXXX|||Auto|{||.T.}|{||.T.}|value-length=250
+APP:Tom:H|Hidden||||N|94.75|99.99|1|99|5|{||(.T.)}|{||(.T.)}|value-length=250
+APP:ZDate:P|Day||||D|02.11.1998|||||{||(.T.)}|{||(.T.)}|value-length=10
+OTHER:Label:P|Elsewhere||||C|Other|||||{||(.T.)}|{||(.T.)}|value-length=5
+ZZZ:Vacant:P|empty||||C||||||{||(.T.)}|{||(.T.)}|value-length=250
+seek=T:Other
+missing=F
+extended fields=3
+copied=X|11|F
+copied=B|7|F

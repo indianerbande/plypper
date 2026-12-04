@@ -30,6 +30,7 @@ The program calculates the total for three items at 12.50 each. The terminal dis
 | TPC.LIB | [Runtime profile and functions](docs/referenz/tpc.md) | [Read an INI file and check a transfer packet](referenz/dos/fall144/README.md) |
 | OOP.LIB | [OOP profile and 62 exports](docs/referenz/oop.md) | [Check input in the Plischka inventory filter](referenz/dos/fall148/README.md) |
 | RCOOP.LIB | [RCOOP profile and 174 exports](docs/referenz/rcoop.md) | [Exchange a DBF and NTX index with DOS](referenz/dos/fall155/README.md) |
+| REICOM.LIB | [REICOM profile and 44 exports](docs/referenz/reicom.md) | [Compare PopUp with both DOS libraries](referenz/dos/fall160/README.md) |
 | Flipper 5.0 | [VGA, palette, and input](docs/referenz/flipper.md) | [Draw a VGA pattern](docs/howtos/flipper-vga.md) |
 | Class(y) 2.4b | [Classes and messages](docs/referenz/classy.md) | [Build a counter and a subclass](docs/howtos/classy-zaehler.md) |
 | SuperClass | [Header commands and runtime](docs/referenz/superclass.md) | [Build an account and a bonus subclass](docs/howtos/superclass-konto.md) |

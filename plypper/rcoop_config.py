@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from .forms import Get
 from .locking import TableLockedError
 from .oop_system import argument, draw_edge
+from .rcoop_dialogs import assign_reference
 from .terminal import color_attribute
 
 
@@ -30,15 +31,19 @@ def index_key(vm, section, variable):
 
 
 def sdb_use(vm, name, alias=None, exclusive=None, seconds=None):
-    remaining = 5 if seconds is None else seconds
-    while remaining > 0 or seconds == 0:
+    name = argument(name)
+    alias = argument(alias, name)
+    exclusive = argument(exclusive, True)
+    remaining = argument(seconds, 5)
+    wait_forever = remaining == 0
+    while wait_forever or remaining > 0:
         try:
-            if vm.db_use(True, None, name, alias or name, exclusive is False, False):
+            if vm.db_use(True, None, name, alias, exclusive is False, False):
                 return True
         except TableLockedError:
             vm.net_error(True)
         vm.inkey(0.5)
-        remaining -= 0.5
+        remaining = assign_reference(seconds, remaining - 0.5)
     return False
 
 
@@ -98,16 +103,21 @@ def get(db, name):
 
 def add(vm, variable, value=None, description=None, section=None, picture=None, low=None, high=None, default=None,
         before=None, after=None, german=None, english=None, french=None, language=None, hidden=None):
-    section, variable = (section or "").strip(" "), variable.strip(" ")
-    translations = [german or "", english or "", french or ""]
-    lang = (language if language is not None else "GER")[:3].strip().upper()
-    if not description and german and lang in ("GER", "ENG", "FRA"):
-        description = translations[("GER", "ENG", "FRA").index(lang)]
+    variable = assign_reference(variable, vm.alltrim(argument(variable)))
+    section = assign_reference(section, vm.alltrim(argument(section, "")))
+    value = argument(value)
+    translations = [argument(item, "") for item in (german, english, french)]
+    lang = assign_reference(language, vm.case_text(argument(language, "GER")[:3].strip(" "), True))
+    info = argument(description, "")
+    if translations[0].strip(" ") and not info.strip(" ") and lang in ("GER", "ENG", "FRA"):
+        info = assign_reference(description, translations[("GER", "ENG", "FRA").index(lang)])
+
     def convert(item):
         return vm.invoke("CONVERTX2C", [item])
-    values = [section, variable, hidden or False, description or "", *translations, vm.valtype(value), convert(value),
-              picture or "", convert(low), convert(high), convert(default),
-              "{||(.T.)}" if before is None else before, "{||(.T.)}" if after is None else after]
+
+    values = [section, variable, argument(hidden, False), info, *translations, vm.valtype(value), convert(value),
+              argument(picture, ""), *(convert(argument(item, "")) for item in (low, high, default)),
+              argument(before, "{||(.T.)}"), argument(after, "{||(.T.)}")]
     with config_area(vm) as db:
         if db is None or db.seek(index_key(vm, section, variable), False):
             return False
@@ -118,13 +128,15 @@ def add(vm, variable, value=None, description=None, section=None, picture=None, 
 
 
 def setup_var(vm, variable=None, section=None):
-    if not isinstance(variable, str):
+    if not isinstance(argument(variable), str):
         return None
+    argument(section, "")
+    variable = assign_reference(variable, vm.case_text(vm.alltrim(argument(variable)), True))
     with config_area(vm) as db:
         if db is not None:
             for n in range(1, db.lastrec() + 1):
                 db.go_to(n)
-                if get(db, "VARNAME").strip().upper() == variable.strip().upper():
+                if vm.case_text(vm.alltrim(get(db, "VARNAME")), True) == variable:
                     kind, value = get(db, "VALUETYPE"), str(get(db, "VALUE"))
                     if kind == "C":
                         return value.strip(" ")
@@ -177,23 +189,34 @@ def write_ini(vm):
 
 
 def edit_value(vm, db, row, col, color):
-    from .runtime import Cell
+    from .runtime import Accessor
     old = str(get(db, "VALUE"))
     kind = get(db, "VALUETYPE")
     if kind == "L":
         value = "YES" if old.strip().upper() == "NO" else "NO"
     elif kind in ("C", "N"):
-        cell = Cell(old[:250].ljust(250))
+        # The GET reads a 250-column buffer. Only assignment pads the stored memo.
+        value = old
+
+        def write_buffer(text):
+            nonlocal value
+            value = text[:250].ljust(250)
+
+        cell = Accessor(lambda: value[:250].ljust(250), write_buffer)
         picture = str(get(db, "FORMAT")) or "@S30 " + ("X" if kind == "C" else "9") * 250
         field = Get(row, col, cell, picture, vm.evaluate_macro(str(get(db, "POSTBLOCK"))),
-                    vm.evaluate_macro(str(get(db, "PREBLOCK"))), name="CVALUE")
+                    vm.evaluate_macro(str(get(db, "PREBLOCK"))), name="CVALUE", assign_on_undo=True)
+        # Both DOS libraries report these READMODAL call sites to the active SET KEY.
+        field.binding_arguments = ("EDITVALUE", 687 if kind == "C" else 703, "CVALUE")
         field.set("COLORSPEC", color)
         vm.terminal.set_cursor_style(1)
         try:
             vm.read_get_fields([field])
         finally:
             vm.terminal.set_cursor_style(0)
-        value = cell.value.rstrip() or str(get(db, "FORMATDEF"))
+        default = str(get(db, "FORMATDEF"))
+        if default and not value.strip(" "):
+            value = default
     else:
         return None
     if not db.lock_record():
@@ -208,13 +231,15 @@ def edit_value(vm, db, row, col, color):
 
 def edit(vm, color=None, offset=None):
     screen = vm.terminal
-    colors = (color or screen.set_color()).split(",")
+    colors = argument(color, screen.set_color()).split(",")
+    offset = argument(offset, 0)
     base = colors[0]
     bg = base.partition("/")[2].strip() or "N"
     highlight = bg + "+/" + bg
+    editor_color = assign_reference(color, ",".join(colors + [highlight]))
     normal_attr, label_attr = color_attribute(base), color_attribute(highlight)
     active_attr = color_attribute(colors[1]) if len(colors) > 1 and colors[1] else label_attr
-    row = int((screen.row_count - 17) / 2) + int(offset or 0)
+    row = int((screen.row_count - 17) / 2) + int(offset)
     col = int((screen.column_count - 73) / 2)
     lang = vm.find_memvar("_RC_LANGUAGE")
     lang = lang.value.strip().upper()[:3] if lang and isinstance(lang.value, str) else ""
@@ -274,7 +299,7 @@ def edit(vm, color=None, offset=None):
                     focus = 1 - focus
                 elif key == 13:
                     draw_edge(vm, row + 10, col + 37, row + 12, col + 70, base, True)
-                    pair = edit_value(vm, db, row + 11, col + 39, ",".join(colors + [highlight]))
+                    pair = edit_value(vm, db, row + 11, col + 39, editor_color)
                     draw_edge(vm, row + 10, col + 37, row + 12, col + 70, base)
                     if pair:
                         changes.append([section + ":" + name.lstrip("░"), *pair])

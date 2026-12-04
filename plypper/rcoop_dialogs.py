@@ -38,6 +38,17 @@ def shadow_box(vm, top, left, bottom, right, frame=None):
     color_window(screen, top, left, bottom, left, light)
 
 
+# Clipper passes these source lines to SET KEY blocks in the installed libraries.
+DIALOG_LINES = {
+    "rcoop": {"POPUP": 103, "POPUP2": 204, "JANEIN": 162, "NACHFRAGE": 392, "TASTE": 256, "EINGABE": 95},
+    "reicom": {"POPUP": 128, "POPUP2": 229, "JANEIN": 182, "NACHFRAGE": 412, "TASTE": 276, "EINGABE": 115},
+}
+
+
+def dialog_site(vm, name):
+    return name, DIALOG_LINES[vm.library_profile][name]
+
+
 def select_popup(vm, items, row, col, restore, title, initial, *, animation=None, upwards=False):
     screen = vm.terminal
     old = screen.set_color()
@@ -50,6 +61,16 @@ def select_popup(vm, items, row, col, restore, title, initial, *, animation=None
     assign_reference(col, left + 2)
     top, left = int(top), int(left)
     bottom, right = top + 2 + len(labels), left + width + 7
+
+    def handle_bound_key(code, selected_row, selected_col):
+        binding = vm.key_bindings.get(code)
+        if binding is None:
+            return False
+        screen.cursor(selected_row, selected_col)
+        caller = "POPUP" if animation is None else "POPUP2"
+        vm.eval(binding, *dialog_site(vm, caller), "")
+        return True
+
     snapshot = tpc.snapshot(screen, top, left, bottom + 2, right + 2)
     try:
         if animation is None:
@@ -75,7 +96,7 @@ def select_popup(vm, items, row, col, restore, title, initial, *, animation=None
         while True:
             screen.keyboard("")
             result = achoice(screen, vm.evaluate_macro, vm.invoke, top + 2, left + 2, bottom, left + width + 5,
-                             entries, enabled, None, start)
+                             entries, enabled, None, start, handle_bound_key=handle_bound_key)
             if animation is not None or result or screen.last_key == 27 or not any(enabled):
                 return result
             start = len(entries) if screen.last_key == 4 else 1
@@ -120,7 +141,8 @@ def ask(vm, title=None, message=None, choices=None, initial=None, colors=None):
         for item in choices:
             vm.form.prompt(top + height - 2, pos, item)
             pos += len(item) + 2
-        selected = vm.form.menu(initial, end_at_prompt=True)
+        selected = vm.form.menu(initial, end_at_prompt=True,
+                                binding_arguments=(*dialog_site(vm, "NACHFRAGE"), "NAUSWAHL"))
         cursor = screen.row, screen.col
     finally:
         saved.restore()
@@ -129,12 +151,20 @@ def ask(vm, title=None, message=None, choices=None, initial=None, colors=None):
 
 
 def check_printer(vm, port=None):
-    status = vm.invoke("PRINTSTAT", [argument(port, 1)])
-    for bit, message in ((1, "Timeout-Fehler des Druckers ..."), (4, "Übertragungsfehler beim Drucken ..."),
-                         (6, "Bitte füllen Sie das Papier im Drucker auf ...")):
-        if status & (1 << (bit - 1)):
-            vm.invoke("WAITFORKEY", [message])
-            break
+    from .runtime import Cell
+
+    # CHECKPRN declares PRIVATE Status before it calls the application-visible driver.
+    slot = Cell()
+    vm.private.append({"STATUS": slot})
+    try:
+        status = slot.assign(vm.invoke("PRINTSTAT", [argument(port, 1)]))
+        for bit, message in ((1, "Timeout-Fehler des Druckers ..."), (4, "Übertragungsfehler beim Drucken ..."),
+                             (6, "Bitte füllen Sie das Papier im Drucker auf ...")):
+            if status & (1 << (bit - 1)):
+                vm.invoke("WAITFORKEY", [message])
+                break
+    finally:
+        vm.private.pop()
 
 
 def flag(vm, message=None, row=None, col=None, erase=False, seconds=0):
@@ -166,14 +196,15 @@ def yes_no(vm, title=None, message=None, default=None, colors=None):
     if heading:
         assign_reference(title, " " + heading + " ")
     return tpc.yes_no(vm, heading, argument(message, ""), argument(default, "JA"),
-                      argument(colors, tpc.dialog_colors(vm)), shadow_color="N+/N")
+                      argument(colors, tpc.dialog_colors(vm)), shadow_color="N+/N",
+                      binding_arguments=(*dialog_site(vm, "JANEIN"), "MENUANSWER"))
 
 
 def taste(vm):
     console = vm.console_output
     try:
         vm.console_output = False
-        vm.wait_for_key("", binding_site=("TASTE", 256))
+        vm.wait_for_key("", binding_site=dialog_site(vm, "TASTE"))
     finally:
         vm.console_output = console
 
@@ -226,6 +257,7 @@ def entry(vm, title=None, message=None, initial=None, width=None, picture=None, 
         field_colors = ",".join(slots[index] for index in (4, 1, 0, 3))
         field = vm.initialize_native(ClassInstance(definition), definition,
                                      [13, left + 3, block, cell.value, mask, field_colors])
+        field.native.binding_arguments = (*dialog_site(vm, "EINGABE"), vm.case_text(field.native.name, True))
         vm.set_memvar("INPUTOBJ", field)
         screen.set_cursor_style(1)
         vm.invoke("READMODAL", [[field]])
@@ -238,7 +270,8 @@ def entry(vm, title=None, message=None, initial=None, width=None, picture=None, 
 
 
 def for_update(vm):
-    vm.invoke("WAITFORKEY", ["Funktion " + vm.current_routine + "() noch nicht implementiert ..."])
+    caller = vm.current_routine.rsplit(":", 1)[-1][:10]
+    vm.invoke("WAITFORKEY", [f"Funktion {caller}() noch nicht implementiert ..."])
 
 
 def show_error(vm, top=None, left=None, bottom=None, right=None, message=None, color=None):

@@ -20,7 +20,7 @@ def letter_selection(labels, selectable, position, code):
 
 
 def achoice(screen, evaluate_macro, invoke, top, left, bottom, right, items, enabled=None,
-            user_function=None, initial=None, window_row=None):
+            user_function=None, initial=None, window_row=None, *, handle_bound_key=None):
     if not isinstance(items, list) or any(type(value) not in NUMERIC_TYPES for value in (top, left, bottom, right)):
         return 0
     callback = user_function.strip().upper() if isinstance(user_function, str) else ""
@@ -128,6 +128,9 @@ def achoice(screen, evaluate_macro, invoke, top, left, bottom, right, items, ena
                     shown_first = first
                 paint_row(position, first, highlighted=True)
             event = next(screen.events(), None)
+            # Clipper executes SET KEY with the selection still highlighted.
+            if event is not None and handle_bound_key and handle_bound_key(event[1], top + position - first, left):
+                continue
             if highlight:
                 paint_row(position, first)
             if event is None:

@@ -241,7 +241,7 @@ def entry(vm, title=None, message=None, initial=None, width=None, picture=None, 
         screen.set_cursor_style(0)
 
 
-def yes_no(vm, title=None, message=None, default=None, colors=None, *, shadow_color="W/N"):
+def yes_no(vm, title=None, message=None, default=None, colors=None, *, shadow_color="W/N", binding_arguments=()):
     screen = vm.terminal
     title, message = title or "", message or ""
     width = max(len(message), len(title)) + 8
@@ -259,7 +259,7 @@ def yes_no(vm, title=None, message=None, default=None, colors=None, *, shadow_co
         screen.write(7, (center - len(message)) // 2, message)
         vm.form.prompt(8, center // 2 - 5, " Ja ")
         vm.form.prompt(8, center // 2, " Nein ")
-        choice = vm.form.menu(1 if default in (None, "JA") else 2)
+        choice = vm.form.menu(1 if default in (None, "JA") else 2, binding_arguments=binding_arguments)
         return ("OA", "JA", "NEIN")[choice]
     finally:
         saved.restore()
