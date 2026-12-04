@@ -150,6 +150,7 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - [Case 184 · DIOCLIP5 · Fax/Telex confirmation and records](fall184/README.md)
 - [Case 185 · DIOCLIP5 · Browse, help and DBF](fall185/README.md)
 - [Case 186 · DIOCLIP5 · Print header and file output](fall186/README.md)
+- [Case 187 · DIOCLIP5 · Printer selection and complete print job](fall187/README.md)
 
 ## Original Tools examples
 

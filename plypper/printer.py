@@ -37,7 +37,6 @@ class Printer:
             self.close()
             self.path = FilePaths.native(value) if value.strip() else self.default
             self.append = append or not value.strip()
-            self.position(0, 0)
         return previous
 
     def position(self, row, col):
@@ -47,7 +46,7 @@ class Printer:
         row, col = max(0, row), max(0, col) + self.margin
         data = bytearray()
         if row < self.row:
-            data.extend(b"\x0c")
+            data.extend(b"\x0c\r")
             self.position(0, 0)
         if row > self.row:
             data.extend(b"\r\n" * (row - self.row))

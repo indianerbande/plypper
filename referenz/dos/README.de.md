@@ -150,6 +150,7 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - [Fall 184 · DIOCLIP5 · Fax-/Telex-Rückfrage und Datensätze](fall184/README.de.md)
 - [Fall 185 · DIOCLIP5 · Browse, Hilfe und DBF](fall185/README.de.md)
 - [Fall 186 · DIOCLIP5 · Seitenkopf und Druckdatei](fall186/README.de.md)
+- [Fall 187 · DIOCLIP5 · Druckerauswahl und vollständiger Druckauftrag](fall187/README.de.md)
 
 ## Originalbeispiele der Tools
 

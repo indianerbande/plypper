@@ -78,11 +78,23 @@ def smart_strings(items):
 
 
 def smart_string(items):
-    if items and (items[0].value == "(" or items[0].kind == "string"):
+    if not items:
+        return
+    if items[0].value == "(" or items[0].kind == "string":
         yield from items
-    elif items:
-        text = "".join(map(spell, items))
-        yield Token("string", f'"{text}"')
+        return
+    if items[0].value == "&" and len(items) > 1:
+        source = items[1:]
+        if (len(source) == 1 and source[0].kind == "name"
+                or source[0].value == "(" and next(delimiters_end(source, 0), 0) == len(source)):
+            # In a file-name argument the macro supplies the name, including an optional extension.
+            yield Token("name", "RTRIM")
+            yield Token("symbol", "(")
+            yield from source
+            yield Token("symbol", ")")
+            return
+    text = "".join(map(spell, items))
+    yield Token("string", f'"{text}"')
 
 
 @dataclass(frozen=True)

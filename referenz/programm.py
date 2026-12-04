@@ -47,7 +47,7 @@ SOURCES = {
     "fall179": (), "fall180": (), "fall182": (),
 }
 DIO_SOURCE_CASES = ("fall166", "fall167", "fall170", "fall172", "fall173", "fall176", "fall177",
-                    "fall181", "fall183", "fall184", "fall185", "fall186")
+                    "fall181", "fall183", "fall184", "fall185", "fall186", "fall187")
 DIO_APPLICATION_MODULES = {
     "fall167": ("WCL32", "WCL78.PRG"),
     "fall172": ("WCL31", "WCL78.PRG"),
@@ -61,7 +61,7 @@ SHARED_PROGRAMS = {"fall168": "fall164", "fall170": "fall166", "fall171": "fall1
                    "fall179": "fall164", "fall180": "fall169", "fall181": "fall176", "fall182": "fall178",
                    "fall174": "fall164", "fall175": "fall169", "fall177": "fall167"}
 DIO_CASES = {**dict.fromkeys(("fall164", "fall165", "fall166", "fall167"), "dio4cl53"),
-             **dict.fromkeys(("fall179", "fall180", "fall181", "fall182", "fall183", "fall184", "fall185", "fall186"), "dioclip5"),
+             **dict.fromkeys(("fall179", "fall180", "fall181", "fall182", "fall183", "fall184", "fall185", "fall186", "fall187"), "dioclip5"),
              **dict.fromkeys(DIO52_CASES, "dio4cl52"), **dict.fromkeys(DIOLIB52_CASES, "diolib52")}
 DIO_INVENTORIES = {"dio4cl53": "fall164", "dio4cl52": "fall168", "diolib52": "fall174", "dioclip5": "fall179"}
 REICOM_CASES = {"fall160", "fall161", "fall162", "fall163"}
@@ -93,6 +93,7 @@ INPUT_FILES = {
     "fall131": ("FROMDOS.CAD", "FROMHOST.CAD"),
 }
 OUTPUT_FILES = {
+    "fall187": ("PRINT.BIN", "OUTPUT.PRN", "CHOICE.PRN"),
     "fall179": ("WINDOWS.BIN",), "fall182": ("SCORE.BIN",), "fall183": ("MENU.BIN",),
     "fall184": ("FORMS.BIN",), "fall185": ("FORMS.BIN",), "fall186": ("OUTPUT.PRN",),
     "fall177": ("WCL.BIN",), "fall178": ("SCORE.BIN",),
@@ -230,6 +231,9 @@ def run_original(case, emulator, *, read_from=None, compare_rcoop=False):
         inventory = ROOT / DIO_INVENTORIES[profile] / "erwartet/EXPORTS.TXT"
         compare(f"{archive.name} publics", exports(archive), inventory.read_text().splitlines())
         copyfile(archive, work / library)
+        if case.name == "fall187":
+            from dos.dio_print_reference import write_compatible_print_object
+            write_compatible_print_object(archive, work / "DIOPRINT.OBJ")
         for library in ("REICOM", "CT", "LLIBCE"):
             source = installation / "LIB" / (library + ".LIB")
             copyfile(source, work / source.name)

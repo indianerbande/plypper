@@ -26,8 +26,9 @@ Der ursprüngliche Fax-/Telex-Linkplan zieht `DIOGETS.OBJ` separat hinzu. Die Pr
 | [184](../../referenz/dos/fall184/README.de.md) | Ja/Nein-Rückfrage, Schnellpfad für freigegebene Eingaben, Datums- und Dateinamenformat, DBF-Änderungen |
 | [185](../../referenz/dos/fall185/README.de.md) | `DIOEdit()`, `DIOHelp()`, `GetChoice()`, DBF-Browse und Standard-GET |
 | [186](../../referenz/dos/fall186/README.de.md) | `S_Header()` ohne Seitentitel, Seitenzähler und rohe Druckbytes in einer Datei |
+| [187](../../referenz/dos/fall187/README.de.md) | Standarddrucker, interaktive Auswahl und Abbruch, Drucksteuerung, Seitenkopf, Reset und Wiederherstellung |
 
-Die frischen Läufe linken das Originalarchiv mit CA-Clipper 5.3 und Blinker und führen es in DOSBox-X aus. Die Druckprobe verwendet eine Datei als Ziel. Die separate Initialisierung über `SetPrint()` blieb im DOS-Probelauf stehen. Der vollständige Ablauf von der Druckerauswahl bis zum Abschluss ist daher noch ohne DOS-Nachweis.
+Die frischen Läufe verwenden CA-Clipper 5.3, Blinker und DOSBox-X. Für den vollständigen Druckauftrag übersetzt der Runner die älteren `PRow()`- und `PCol()`-Opcodes des archivierten Druckmoduls für diese Laufzeit. Das erklärt den Stillstand des unveränderten Objekts bei `SetPrint()`. Plypper liest die Dateinamen aus den Makros in `SET INDEX TO` und `SET PRINTER TO`, behält die Druckposition beim Wechsel der Ausgabedatei bei und sendet beim Sprung auf eine frühere Zeile Form Feed und Wagenrücklauf. [Drucktest und Referenzaufbau](../../referenz/dos/fall187/README.de.md)
 
 | Variable | Lokaler Pfad |
 | --- | --- |
@@ -39,8 +40,8 @@ Die frischen Läufe linken das Originalarchiv mit CA-Clipper 5.3 und Blinker und
 
 ```sh
 python3 referenz/programm.py fall179 fall180 fall182
-python3 referenz/programm.py fall181 fall183 fall184 fall185 fall186
-python3 referenz/programm.py --dos fall179 fall180 fall181 fall182 fall183 fall184 fall185 fall186
+python3 referenz/programm.py fall181 fall183 fall184 fall185 fall186 fall187
+python3 referenz/programm.py --dos fall179 fall180 fall181 fall182 fall183 fall184 fall185 fall186 fall187
 ```
 
 Die erste Zeile verwendet gespeicherte Ergebnisse und benötigt keine Originalinstallation.

@@ -26,8 +26,9 @@ The original Fax/Telex link script adds `DIOGETS.OBJ` separately. The probes use
 | [184](../../referenz/dos/fall184/README.md) | Yes/no confirmation, bypass for already authorized edits, date and filename format, DBF changes |
 | [185](../../referenz/dos/fall185/README.md) | `DIOEdit()`, `DIOHelp()`, `GetChoice()`, DBF browsing and standard GET |
 | [186](../../referenz/dos/fall186/README.md) | `S_Header()` with the title disabled, page counters and raw print-to-file bytes |
+| [187](../../referenz/dos/fall187/README.md) | Default printer, interactive selection and cancellation, print controls, page header, reset and restoration |
 
-Fresh runs link the original archive with CA-Clipper 5.3 and Blinker and execute in DOSBox-X. The print probe uses a file as the destination. A separate DOS probe stalled during `SetPrint()` initialization. The full sequence from printer selection to completion still needs a DOS comparison.
+Fresh runs use CA-Clipper 5.3, Blinker and DOSBox-X. For the complete print job, the runner translates the archived print module’s older `PRow()` and `PCol()` opcodes for this runtime. This accounts for the stall in `SetPrint()`. Plypper resolves macro-supplied filenames in `SET INDEX TO` and `SET PRINTER TO`, retains the print position when changing the output file, and emits a form feed and carriage return when moving to an earlier row. [Print test and reference setup](../../referenz/dos/fall187/README.md)
 
 | Variable | Local path |
 | --- | --- |
@@ -39,8 +40,8 @@ Fresh runs link the original archive with CA-Clipper 5.3 and Blinker and execute
 
 ```sh
 python3 referenz/programm.py fall179 fall180 fall182
-python3 referenz/programm.py fall181 fall183 fall184 fall185 fall186
-python3 referenz/programm.py --dos fall179 fall180 fall181 fall182 fall183 fall184 fall185 fall186
+python3 referenz/programm.py fall181 fall183 fall184 fall185 fall186 fall187
+python3 referenz/programm.py --dos fall179 fall180 fall181 fall182 fall183 fall184 fall185 fall186 fall187
 ```
 
 The first command uses recorded results and requires no original installation.
