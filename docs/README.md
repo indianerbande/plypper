@@ -15,6 +15,7 @@ New to Plypper? Start by compiling and running the [first project](../README.md#
 | DIO4CL53.LIB | [DIO profile and 153 entry points](referenz/dio4cl53.md) | [Compare named windows with DOS](../referenz/dos/fall164/README.md) |
 | DIO4CL52.LIB | [DIO profile and 158 entry points](referenz/dio4cl52.md) | [Compare named windows with DOS](../referenz/dos/fall168/README.md) |
 | DIOLIB52.LIB (WCL 3.0) | [DIO profile and 140 entry points](referenz/diolib52.md) | [Compare named windows with DOS](../referenz/dos/fall174/README.md) |
+| DIOCLIP5.LIB (Fax/Telex) | [DIO profile and 140 entry points](referenz/dioclip5.md) | [Compare the Fax/Telex menu with DOS](../referenz/dos/fall183/README.md) |
 | Flipper 5.0 | [VGA graphics, palette, and input](referenz/flipper.md) | [Draw a VGA pattern and exit with Esc](howtos/flipper-vga.md) |
 | Class(y) 2.4b | [Classes, members, and messages](referenz/classy.md) | [Build a counter and a subclass](howtos/classy-zaehler.md) |
 | SuperClass | [Header commands and runtime functions](referenz/superclass.md) | [Build an account with a read-only balance and a bonus subclass](howtos/superclass-konto.md) |

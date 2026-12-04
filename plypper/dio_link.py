@@ -4,7 +4,7 @@ from collections import deque
 from dataclasses import replace
 
 from .compiler import LinkError, called_names, compile_module, link
-from .dio52 import DIO_PROFILES, DIO52_MENUS
+from .dio52 import DIO_PRG_PROFILES, DIO_PROFILES, DIO52_MENUS
 from .preprocessor import STANDARD_HEADER, Preprocessor
 from .syntax import Location
 
@@ -26,15 +26,15 @@ def link_sources(application, builtins, directory, includes, *, profile="dio4cl5
     owners = {}
     # WCL 3.0 has neither the directory validators nor the replacement GET system.
     # Both 5.2 archives ship DIORTNS as a C object provided by the runtime.
-    extension = ".PRG" if profile == "diolib52" else ".PRC"
+    extension = ".PRG" if profile in DIO_PRG_PROFILES else ".PRC"
     headers = [STANDARD_HEADER.with_name("SET.CH")]
-    if profile == "diolib52":
+    if profile in DIO_PRG_PROFILES:
         # The WCL 3.0 PRGs use K_* constants without including INKEY.CH.
         headers.append(Preprocessor(includes).find_include("INKEY.CH", Location(directory / "DIOCALC.PRG", 1)))
     for module in MODULES:
         if profile != "dio4cl53" and module == "DIORTNS":
             continue
-        if profile == "diolib52" and module in ("DIODIR", "DIOGETS"):
+        if profile in DIO_PRG_PROFILES and module in ("DIODIR", "DIOGETS"):
             continue
         filename = module + extension
         path = files.get(filename)

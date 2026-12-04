@@ -68,17 +68,22 @@ def compile_command(args):
             warnings = build.warnings or warnings
             output = output.resolve() if output is not None else build.output
             directory = build.working_directory
-        dio_sources = args.diolib52_sources or args.dio52_sources or args.dio_sources
-        if dio_sources:
-            dio_sources = dio_sources.resolve()
+        dio_sources, dio_profile = next(
+            ((path.resolve(), profile) for path, profile in (
+                (args.dioclip5_sources, "dioclip5"),
+                (args.diolib52_sources, "diolib52"),
+                (args.dio52_sources, "dio4cl52"),
+                (args.dio_sources, "dio4cl53"),
+            ) if path is not None),
+            (None, None),
+        )
         with working_directory(directory):
             for source in sources:
                 routines.extend(compile_module(source, include, diagnostics, warnings, dio_dialect=bool(dio_sources)))
             if dio_sources:
                 from .dio_link import link_sources
                 program = link_sources(routines, BUILTIN_NAMES, dio_sources, include,
-                                       profile=("diolib52" if args.diolib52_sources else
-                                                "dio4cl52" if args.dio52_sources else "dio4cl53"))
+                                       profile=dio_profile)
             else:
                 program = link(routines, BUILTIN_NAMES)
             if directory is not None:
@@ -139,6 +144,7 @@ def main():
     compiler.add_argument("-o", "--output", type=Path, help="output bytecode file (.ply)")
     compiler.add_argument("-I", "--include", action="append", default=[], type=Path)
     dio = compiler.add_mutually_exclusive_group()
+    dio.add_argument("--dioclip5-sources", type=Path, help="link WCL 3.0 DIO PRG sources for DIOCLIP5")
     dio.add_argument("--diolib52-sources", type=Path, help="link the original WCL 3.0 DIOLIB52 PRG directory")
     dio.add_argument("--dio52-sources", type=Path, help="link the original DIO4CL52 PRC source directory")
     dio.add_argument("--dio-sources", type=Path, help="link the original DIO4CL53 PRC source directory")

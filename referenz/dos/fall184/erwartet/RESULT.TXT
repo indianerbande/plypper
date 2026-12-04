@@ -1,0 +1,17 @@
+password=L:T
+unique length=N:8
+unique prefix=C:$
+uppercase suffix=L:T
+fax date=C:31.12.99 23:59
+date reverse=C:199912312359
+date valid=L:T
+yes/no=L:T
+escape=L:F
+reference=L:F
+confirm yes=L:T
+reference yes=L:T
+confirm no=L:F
+reference no=L:F
+read text=C:message 
+released=C:C
+deleted=L:T

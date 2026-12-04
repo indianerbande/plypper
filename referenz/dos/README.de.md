@@ -142,6 +142,14 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - [Fall 176 · DIOLIB52 · Vollständiger Link, Rechner und DBF](fall176/README.de.md)
 - [Fall 177 · DIOLIB52 · Verzeichnisdialog aus WCL 3.0](fall177/README.de.md)
 - [Fall 178 · DIOLIB52 · Einfügeanzeige im Standard-GET](fall178/README.de.md)
+- [Fall 179 · DIOCLIP5 · Exportinventar und benannte Fenster](fall179/README.de.md)
+- [Fall 180 · DIOCLIP5 · Menüarrays und gesicherter Cursor](fall180/README.de.md)
+- [Fall 181 · DIOCLIP5 · Vollständiger Link und Rechner](fall181/README.de.md)
+- [Fall 182 · DIOCLIP5 · Einfügeanzeige im Clipper-GET](fall182/README.de.md)
+- [Fall 183 · DIOCLIP5 · Originales Fax-/Telex-Menü](fall183/README.de.md)
+- [Fall 184 · DIOCLIP5 · Fax-/Telex-Rückfrage und Datensätze](fall184/README.de.md)
+- [Fall 185 · DIOCLIP5 · Browse, Hilfe und DBF](fall185/README.de.md)
+- [Fall 186 · DIOCLIP5 · Seitenkopf und Druckdatei](fall186/README.de.md)
 
 ## Originalbeispiele der Tools
 

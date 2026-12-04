@@ -74,20 +74,34 @@ class DioTests(unittest.TestCase):
             with self.subTest(profile=profile), self.assertRaisesRegex(RuntimeFault, "Unresolved symbol"):
                 vm.invoke("ZERORTRIM", ["100"])
 
+    def test_dioclip5_shares_the_wcl30_export_inventory(self):
+        older = (CASES / "fall174/erwartet/EXPORTS.TXT").read_text()
+        fax = (CASES / "fall179/erwartet/EXPORTS.TXT").read_text()
+        self.assertEqual(fax, older)
+        vm = Runtime({"format": FORMAT, "version": 1, "entry": "", "routines": {}, "library_profile": "dioclip5"})
+        self.assertIs(vm.invoke("READMODAL", [[]]), False)
+        text = Cell("1.020")
+        self.assertEqual(vm.invoke("ZERORTRIM", [text]), "1.02")
+        self.assertEqual(text.value, "1.02")
+        with self.assertRaisesRegex(RuntimeFault, "Unresolved symbol"):
+            vm.invoke("ZEROTRIM", ["100"])
+
     @unittest.skipUnless(os.getenv("DIOLIB52_SOURCES") and os.getenv("DIO4CL53_ROOT"),
                          "requires WCL 3.0 DIO sources and Clipper headers")
     def test_wcl30_source_link_covers_archive(self):
         includes = [Path(os.environ["DIO4CL53_ROOT"]) / "INCLUDE"]
         source = Path(os.environ["DIOLIB52_SOURCES"])
         app = compile_module(CASES / "fall176/CHECK.PRG", includes, [], False)
-        program = link_sources(app, BUILTIN_NAMES, source, includes, profile="diolib52")
-        rows = (CASES / "fall174/erwartet/EXPORTS.TXT").read_text().splitlines()
-        exports = {name for _, name in map(str.split, rows) if name.isupper()}
-        self.assertEqual(len(exports), 140)
-        self.assertEqual(program["library_profile"], "diolib52")
-        names = {name[:10] for name in program["routines"] if not name.startswith("@")}
-        self.assertTrue(exports <= names.union(name[:10] for name in DIOLIB52_FUNCTIONS))
-        self.assertFalse({"VALIDDIR", "READMODAL", "ZEROTRIM"} & names)
+        for profile, case in (("diolib52", "fall174"), ("dioclip5", "fall179")):
+            with self.subTest(profile=profile):
+                program = link_sources(app, BUILTIN_NAMES, source, includes, profile=profile)
+                rows = (CASES / case / "erwartet/EXPORTS.TXT").read_text().splitlines()
+                exports = {name for _, name in map(str.split, rows) if name.isupper()}
+                self.assertEqual(len(exports), 140)
+                self.assertEqual(program["library_profile"], profile)
+                names = {name[:10] for name in program["routines"] if not name.startswith("@")}
+                self.assertTrue(exports <= names.union(name[:10] for name in DIOLIB52_FUNCTIONS))
+                self.assertFalse({"VALIDDIR", "READMODAL", "ZEROTRIM"} & names)
         with TemporaryDirectory() as directory:
             caller = Path(directory) / "MAIN.PRG"
             caller.write_text('FUNCTION Main()\nRETURN ZeroTrim("5.1000")\n')

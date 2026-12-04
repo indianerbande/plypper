@@ -34,6 +34,7 @@ Das Programm berechnet den Bestellwert von drei Artikeln zu je 12,50. Im Termina
 | DIO4CL53.LIB | [DIO-Profil und 153 Einstiegspunkte](docs/referenz/dio4cl53.de.md) | [Benannte Fenster mit DOS vergleichen](referenz/dos/fall164/README.de.md) |
 | DIO4CL52.LIB | [DIO-Profil und 158 Einstiegspunkte](docs/referenz/dio4cl52.de.md) | [Benannte Fenster mit DOS vergleichen](referenz/dos/fall168/README.de.md) |
 | DIOLIB52.LIB (WCL 3.0) | [DIO-Profil und 140 Einstiegspunkte](docs/referenz/diolib52.de.md) | [Benannte Fenster mit DOS vergleichen](referenz/dos/fall174/README.de.md) |
+| DIOCLIP5.LIB (Fax/Telex) | [DIO-Profil und 140 Einstiegspunkte](docs/referenz/dioclip5.de.md) | [Fax-/Telex-Menü mit DOS vergleichen](referenz/dos/fall183/README.de.md) |
 | Flipper 5.0 | [VGA, Palette und Eingabe](docs/referenz/flipper.de.md) | [Ein VGA-Muster zeichnen](docs/howtos/flipper-vga.de.md) |
 | Class(y) 2.4b | [Klassen und Nachrichten](docs/referenz/classy.de.md) | [Einen Zähler mit Unterklasse schreiben](docs/howtos/classy-zaehler.de.md) |
 | SuperClass | [Headerbefehle und Laufzeit](docs/referenz/superclass.de.md) | [Ein Konto und eine Bonusklasse bauen](docs/howtos/superclass-konto.de.md) |

@@ -142,6 +142,14 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - [Case 176 · DIOLIB52 · Full link, calculator and DBF](fall176/README.md)
 - [Case 177 · DIOLIB52 · WCL 3.0 directory dialog](fall177/README.md)
 - [Case 178 · DIOLIB52 · Insert indicator in the standard GET system](fall178/README.md)
+- [Case 179 · DIOCLIP5 · Export inventory and named windows](fall179/README.md)
+- [Case 180 · DIOCLIP5 · Menu arrays and saved cursor](fall180/README.md)
+- [Case 181 · DIOCLIP5 · Full link and calculator](fall181/README.md)
+- [Case 182 · DIOCLIP5 · Clipper GET insert indicator](fall182/README.md)
+- [Case 183 · DIOCLIP5 · Original Fax/Telex menu](fall183/README.md)
+- [Case 184 · DIOCLIP5 · Fax/Telex confirmation and records](fall184/README.md)
+- [Case 185 · DIOCLIP5 · Browse, help and DBF](fall185/README.md)
+- [Case 186 · DIOCLIP5 · Print header and file output](fall186/README.md)
 
 ## Original Tools examples
 

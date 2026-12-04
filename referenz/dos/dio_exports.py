@@ -1,4 +1,4 @@
-"""Read the public definitions in the 16-bit OMF DIO4CL53 archive."""
+"""Read the public definitions in the 16-bit OMF DIO archives."""
 
 from pathlib import PureWindowsPath
 

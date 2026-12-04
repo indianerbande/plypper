@@ -33,7 +33,7 @@ from .memoedit import memoedit
 from .memfile import decode_mem, encode_mem
 from .numeric import FormattedNumber, NUMERIC_TYPES, number_text, parse_number, picture_number, rounded_number
 from .oop import Decision, Desktop, Message, OopObject, OopSystem, PromptMenu, Window, input_box, yes_no
-from .dio52 import DIO_PROFILES, show_scoreboard
+from .dio52 import DIO_PRG_PROFILES, DIO_PROFILES, show_scoreboard
 from .dio_support import DIO_RUNTIME
 from .reicom import REICOM_FUNCTIONS, REICOM_REFERENCES
 from .rcoop import RCOOP_FUNCTIONS, RCOOP_LINK_NAMES, RCOOP_REFERENCES
@@ -667,7 +667,7 @@ class Runtime:
     def read_get_fields(self, fields, save=False):
         if self.inspection_steps is not None:
             raise RuntimeFault("Class(y) inspector methods cannot read keyboard input")
-        insert_indicator = self.library_profile == "diolib52"
+        insert_indicator = self.library_profile in DIO_PRG_PROFILES
         with self.keys.input_mode(4):
             if any(isinstance(field, ClassInstance) for field in fields):
                 bound = [field.native if isinstance(field, ClassInstance) else field for field in fields]
@@ -676,6 +676,8 @@ class Runtime:
                     fields.clear()
             else:
                 self.form.read(fields, save=save, insert_indicator=insert_indicator)
+        if self.library_profile == "dioclip5":
+            return self.form.updated
 
     def execute(self, code, parameters, args, captured):
         locals_ = captured.copy()

@@ -87,7 +87,9 @@ class Get:
                 self.decimal_slot = picture.index(".")
                 self.decimals = self.width - self.decimal_slot - 1
                 self.editable = tuple(i for i, char in enumerate(self.mask) if char == "9")
-        elif self.logical and self.picture in (None, "Y", "L"):
+        elif self.logical and (picture is None or isinstance(picture, str)
+                               and re.fullmatch(r"(?:@! +)?[YL]", picture, re.IGNORECASE)):
+            self.logical_mask = picture[-1].upper() if picture else "L"
             self.width = 1
         elif self.date and self.picture is None and self.dates is not None:
             self.width = len(self.dates.format)
@@ -119,7 +121,7 @@ class Get:
         if self.numeric:
             return number_text(self.cell.value, self.width, self.decimals)
         if self.logical:
-            if self.picture == "Y":
+            if self.logical_mask == "Y":
                 return "Y" if self.cell.value else "N"
             return "T" if self.cell.value else "F"
         if self.date:
@@ -212,7 +214,7 @@ class Get:
             char = char.upper()
             if char not in "TNYF":
                 return None
-            if self.picture == "Y":
+            if self.logical_mask == "Y":
                 return "Y" if char in "TY" else "N"
             return "T" if char in "TY" else "F"
         if self.numeric:

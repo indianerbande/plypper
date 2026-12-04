@@ -15,6 +15,7 @@ Neu bei Plypper? [Kompiliere und starte das Einstiegsprojekt](../README.de.md#er
 | DIO4CL53.LIB | [DIO-Profil und 153 Einstiegspunkte](referenz/dio4cl53.de.md) | [Benannte Fenster mit DOS vergleichen](../referenz/dos/fall164/README.de.md) |
 | DIO4CL52.LIB | [DIO-Profil und 158 Einstiegspunkte](referenz/dio4cl52.de.md) | [Benannte Fenster mit DOS vergleichen](../referenz/dos/fall168/README.de.md) |
 | DIOLIB52.LIB (WCL 3.0) | [DIO-Profil und 140 Einstiegspunkte](referenz/diolib52.de.md) | [Benannte Fenster mit DOS vergleichen](../referenz/dos/fall174/README.de.md) |
+| DIOCLIP5.LIB (Fax/Telex) | [DIO-Profil und 140 Einstiegspunkte](referenz/dioclip5.de.md) | [Fax-/Telex-Menü mit DOS vergleichen](../referenz/dos/fall183/README.de.md) |
 | Flipper 5.0 | [VGA-Grafik, Palette und Eingabe](referenz/flipper.de.md) | [Ein VGA-Muster zeichnen und mit Esc beenden](howtos/flipper-vga.de.md) |
 | Class(y) 2.4b | [Klassen, Mitglieder und Nachrichten](referenz/classy.de.md) | [Einen Zähler mit Unterklasse schreiben](howtos/classy-zaehler.de.md) |
 | SuperClass | [Headerbefehle und Laufzeitfunktionen](referenz/superclass.de.md) | [Ein Konto mit schreibgeschütztem Stand und Bonusklasse bauen](howtos/superclass-konto.de.md) |

@@ -1,6 +1,6 @@
 # DIOLIB52.LIB aus WCL 3.0
 
-[English](diolib52.md) · [DIO4CL52.LIB aus WCL 3.1](dio4cl52.de.md)
+[English](diolib52.md) · [DIO4CL52.LIB aus WCL 3.1](dio4cl52.de.md) · [DIOCLIP5 für Fax/Telex](dioclip5.de.md)
 
 Das Profil `diolib52` unterstützt alle 140 Clipper-Einstiegspunkte der Bibliothek, die der originale Linkplan von WCL 3.0 mit `LIB diolib52` lädt. 61 davon stehen direkt in der Runtime zur Verfügung. Für die übrigen bindet der Compiler die benötigten Module aus den lokalen WCL-3.0-Quellen ein.
 
