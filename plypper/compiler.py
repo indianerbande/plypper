@@ -1426,11 +1426,17 @@ class RoutineCompiler:
         tokens.expect(",")
         otherwise, end = ["JUMP_FALSE", None], ["JUMP", None]
         code.append(otherwise)
-        self.expression(tokens, code, lexical)
+        if tokens.peek().value == ",":
+            code.append(["CONST", None])
+        else:
+            self.expression(tokens, code, lexical)
         tokens.expect(",")
         code.append(end)
         otherwise[1] = len(code)
-        self.expression(tokens, code, lexical)
+        if tokens.peek().value == ")":
+            code.append(["CONST", None])
+        else:
+            self.expression(tokens, code, lexical)
         tokens.expect(")")
         end[1] = len(code)
 
@@ -1700,6 +1706,12 @@ def compile_module(path, include_dirs, diagnostics, warnings, *, headers=(), sho
                 current.code.append(["CALL_SUPER", target, count])
             line.finish()
             continue
+        routine_offset = int(line.peek().value in ("STATIC", "INIT", "EXIT"))
+        if len(line.items) > routine_offset + 1 and line.items[routine_offset + 1].kind == "name":
+            keyword = line.items[routine_offset]
+            abbreviated = {"PROC": "PROCEDURE", "FUNC": "FUNCTION"}.get(keyword.value)
+            if abbreviated is not None:
+                line.items[routine_offset] = replace(keyword, value=abbreviated)
         lifecycle = None
         if (len(line.items) >= 2 and line.items[0].value in ("INIT", "EXIT")
                 and line.items[1].value == "PROCEDURE"):

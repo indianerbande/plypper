@@ -158,6 +158,7 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - [Case 192 · BASECLS · SET option snapshots](fall192/README.md)
 - [Case 193 · BASECLS · Saved screen rectangles](fall193/README.md)
 - [Case 194 · BASECLS · Text pages and copied regions](fall194/README.md)
+- [ObjectDB · DOS reference](objectdb/README.md)
 
 ## Original Tools examples
 

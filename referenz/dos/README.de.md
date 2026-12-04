@@ -158,6 +158,7 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - [Fall 192 · BASECLS · Sichern und Wiederherstellen von SET-Optionen](fall192/README.de.md)
 - [Fall 193 · BASECLS · Gesicherte Bildschirmrechtecke](fall193/README.de.md)
 - [Fall 194 · BASECLS · Textseiten und Ausschnitte](fall194/README.de.md)
+- [ObjectDB · DOS-Referenz](objectdb/README.de.md)
 
 ## Originalbeispiele der Tools
 

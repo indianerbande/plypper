@@ -1,0 +1,10 @@
+[
+  {
+    "table": "ITEMS",
+    "record": 1,
+    "before": ["OLD  ", -17, {"number": "2147483648.0"}, {"number": "1.25"}, {"date": "2026-12-04"}, true, null, ""],
+    "after": ["NEW  ", 29, {"number": "-2147483649.0"}, {"number": "0.00072"}, {"date": null}, false]
+  },
+  {"table": "ITEMS", "record": 2, "before": null, "after": ["insert"]},
+  {"table": "ITEMS", "record": 3, "before": ["delete"], "after": null}
+]

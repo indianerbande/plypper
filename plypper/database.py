@@ -12,7 +12,7 @@ from .dbf import FIELD_NAME, Table
 from .dbf_text import export_line, import_record
 from .locking import TableLockedError, TableLocks
 from .memo import FptMemoFile, MemoFile
-from .ntx import Index, KeyExpression, encode_index, read_index
+from .ntx import Index, KeyExpression, read_index
 from .numeric import NUMERIC_TYPES
 from .storage import FilePaths, atomic_write, data_path, journal_path, recover_table
 
@@ -77,6 +77,8 @@ class Database:
         self.on_move = on_move
         self.key_compiler = key_compiler
         self.key_record = None
+        self.read_guard = nullcontext
+        self.defer_flush = False
 
     def create(self, name, definitions, driver="DBFNTX"):
         with self.creating_table(name, definitions, driver):
@@ -145,7 +147,8 @@ class Database:
         if self.driver == "DBFCDX":
             return [(path, encode_cdx(list(tags))) for path, tags in groupby(indexes, key=attrgetter("path"))
                     if dirty is None or path in dirty]
-        return [(index.path, encode_index(index)) for index in indexes if dirty is None or index.path in dirty]
+        return [(index.path, index.serialize()) for index in indexes
+                if index.persistent and (dirty is None or index.path in dirty)]
 
     def area(self):
         if self.table is None:
@@ -161,8 +164,8 @@ class Database:
     def index(self):
         return self.indexes[self.order - 1] if self.order else None
 
-    def flush(self):
-        if not self.dirty:
+    def flush(self, *, force=False):
+        if not self.dirty or (self.defer_flush and not force):
             return
         related = self.index_writes(self.indexes, self.dirty_indexes)
         self.area().write(related)
@@ -191,6 +194,8 @@ class Database:
         self.alias = ""
         self.filter = self.locator = None
         self.filter_text = ""
+        self.read_guard = nullcontext
+        self.defer_flush = False
 
     def writable_table(self):
         table = self.area()
@@ -210,7 +215,7 @@ class Database:
         if not self.shared or self.refreshing or self.key_record is not None:
             yield
             return
-        with self.locks.serialize("write"):
+        with self.read_guard(), self.locks.serialize("write"):
             self.refreshing = True
             try:
                 self.reload_shared()
@@ -236,7 +241,7 @@ class Database:
             for bag in paths:
                 indexes.extend(read_cdx(bag, table, self.compile_key))
         else:
-            indexes = [read_index(index.path, table, self.compile_key) for index in self.indexes]
+            indexes = [index.reload(table, self.compile_key) for index in self.indexes]
         recno = self.recno() if self.has_record() else None
         previous_tag = (self.index.path, self.index.name) if cdx and self.index is not None else None
         self.table, self.indexes = table, indexes
@@ -381,10 +386,13 @@ class Database:
             record = table.records[self.recno() - 1]
             marker = ord("*") if value else ord(" ")
             if record[0] != marker:
-                if self.driver == "DBFCDX" and self.indexes:
+                indexes = self.indexes if self.driver == "DBFCDX" else [
+                    index for index in self.indexes if index.depends_on_deletion
+                ]
+                if indexes:
                     updated = record.copy()
                     updated[0] = marker
-                    self.replace_record(table, table, record, updated, self.recno(), self.indexes)
+                    self.replace_record(table, table, record, updated, self.recno(), indexes)
                 else:
                     record[0] = marker
                     self.dirty = True

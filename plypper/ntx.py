@@ -114,11 +114,16 @@ class Index:
     unique: bool = False
     descending: bool = False
 
+    persistent = True
+    depends_on_deletion = False
+
     @classmethod
     def from_table(cls, path, table, key, unique=False, descending=False, progress=None):
         entries = []
         for recno, record in enumerate(table.records, 1):
-            entries.append((key.for_record(table, record, recno), recno))
+            encoded = key.for_record(table, record, recno)
+            if encoded is not None:
+                entries.append((encoded, recno))
             if progress is not None and not progress(table, record, recno):
                 break
         entries.sort(key=descending_key if descending else None)
@@ -134,6 +139,9 @@ class Index:
 
     def rebuild(self, table, progress=None):
         return self.from_table(self.path, table, self.key, self.unique, self.descending, progress)
+
+    def reload(self, table, compile_expression):
+        return read_index(self.path, table, compile_expression)
 
     def lower_bound(self, key, recno=0):
         if self.descending:
@@ -157,8 +165,11 @@ class Index:
             return self._upper_bound_descending(key)
         return self.lower_bound(key, 0 if self.unique else recno)
 
+    def serialize(self):
+        return encode_index(self)
+
     def write(self):
-        atomic_write(self.path, encode_index(self))
+        atomic_write(self.path, self.serialize())
 
 
 def read_index(path, table, compile_expression=None):

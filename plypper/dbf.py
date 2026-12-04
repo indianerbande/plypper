@@ -126,8 +126,9 @@ class Table:
         return cls(path, fields, header, record_size, [], memo)
 
     @classmethod
-    def read(cls, path, *, cdx=False):
-        recover_table(path)
+    def read(cls, path, *, cdx=False, recover=True):
+        if recover:
+            recover_table(path)
         data = path.read_bytes()
         memo_header = DBF_FPT if cdx else DBF_MEMO
         if len(data) < HEADER_SIZE or data[0] not in (DBF_OEM, memo_header):

@@ -104,7 +104,7 @@ def display_out(vm, value, color=None):
 
 DIO_RUNTIME = {
     "DBCLOSEAREA": close_area, "AFIELDS": field_arrays, "FCOUNT": lambda vm: len(vm.work_areas.current.structure()),
-    "BLISERNUM": lambda vm: "", "DESCEND": descend, "DISPOUT": display_out,
+    "BLISERNUM": lambda vm: "", "DISPOUT": display_out,
     "ISALPHA": lambda vm, s: isinstance(s, str) and s[:1].isascii() and s[:1].isalpha(),
     "ISDIGIT": lambda vm, s: isinstance(s, str) and s[:1].isascii() and s[:1].isdigit(),
     "ISCOLOR": lambda vm: vm.terminal.get_dos_mode() != 7, "ISPRINTER": print_ready,

@@ -1,0 +1,23 @@
+[
+  {
+    "table": "ITEMS",
+    "record": 1,
+    "before": ["OLD  ", "     "],
+    "after": ["MID  ", "     "],
+    "check": {"dbf": "ITEMS.DBF", "status": "matches_after"}
+  },
+  {
+    "table": "ITEMS",
+    "record": 1,
+    "before": ["MID  ", "     "],
+    "after": ["NEW  ", "     "],
+    "check": {"dbf": "ITEMS.DBF", "status": "matches_after"}
+  },
+  {
+    "table": "ITEMS",
+    "record": 2,
+    "before": ["FORM"],
+    "after": ["OTHER"],
+    "check": {"dbf": "ITEMS.DBF", "status": "incomplete_image"}
+  }
+]

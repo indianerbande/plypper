@@ -86,7 +86,8 @@ def journal_path(table):
 
 
 DOS_BACKUPS = (".~BF", ".~BT", ".~BR")
-SAME_STEM_COMPANIONS = (".DBT", ".FPT", *DOS_BACKUPS, ".IDX", *(f".NT{i}" for i in range(10)))
+SAME_STEM_COMPANIONS = (".DBT", ".FPT", *DOS_BACKUPS, ".IDX", *(f".NT{i}" for i in range(10)),
+                        *(f".K{i:02}" for i in range(1, 100)))
 
 
 def journal_member(table, name):
@@ -139,7 +140,6 @@ def restore_files(originals):
 
 
 def read_distributed_journal(archive, table):
-    names = archive.namelist()
     manifest = json.loads(archive.read("paths.json"))
     if not isinstance(manifest, dict):
         raise ValueError("Invalid DBF recovery manifest")
@@ -149,12 +149,18 @@ def read_distributed_journal(archive, table):
         raise ValueError("Invalid DBF recovery paths")
     paths = [Path(name) for name in paths]
     if (len(paths) < 2 or len(set(paths)) != len(paths) or paths[-1] != table
-            or not all(distributed_member(table, path) for path in paths)
-            or len(names) != len(paths) + 1 or len(set(names)) != len(names)):
+            or not all(distributed_member(table, path) for path in paths)):
         raise ValueError("Invalid distributed DBF recovery journal")
     markers = [recovery_marker(table, path) for path in paths if path.parent != table.parent]
     if any(not marker.is_file() or marker.read_bytes() != transaction.encode("ascii") for marker in markers):
         raise ValueError("Missing authorization for distributed DBF recovery")
+    return read_numbered_members(archive, paths), markers
+
+
+def read_numbered_members(archive, paths):
+    names = archive.namelist()
+    if len(names) != len(paths) + 1 or len(set(names)) != len(names):
+        raise ValueError("Invalid numbered recovery journal")
     originals = []
     for index, path in enumerate(paths):
         present, absent = f"present/{index}", f"absent/{index}"
@@ -167,7 +173,7 @@ def read_distributed_journal(archive, table):
                 raise ValueError("Invalid absent member in DBF recovery journal")
             previous = None
         originals.append((path, previous))
-    return originals, markers
+    return originals
 
 
 def read_sibling_journal(archive, table):

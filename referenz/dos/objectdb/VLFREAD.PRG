@@ -1,0 +1,11 @@
+PROCEDURE Main()
+LOCAL out := FCreate("RESULT.TXT")
+DbUseArea(.T.,,"ITEMS","SEED",.F.,.T.)
+DbGoTop()
+FWrite(out,FieldGet(3)+":"+FieldGet(4)+Chr(13)+Chr(10))
+DbSkip(1)
+FWrite(out,"empty="+LTrim(Str(Len(FieldGet(3))))+Chr(13)+Chr(10))
+DbCloseArea()
+FClose(out)
+ErrorLevel(7)
+RETURN

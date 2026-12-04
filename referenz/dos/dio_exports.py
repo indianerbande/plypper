@@ -1,4 +1,4 @@
-"""Read 16-bit OMF records and members from the DIO archives."""
+"""Read OMF library members and their public symbols."""
 
 from pathlib import PureWindowsPath
 
@@ -34,20 +34,31 @@ def members(path):
     raise ValueError(f"Missing library end record in {path}")
 
 
+def read_index(data, position):
+    value = data[position]
+    if value & 0x80:
+        return ((value & 0x7f) << 8) | data[position + 1], position + 2
+    return value, position + 1
+
+
 def exports(path):
     symbols = []
     for module, data in members(path):
         for kind, start, end in records(data):
-            if kind != 0x90:
+            if kind not in (0x90, 0x91):
                 continue
             record = data[start + 3:end - 1]
-            # DIO uses one-byte group, segment and type indices and 16-bit offsets.
-            pos = 2 if record[1] else 4
-            while pos < len(record):
-                size = record[pos]
-                name = record[pos + 1:pos + 1 + size].decode("ascii")
-                symbols.append(f"{module} {name}")
-                pos += size + 4
-            if pos != len(record):
-                raise ValueError(f"Invalid PUBDEF in {module}")
+            _, pos = read_index(record, 0)
+            segment, pos = read_index(record, pos)
+            if not segment:
+                pos += 2
+            offset_size = 2 if kind == 0x90 else 4
+            try:
+                while pos < len(record):
+                    size = record[pos]
+                    name = record[pos + 1:pos + 1 + size].decode("ascii")
+                    _, pos = read_index(record, pos + size + 1 + offset_size)
+                    symbols.append(f"{module} {name}")
+            except (IndexError, UnicodeDecodeError) as error:
+                raise ValueError(f"Invalid PUBDEF in {module}") from error
     return sorted(symbols)

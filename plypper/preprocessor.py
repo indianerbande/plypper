@@ -159,9 +159,13 @@ class Rule:
 
     def capture_options(self, marker, items, start):
         if marker.choices:
-            if start < len(items) and any(self.accepts(choice, items[start]) for choice in marker.choices):
-                return [(start + 1, items[start:start + 1])]
-            return []
+            matches = []
+            for choice in marker.choices:
+                end = start + len(choice)
+                given = items[start:end]
+                if len(given) == len(choice) and all(self.accepts(part, item) for part, item in zip(choice, given)):
+                    matches.append((end, given))
+            return matches
         if marker.mode == "wild":
             return [(len(items), items[start:])] if start < len(items) else []
         if marker.mode == "repeat":
@@ -196,6 +200,8 @@ class Rule:
                     if item.mode == "present":
                         yield Token("logical", ".T." if value else ".F.")
                     elif item.mode == "block":
+                        if not value:
+                            continue
                         if (tuple(token.value for token in value[:2]) == ("{", "|")
                                 and next(delimiters_end(value, 0), 0) == len(value)):
                             yield from value
@@ -317,7 +323,7 @@ class Preprocessor:
         elif name == "UNDEF":
             self.macros.pop(tokens.take("name", preserve_case=True), None)
             tokens.finish()
-        elif name in ("COMMAND", "XCOMMAND", "TRANSLATE", "XTRANSLATE"):
+        elif name in ("COMMAND", "XCOMMAND", "TRANS", "XTRANS", "TRANSLATE", "XTRANSLATE"):
             pattern = self.rule_parts(tokens, "=>", True)
             replacement = self.rule_parts(tokens, "", False)
             if not pattern:
@@ -330,7 +336,13 @@ class Preprocessor:
     def rule_parts(self, tokens, stop, pattern):
         parts = []
         while tokens.peek().kind != "end" and tokens.peek().value != stop:
-            if tokens.accept("["):
+            next_tokens = tokens.items[tokens.offset:tokens.offset + 2]
+            if (len(next_tokens) == 2 and next_tokens[0].value == "\\"
+                    and next_tokens[1].value in ("<", ">", "[", "]", "#", "\\")):
+                tokens.take()
+                parts.append(tokens.peek())
+                tokens.take()
+            elif tokens.accept("["):
                 optional = self.rule_parts(tokens, "]", pattern)
                 if (pattern and len(optional) == 2 and optional[0] == Token("symbol", ",")
                         and isinstance(optional[1], Marker) and not optional[1].mode and not optional[1].choices):
@@ -363,8 +375,13 @@ class Preprocessor:
                     mode = ""
                     if tokens.accept(":"):
                         while True:
-                            choices.append(tokens.peek())
-                            tokens.take()
+                            choice = []
+                            while tokens.peek().kind != "end" and tokens.peek().value not in (">", ","):
+                                choice.append(tokens.peek())
+                                tokens.take()
+                            if not choice:
+                                raise CompileError(tokens.location)
+                            choices.append(tuple(choice))
                             if not tokens.accept(","):
                                 break
                     elif tokens.accept(","):

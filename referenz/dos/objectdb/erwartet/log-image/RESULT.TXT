@@ -1,0 +1,16 @@
+before=C:OLD  
+before=N:-17
+before=N:2147483648
+before=N:1.25
+before=D:20261204
+before=L:T
+before=U:
+before=C:
+after=C:NEW  
+after=N:29
+after=N:-2147483649
+after=N:0.00072
+after=D:        
+after=L:F
+insert=C:insert
+delete=C:delete

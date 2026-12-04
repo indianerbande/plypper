@@ -1,0 +1,6 @@
+SAMPLE|1.2j
+ITEMS|IT|Inventory
+2|QTY|N|5
+1|O
+LINEITEM|LI|1
+42|T

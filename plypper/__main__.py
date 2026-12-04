@@ -137,6 +137,49 @@ def debug_command(_args):
     return 0
 
 
+def objectdb_log_command(args):
+    from decimal import Decimal
+
+    from .dates import ClipperDate
+    from .objectdb_native_log import read_native_log
+
+    def encode(value):
+        if isinstance(value, Decimal):
+            return {"number": str(value)}
+        if isinstance(value, ClipperDate):
+            date = value.unwrap()
+            return {"date": date.isoformat() if date is not None else None}
+        raise TypeError(f"Unsupported ObjectDB value: {type(value).__name__}")
+
+    try:
+        log = read_native_log(args.log)
+        entries = [{"table": entry.table, "record": entry.record, "before": entry.before, "after": entry.after}
+                   for entry in log]
+        if args.dbf_dir is not None:
+            from .objectdb_log_check import check_images, log_basename
+            from .storage import data_path
+
+            aliases = {}
+            for mapping in args.table:
+                name, separator, filename = mapping.partition("=")
+                name = log_basename(name).upper()
+                if not separator or not filename or name in aliases:
+                    raise ValueError("Each --table must name a unique ALIAS=FILE")
+                file = args.dbf_dir / filename
+                if file.suffix.upper() != ".DBF":
+                    raise ValueError(f"ObjectDB table must name a .DBF file: {filename}")
+                aliases[name] = data_path(file, "")
+            for entry, result in zip(entries, check_images(log, args.dbf_dir, aliases)):
+                entry["check"] = result
+        elif args.table:
+            raise ValueError("--table requires --dbf-dir")
+    except (OSError, ValueError) as error:
+        print(f"plypper objectdb-log: {error}", file=sys.stderr)
+        return 1
+    print(json.dumps(entries, default=encode, indent=2))
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(prog="plypper")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -184,6 +227,12 @@ def main():
         help="logical columns x rows (default: %(default)s)",
     )
     bundle.set_defaults(handler=bundle_command)
+    native_log = commands.add_parser("objectdb-log", help="inspect a DOS ObjectDB transaction log as JSON")
+    native_log.add_argument("log", type=Path, help="transaction log (.LOG) with its adjacent .ODB")
+    native_log.add_argument("--dbf-dir", type=Path, help="preview the rollback against DBF records in this directory")
+    native_log.add_argument("--table", action="append", default=[], metavar="ALIAS=FILE",
+                            help="map a log table name to a DBF file relative to --dbf-dir")
+    native_log.set_defaults(handler=objectdb_log_command)
     args = parser.parse_args()
     if args.command == "compile":
         has_target = args.project is not None or args.clp is not None

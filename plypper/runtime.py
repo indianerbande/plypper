@@ -35,12 +35,13 @@ from .memfile import decode_mem, encode_mem
 from .numeric import FormattedNumber, NUMERIC_TYPES, number_text, parse_number, picture_number, rounded_number
 from .oop import Decision, Desktop, Message, OopObject, OopSystem, PromptMenu, Window, input_box, yes_no
 from .dio52 import DIO_PRG_PROFILES, DIO_PROFILES, show_scoreboard
-from .dio_support import DIO_RUNTIME
+from .dio_support import DIO_RUNTIME, descend
 from .reicom import REICOM_FUNCTIONS, REICOM_REFERENCES
 from .rcoop import RCOOP_FUNCTIONS, RCOOP_LINK_NAMES, RCOOP_REFERENCES
 from .rcoop_errors import handle_error as rcoop_error_handler
 from .oop_library import OOP_FUNCTIONS, OOP_REFERENCE_FUNCTIONS
 from .oop_system import system_option
+from .objectdb import OBJECTDB_FUNCTIONS, release_user
 from .printer import Printer
 from .print_forms import LabelLayout, ReportLayout
 from .terminal import GraphicsPointer, KEY_CODES, Terminal, color_attribute
@@ -291,7 +292,8 @@ class Runtime:
         self.public = {}
         self.statics = {}
         self.classes = {}
-        self.classy_enabled = program.get("classy", program["version"] in (2, 3))
+        self.classy_enabled = (self.library_profile == "objectdb"
+                              or program.get("classy", program["version"] in (2, 3)))
         self.legacy_shared_storage = program["version"] < 5
         self.classy_object = ClassDefinition("Object", (), {}, {}, handle=13)
         self.class_metaclass = ClassDefinition("Class", (self.classy_object,), {}, {}, handle=1)
@@ -380,6 +382,7 @@ class Runtime:
                     self.invoke(routine, [])
                 except ProgramQuit:
                     continue
+            release_user(self)
             self.work_areas.close_all()
             if self.keys.quit_file:
                 name = self.keys.quit_name or self.program_path.with_suffix(".Q").name
@@ -389,7 +392,10 @@ class Runtime:
             return 1
         finally:
             try:
-                self.work_areas.close_all(flush=False)
+                try:
+                    release_user(self)
+                finally:
+                    self.work_areas.close_all(flush=False)
                 try:
                     if self.flipper is not None:
                         self.flipper.close()
@@ -450,6 +456,8 @@ class Runtime:
             if initialized:
                 cell.value = self.tokens.text
             return initialized
+        if self.library_profile == "objectdb" and name in OBJECTDB_FUNCTIONS:
+            return OBJECTDB_FUNCTIONS[name](self, *args)
         if self.library_profile == "basecls" and name in BASECLS_FUNCTIONS:
             return BASECLS_FUNCTIONS[name](self, *args)
         if name in SUPERCLASS_FUNCTIONS:
@@ -2392,6 +2400,8 @@ class Runtime:
         return self.get_member(instance, target, scope=Cell(declaration))
 
     def invoke_class_method(self, instance, declaration, name, routine, args):
+        if callable(routine):
+            return routine(self, instance, *(args or ()))
         if isinstance(routine, str):
             return self.run_method(instance, declaration, routine, args)
         kind, message, target, _ = routine
@@ -2448,7 +2458,7 @@ class Runtime:
             return actual_class.handle
         if name == "CLASSNAME":
             return actual_class.name
-        if is_class and name == "NAME":
+        if is_class and name == "NAME" and name not in instance.class_fields:
             return instance.name
         if name == "ISKINDOF" and args and isinstance(args[0], ClassDefinition):
             return args[0] in actual_class.lineage()
@@ -2973,6 +2983,7 @@ BUILTINS = {
     "CTOD": lambda vm, value: vm.dates.parse(value),
     "DTOC": lambda vm, value: vm.dates.render(value),
     "DTOS": lambda vm, value: value.dbf_text(),
+    "DESCEND": descend,
     "DAY": lambda vm, value: date_part(value, "day"),
     "MONTH": lambda vm, value: date_part(value, "month"),
     "YEAR": lambda vm, value: date_part(value, "year"),
@@ -3079,4 +3090,4 @@ BUILTINS = {
 
 BUILTIN_NAMES = ({"_PLYPPER_DIO52_SCOREBOARD"} | DIO_RUNTIME.keys() | set().union(*DIO_PROFILES.values()) | REICOM_FUNCTIONS.keys() | RCOOP_FUNCTIONS.keys() | BUILTINS.keys() | {"FREAD", "STRSWAP", "TOKENINIT", "DATATYPE"} | DATABASE_FUNCTIONS.keys() | WORK_AREA_FUNCTIONS.keys()
                  | TOOLS_FUNCTIONS.keys() | SEARCH_FUNCTIONS.keys() | SCREEN_FUNCTIONS.keys() | TRIGONOMETRY.keys()
-                 | BASECLS_FUNCTIONS.keys() | SUPERCLASS_FUNCTIONS.keys() | FLIPPER_FUNCTIONS.keys() | {"SUPERBLOCK"})
+                 | BASECLS_FUNCTIONS.keys() | OBJECTDB_FUNCTIONS.keys() | SUPERCLASS_FUNCTIONS.keys() | FLIPPER_FUNCTIONS.keys() | {"SUPERBLOCK"})

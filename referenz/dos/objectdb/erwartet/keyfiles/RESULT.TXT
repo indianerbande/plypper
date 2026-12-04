@@ -1,0 +1,14 @@
+created=L:T
+created=L:T
+created=N:0
+created=L:T
+reopened=L:T
+reopened=L:T
+reopened=N:2
+field=C:QTY
+field=N:5
+field=N:0
+first=C:a    
+first=N:-7
+second=C:A    
+second=N:9
