@@ -89,6 +89,8 @@ SPECIAL_SCANS = {**{key: ord(char) for char, key in WINDOWS_KEYS.items()},
 
 def color_attribute(text):
     content = "".join(text.upper().split())
+    if content == "I":
+        return 0x70
     bright = "+" in content
     blink = "*" in content
     foreground, _, background = content.replace("+", "").replace("*", "").partition("/")

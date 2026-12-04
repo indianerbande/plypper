@@ -34,6 +34,7 @@ class Get:
     name: str = ""
     normal_color: int | None = None
     active_color: int | None = None
+    invisible: bool = False
     editor: "Editor | None" = field(default=None, init=False, repr=False, compare=False)
 
     def __post_init__(self):
@@ -214,14 +215,15 @@ class Editor:
         column = field.editable[self.position]
         self.offset = max(0, min(self.offset, column), column - field.visible_width + 1)
         color = field.active_color if self.intensity else field.normal_color
-        screen.write(field.row, field.col, self.buffer[self.offset:self.offset + field.visible_width], color)
+        if not field.invisible:
+            screen.write(field.row, field.col, self.buffer[self.offset:self.offset + field.visible_width], color)
         screen.cursor(field.row, field.col + column - self.offset)
 
     def close(self, screen):
         field = self.field
         if field.editor is self:
             field.editor = None
-        if field.normal_color is not None or field.active_color is not None:
+        if not field.invisible and (field.normal_color is not None or field.active_color is not None):
             cursor = screen.row, screen.col
             screen.write(field.row, field.col, field.display_value()[:field.visible_width], field.normal_color)
             screen.cursor(*cursor)

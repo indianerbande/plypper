@@ -38,7 +38,9 @@ SOURCES = {
     "fall131": (), "fall132": (), "fall133": (), "fall134": (), "fall135": (),
     "fall136": (), "fall137": (), "fall138": (), "fall139": (), "fall140": (),
     "fall141": (), "fall142": (), "fall143": (),
+    "fall144": (), "fall145": (), "fall146": (), "fall147": (),
 }
+TPC_CASES = {"fall144", "fall145", "fall146", "fall147"}
 TEXT_PANEL_CASES = {"fall125", "fall126", "fall127", "fall128", "fall129", "fall131", "fall133", "fall134", "fall135"}
 TABLES = {
     "fall07": ("STOCK.DBF", "FLAGS.DBF"), "fall08": ("ITEMS.DBF",), "fall09": ("ITEMS.DBF",),
@@ -59,6 +61,7 @@ INPUT_FILES = {
     "fall131": ("FROMDOS.CAD", "FROMHOST.CAD"),
 }
 OUTPUT_FILES = {
+    "fall144": ("SETUP.INI", "SETUP.BAK", "NEW.CFG", "NEW.SIK"),
     "fall100": ("FIXED.TXT", "PLAIN.TXT", "QUOTED.TXT"),
     "fall101": ("BLOCK.TXT", "TYPED.TXT", "PRINTED.PRN"),
     "fall102": ("DISPA.TXT", "DISPB.TXT", "LISTA.TXT", "LISTB.TXT"),
@@ -165,7 +168,21 @@ def run_original(case, emulator, *, read_from=None):
         (work / "READ.PRG").rename(work / "CHECK.PRG")
         copy_data_files(case, read_from, work)
     link_source = case if (case / "programm.lnk").is_file() else ROOT
-    copy_sources(link_source, work, ("programm.lnk",))
+    if case.name in TPC_CASES:
+        tpc = Path(os.environ.get("TPC_ROOT", LOCAL / "tpc"))
+        linker_script = case / "programm.lnk" if link_source == case else ROOT / "TPC.LNK"
+        copy_sources(linker_script.parent, work, (linker_script.name,))
+        if linker_script.name != "programm.lnk":
+            (work / linker_script.name).rename(work / "programm.lnk")
+        files = ["LIB/TPC.LIB", "LIB/CT.LIB", "LIB/SUPERCLS.LIB"]
+        if b"CTGR.OBJ" in linker_script.read_bytes().upper():
+            files.append("OBJ/CTGR.OBJ")
+        for name in files:
+            if not (tpc / name).is_file():
+                raise SystemExit(f"TPC-Referenzdatei fehlt: {tpc / name}. TPC_ROOT kann den Pfad festlegen.")
+            copyfile(tpc / name, work / Path(name).name)
+    else:
+        copy_sources(link_source, work, ("programm.lnk",))
     if b"CTUS.OBJ" in (work / "programm.lnk").read_bytes().upper():
         driver = Path(os.environ.get("CT53_WINDOW_DRIVER", LOCAL / "c/CATOOLS/LIB/CTUS.OBJ"))
         if not driver.is_file():
@@ -270,6 +287,8 @@ def check_program(work, case, reference, emulator=None):
     link = case / "programm.lnk"
     ct53 = link.is_file() and b"CT53.LIB" in link.read_bytes().upper()
     environment = {"PLYPPER_CT_LIBRARY": "CT53" if ct53 else "CT"}
+    if case.name in TPC_CASES:
+        environment["PLYPPER_LIBRARY_PROFILE"] = "tpc"
     if case.name == "fall143":
         image = work / "WORK.IMG"
         create_diskette(image)

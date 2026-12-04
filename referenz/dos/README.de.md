@@ -107,6 +107,10 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - [Fall 141 · CT.CH, Schreibschutz, Bildschirmuhr und Zeitgeber](fall141/README.de.md)
 - [Fall 142 · Tastaturregeln aus CT.CH](fall142/README.de.md)
 - [Fall 143 · Datenträgerkennung und FAT-Prüfsumme](fall143/README.de.md)
+- [Fall 144 · TPC-Profile, Übertragungspakete und Serienbriefe](fall144/README.de.md)
+- [Fall 145 · TPC-Tabellenansichten und DBF-Operationen](fall145/README.de.md)
+- [Fall 146 · TPC-Dialoge, Tastatur und Textbildschirm](fall146/README.de.md)
+- [Fall 147 · TPC-Dateien, Verzeichnisse und Dateiauswahl](fall147/README.de.md)
 
 ## Originalbeispiele der Tools
 

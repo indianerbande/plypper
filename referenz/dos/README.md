@@ -107,6 +107,10 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - [Case 141 · CT.CH, write protection, the displayed clock and timers](fall141/README.md)
 - [Case 142 · CT.CH keyboard rules](fall142/README.md)
 - [Case 143 · Volume labels and FAT checksums](fall143/README.md)
+- [Case 144 · TPC profiles, transfer packets and mail merge](fall144/README.md)
+- [Case 145 · TPC table browsers and DBF operations](fall145/README.md)
+- [Case 146 · TPC dialogs, keyboard and text display](fall146/README.md)
+- [Case 147 · TPC files, directories and file selection](fall147/README.md)
 
 ## Original Tools examples
 

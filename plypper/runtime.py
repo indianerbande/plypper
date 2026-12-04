@@ -243,6 +243,7 @@ class Runtime:
         self.inspection_steps = None
         self.entry = program["entry"]
         self.program_path = Path(program_path or self.entry)
+        self.tpc_profile = os.environ.get("PLYPPER_LIBRARY_PROFILE", "").casefold() == "tpc"
         self.program_arguments = program_arguments
         self.cancel_enabled = True
         self.printer = Printer(self.program_path)
@@ -313,6 +314,7 @@ class Runtime:
         self.input_sites = {id(routine["code"]): (name, routine["input_lines"])
                             for name, routine in self.routines.items() if "input_lines" in routine}
         self.keys.legacy = program.get("s87_keys", False)
+        self.current_routine = ""
         self.input_site = ("", 0, 0)
         self.input_started = False
         self.tools_key_names = {}
@@ -370,11 +372,14 @@ class Runtime:
         if name in self.routines:
             routine = self.routines[name]
             pending = len(self.superclasses.building)
+            previous, self.current_routine = self.current_routine, name
             try:
                 return self.execute(routine["code"], routine["parameters"], args, {})
             except BaseException:
                 del self.superclasses.building[pending:]
                 raise
+            finally:
+                self.current_routine = previous
         values = [arg.value if isinstance(arg, Cell) else arg for arg in args]
         if name == "DATATYPE":
             argument = args[0] if args else None
@@ -409,8 +414,17 @@ class Runtime:
             return block
         if name == "EVAL" and values and isinstance(values[0], SuperBlock):
             return self.eval(values[0], *args[1:])
-        if name in BUILTINS:
-            return BUILTINS[name](self, *values)
+        if name == "TRANSDB" and args and isinstance(args[0], Cell):
+            return TPC_FUNCTIONS[name](self, *values, reference=args[0])
+        if self.tpc_profile and name in TPC_FUNCTIONS:
+            function = TPC_FUNCTIONS[name]
+        else:
+            function = BUILTINS.get(name)
+        if function is not None:
+            result = function(self, *values)
+            if name in ("UPRIGHT", "DELEXT") and args and isinstance(args[0], Cell):
+                args[0].value = result
+            return result
         if name in FLIPPER_FUNCTIONS:
             if self.flipper is None:
                 self.flipper = Flipper(self.terminal, self.printer)
@@ -917,6 +931,13 @@ class Runtime:
                 except OSError:
                     continue
         return ""
+
+    def memo_write(self, name, content):
+        try:
+            atomic_write(self.work_areas.paths.location(name, ""), content.encode("cp437") + b"\x1a")
+        except OSError:
+            return False
+        return True
 
     def set_cancel(self, value=None):
         previous = self.cancel_enabled
@@ -1635,10 +1656,16 @@ class Runtime:
         binding = Block([], [["CONST", text], ["CALL", "_PLYPPER_KEYBOARD", 1], ["RETURN"]], {}) if text else None
         self.set_key(code, binding)
 
-    def wait_for_key(self, prompt="Press any key to continue..."):
+    def wait_for_key(self, prompt="Press any key to continue...", *, binding_site=None):
         self.qout(prompt)
         with self.keys.input_mode(1):
-            code = self.inkey(0)
+            while True:
+                code = self.inkey(0)
+                binding = self.key_bindings.get(code)
+                if binding is None:
+                    break
+                caller, line = binding_site or (self.current_routine, self.input_site[1])
+                self.eval(binding, caller, line, "")
         if 32 <= code <= 255:
             key = bytes((code,)).decode("cp437")
             self.qqout(key)
@@ -2590,7 +2617,9 @@ BUILTINS = {
     "_PLYPPER_UNSUPPORTED_COMMAND": Runtime.unsupported_command,
     "DOSPARAM": lambda vm: " ".join(vm.program_arguments),
     "EXENAME": Runtime.exe_name,
+    "USED": lambda vm: vm.work_areas.current.table is not None,
     "MEMOREAD": Runtime.memo_read,
+    "MEMOWRIT": Runtime.memo_write,
     "SECONDS": Runtime.seconds,
     "TIME": lambda vm: vm.dos_clock.now().strftime("%H:%M:%S"),
     "SETCANCEL": Runtime.set_cancel,
@@ -2606,7 +2635,6 @@ BUILTINS = {
     "NNETWHOAMI": lambda vm: "",
     "NNETSTAID": lambda vm: "",
     "NNETSTANUM": lambda vm: 0,
-    "DELEXT": lambda vm, name: name.partition(".")[0],
     "ISDBF": lambda vm, name=None: is_dbf(name),
     "RESTSCREEN": lambda vm, *args: vm.terminal.restore_screen(*args),
     "MEMOEDIT": Runtime.memo_edit,
