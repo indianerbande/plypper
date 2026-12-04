@@ -131,6 +131,12 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - [Case 165 · Date conversion and monitor palettes](fall165/README.md)
 - [Case 166 · Linked DIO modules, GET and DBF](fall166/README.md)
 - [Case 167 · WCL directory settings with Escape](fall167/README.md)
+- [Case 168 · DIO4CL52 · Named windows](fall168/README.md)
+- [Case 169 · DIO4CL52 · Menu levels, cursor and checksum](fall169/README.md)
+- [Case 170 · DIO4CL52 · Full source link and indexed DBF](fall170/README.md)
+- [Case 171 · DIO4CL52 · Dates, version and palettes](fall171/README.md)
+- [Case 172 · DIO4CL52 · WCL 3.1 directory dialog](fall172/README.md)
+- [Case 173 · DIO4CL52 · GET insert indicator](fall173/README.md)
 
 ## Original Tools examples
 

@@ -1,6 +1,6 @@
 # DIO4CL53.LIB
 
-[English](dio4cl53.md)
+[English](dio4cl53.md) · [DIO4CL52 / WCL 3.1](dio4cl52.de.md)
 
 Die DOS-Bibliothek enthält 156 öffentliche Symbole in 17 Objektmodulen. 153 davon sind aus Clipper aufrufbar. Die übrigen drei sind C-Hilfssymbole in DIODATES. Das Inventar enthält Modul und exakte Schreibweise beim Linken, einschließlich der auf zehn Zeichen gekürzten Namen wie `WINTEXTCOL`. Fall 166 prüft außerdem die 144 Symbole der Clipper-Module und die zwölf residenten Symbole des C-Moduls in der Blinker-Map des Originals. [Exportinventar](../../referenz/dos/fall164/erwartet/EXPORTS.TXT)
 

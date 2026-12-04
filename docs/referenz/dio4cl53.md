@@ -1,6 +1,6 @@
 # DIO4CL53.LIB
 
-[Deutsch](dio4cl53.de.md)
+[Deutsch](dio4cl53.de.md) · [DIO4CL52 / WCL 3.1](dio4cl52.md)
 
 The DOS library has 156 public symbols in 17 object modules. Clipper can call 153 of them. The other three are C helpers in DIODATES. The inventory preserves the module and the exact linker spelling, including ten-character names such as `WINTEXTCOL`. Case 166 also checks the 144 Clipper-module symbols and the 12 resident C-module symbols in the original Blinker map. [Export inventory](../../referenz/dos/fall164/erwartet/EXPORTS.TXT)
 

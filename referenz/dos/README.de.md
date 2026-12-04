@@ -131,6 +131,12 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - [Fall 165 · Datumsumrechnung und Monitorfarben](fall165/README.de.md)
 - [Fall 166 · Gelinkte DIO-Module, GET und DBF](fall166/README.de.md)
 - [Fall 167 · WCL-Verzeichniseinstellungen mit Escape](fall167/README.de.md)
+- [Fall 168 · DIO4CL52 · Benannte Fenster](fall168/README.de.md)
+- [Fall 169 · DIO4CL52 · Menüebenen, Cursor und Prüfsumme](fall169/README.de.md)
+- [Fall 170 · DIO4CL52 · Vollständiger Link und indizierte DBF](fall170/README.de.md)
+- [Fall 171 · DIO4CL52 · Datum, Version und Farbdateien](fall171/README.de.md)
+- [Fall 172 · DIO4CL52 · WCL-3.1-Verzeichnisdialog](fall172/README.de.md)
+- [Fall 173 · DIO4CL52 · Einfügeanzeige im GET](fall173/README.de.md)
 
 ## Originalbeispiele der Tools
 

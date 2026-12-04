@@ -1,4 +1,4 @@
-"""DIO4CL53 named windows and monitor colors."""
+"""DIO named windows and monitor colors."""
 
 from functools import partial
 
@@ -80,7 +80,10 @@ def set_argument(ref, value):
     return value
 
 
-def region(terminal, top, left, bottom, right):
+def region(vm, top, left, bottom, right):
+    terminal = vm.terminal
+    if vm.library_profile == "dio4cl52":
+        return max(0, top), max(0, left), min(bottom, terminal.row_count - 1), min(right, terminal.column_count - 1)
     return (max(0, top), max(0, left), min(bottom + 1, terminal.row_count - 1),
             min(right + 2, terminal.column_count - 1))
 
@@ -101,8 +104,11 @@ def open_window(vm, name=None, y=None, x=None, height=None, width=None, style=No
         border_color = set_argument(border, vm.invoke("WINBORDERCOLOR", []))
     if text_color is None:
         text_color = set_argument(text, vm.invoke("WINTEXTCOLOR", []))
-    bounds = region(t, top, left, bottom, right)
-    put(vm, window_key(name), [top, left, bottom, right, t.row, t.col, t.cursor_style,
+    bounds = region(vm, top, left, bottom, right)
+    earlier = vm.library_profile == "dio4cl52"
+    # The 5.2 object linked with the reference runtime stores PRow() alongside Col().
+    saved_row = vm.printer.row if earlier else t.row
+    put(vm, window_key(name), [top, left, bottom, right, saved_row, t.col, t.cursor_style,
                                t.set_color(), t.save(*bounds)])
     if vm.find_memvar("W_WINDOW") is None:
         for key, value in (("W_NR", 0), ("W_W", [None] * 25), ("W_T", 0), ("W_L", 0), ("W_C", "w/n,n/w")):
@@ -115,9 +121,12 @@ def open_window(vm, name=None, y=None, x=None, height=None, width=None, style=No
     put(vm, "CDISP", left)
 
     mode = argument(style, "S")[:1].upper()
-    color_window(t, top + 1, left + 2, bounds[2], bounds[3], "N+/N")
+    if not earlier:
+        color_window(t, top + 1, left + 2, bounds[2], bounds[3], "N+/N")
     framed = mode != "N"
-    if framed:
+    if framed and earlier:
+        vm.invoke("DISPBOX", [top, left, bottom, right, 2 if mode == "D" else 1, border_color])
+    elif framed:
         edge = [top, left, bottom, right, border_color]
         if mode == "D":
             edge.append(True)
@@ -125,11 +134,12 @@ def open_window(vm, name=None, y=None, x=None, height=None, width=None, style=No
     t.set_color(text_color)
     inset = int(framed)
     t.scroll_rectangle(top + inset, left + inset, bottom - inset, right - inset)
-    t.cursor(top + inset, left + inset)
+    if framed or not earlier:
+        t.cursor(top + inset, left + inset)
     if isinstance(title, str) and title:
         if framed:
             start, end = "╣╠" if mode == "D" else "┤├"
-            attr = vm.invoke("SWITCHCOLOR", [border_color])
+            attr = border_color if earlier else vm.invoke("SWITCHCOLOR", [border_color])
             t.write(top, left + 2, start + title + end, color_attribute(attr) if attr else None)
         attr = vm.invoke("WINTITLECOLOR", [])
         t.write(top, left + 2 + inset, title, color_attribute(attr) if attr else None)
@@ -162,7 +172,7 @@ def close_window(vm, name=None):
         key = window_key(name)
         top, left, bottom, right, row, col, cursor, spec, screen = variable(vm, key)
         t = vm.terminal
-        t.restore_screen(*region(t, top, left, bottom, right), screen)
+        t.restore_screen(*region(vm, top, left, bottom, right), screen)
         t.set_color(spec)
         t.cursor(row, col)
         t.set_cursor_style(cursor)

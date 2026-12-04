@@ -34,6 +34,7 @@ from .memfile import decode_mem, encode_mem
 from .numeric import FormattedNumber, NUMERIC_TYPES, number_text, parse_number, picture_number, rounded_number
 from .oop import Decision, Desktop, Message, OopObject, OopSystem, PromptMenu, Window, input_box, yes_no
 from .dio import DIO_FUNCTIONS
+from .dio52 import DIO52_FUNCTIONS, show_scoreboard
 from .dio_support import DIO_RUNTIME
 from .reicom import REICOM_FUNCTIONS, REICOM_REFERENCES
 from .rcoop import RCOOP_FUNCTIONS, RCOOP_LINK_NAMES, RCOOP_REFERENCES
@@ -246,6 +247,9 @@ TOOLS_PROFILE_OPTIONS = {
 TOOLS_PROFILE_DEFAULT = "000001100010100101000"
 
 
+DIO_PROFILES = {"dio4cl52": DIO52_FUNCTIONS, "dio4cl53": DIO_FUNCTIONS}
+
+
 class Runtime:
     def __init__(self, program, terminal=None, *, debugger=None, program_path=None, program_arguments=()):
         if (not isinstance(program, dict) or program.get("format") != FORMAT
@@ -262,11 +266,12 @@ class Runtime:
             profile: {name[:10]: name for name in self.routines if name[:10] in link_names}
             for profile, link_names in (
                 ("rcoop", RCOOP_LINK_NAMES), ("reicom", REICOM_FUNCTIONS),
-                ("dio4cl53", DIO_FUNCTIONS.keys() | REICOM_FUNCTIONS.keys() | {"SWITCHCOLO"}),
+                *((key, functions.keys() | REICOM_FUNCTIONS.keys() | {"SWITCHCOLO"})
+                  for key, functions in DIO_PROFILES.items()),
             )
         }
-        if program.get("library_profile") == "dio4cl53":
-            self.library_overrides["dio4cl53"].update(
+        if program.get("library_profile") in DIO_PROFILES:
+            self.library_overrides[self.library_profile].update(
                 (name[:10], name) for name in self.routines if not name.startswith("@"))
         self.oop_installed_desktop = os.environ.get("PLYPPER_OOP_DESKTOP", "").casefold() == "installed"
         self.program_arguments = program_arguments
@@ -461,11 +466,14 @@ class Runtime:
             return TPC_FUNCTIONS[name](self, *values, reference=args[0])
         if self.library_profile == "oop" and name == "SET":
             return system_option(self, *values)
-        if self.library_profile == "dio4cl53" and name in DIO_RUNTIME:
+        if self.library_profile == "dio4cl52" and name == "_PLYPPER_DIO52_SCOREBOARD":
+            return show_scoreboard(self)
+        if self.library_profile in DIO_PROFILES and name in DIO_RUNTIME:
             return DIO_RUNTIME[name](self, *values)
-        if self.library_profile == "dio4cl53" and name in DIO_FUNCTIONS:
-            return DIO_FUNCTIONS[name](self, *(args if name in ("OPENWIN", "ZEROTRIM") else values))
-        if self.library_profile in ("reicom", "dio4cl53") and name in REICOM_FUNCTIONS:
+        dio = DIO_PROFILES.get(self.library_profile)
+        if dio is not None and name in dio:
+            return dio[name](self, *(args if name in ("OPENWIN", "ZEROTRIM") else values))
+        if self.library_profile in ("reicom", "dio4cl52", "dio4cl53") and name in REICOM_FUNCTIONS:
             return REICOM_FUNCTIONS[name](self, *(args if name in REICOM_REFERENCES else values))
         if self.library_profile == "rcoop" and name in RCOOP_FUNCTIONS:
             return RCOOP_FUNCTIONS[name](self, *(args if name in RCOOP_REFERENCES else values))
@@ -688,7 +696,7 @@ class Runtime:
             self.private.pop()
 
     def execute_frame(self, code, locals_, private, args, *, begin=0, limit=None, stack=None, last_call=None):
-        if last_call is None and self.library_profile == "dio4cl53":
+        if last_call is None and self.library_profile in DIO_PROFILES:
             last_call = Cell()
         if stack is None:
             stack = []
@@ -993,7 +1001,7 @@ class Runtime:
                         self.eval(self.format_procedure)
                     fields = self.get_list(locals_)
                     save = bool(operands and operands[0])
-                    if self.library_profile == "dio4cl53" and "READMODAL" in self.routines:
+                    if self.library_profile in DIO_PROFILES and "READMODAL" in self.routines:
                         self.invoke("READMODAL", [fields])
                         if not save:
                             fields.clear()
@@ -3059,6 +3067,6 @@ BUILTINS = {
     "TOKENEND": lambda vm: vm.tokens.ended(),
 }
 
-BUILTIN_NAMES = (DIO_RUNTIME.keys() | DIO_FUNCTIONS.keys() | REICOM_FUNCTIONS.keys() | RCOOP_FUNCTIONS.keys() | BUILTINS.keys() | {"FREAD", "STRSWAP", "TOKENINIT", "DATATYPE"} | DATABASE_FUNCTIONS.keys() | WORK_AREA_FUNCTIONS.keys()
+BUILTIN_NAMES = ({"_PLYPPER_DIO52_SCOREBOARD"} | DIO_RUNTIME.keys() | DIO52_FUNCTIONS.keys() | REICOM_FUNCTIONS.keys() | RCOOP_FUNCTIONS.keys() | BUILTINS.keys() | {"FREAD", "STRSWAP", "TOKENINIT", "DATATYPE"} | DATABASE_FUNCTIONS.keys() | WORK_AREA_FUNCTIONS.keys()
                  | TOOLS_FUNCTIONS.keys() | SEARCH_FUNCTIONS.keys() | SCREEN_FUNCTIONS.keys() | TRIGONOMETRY.keys()
                  | SUPERCLASS_FUNCTIONS.keys() | FLIPPER_FUNCTIONS.keys() | {"SUPERBLOCK"})
