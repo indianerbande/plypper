@@ -50,7 +50,7 @@ class Field:
         if (kind not in ("C", "N", "L", "D", "M") or type(decimals) is not int
                 or (kind != "N" and decimals != 0)):
             raise ValueError(f"Unsupported DBF field type: {kind} with {decimals} decimals")
-        limit = {"C": 254, "N": 20, "L": 1, "D": 8, "M": 10}[kind]
+        limit = {"C": 255, "N": 20, "L": 1, "D": 8, "M": 10}[kind]
         if (type(length) is not int or not 1 <= length <= limit or not 0 <= decimals < length
                 or (kind in ("D", "M") and length != limit)):
             raise ValueError(f"Invalid DBF field length: {length}")

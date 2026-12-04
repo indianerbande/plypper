@@ -16,6 +16,7 @@ class SuperClass:
     fields: dict = field(default_factory=dict)
     methods: dict = field(default_factory=dict)
     message_names: dict = field(default_factory=dict)
+    setter_names: dict = field(default_factory=dict)
     field_visibility: str = "E"
     method_visibility: str = "E"
 

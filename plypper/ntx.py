@@ -19,6 +19,7 @@ SIGNATURE = 0x0006
 DESCENDING_SIGNATURE = 0x0007
 HEADER = struct.Struct("<HHIIHHHHH")
 KEY_EXPR_SIZE = 256
+MAX_KEY_LENGTH = 256
 KEY_PREFIX = struct.Struct("<II")
 WORD = struct.Struct("<H")
 NEGATIVE_DIGITS = bytes.maketrans(b"0123456789", b",+*)('&%$#")
@@ -38,7 +39,7 @@ class KeyLayout:
     @classmethod
     def from_value(cls, value):
         if isinstance(value, str):
-            return cls("C", len(value.encode("cp437")))
+            return cls("C", min(len(value.encode("cp437")), MAX_KEY_LENGTH))
         if isinstance(value, ClipperDate):
             return cls("D", 8)
         if type(value) in NUMERIC_TYPES:
@@ -87,8 +88,8 @@ class KeyExpression:
         layout = KeyLayout.from_value(evaluate(table, sample, 1))
         if header is not None:
             layout = KeyLayout(layout.kind, *header)
-        if not 1 <= layout.length <= 254:
-            raise ValueError("An NTX key must contain 1 to 254 bytes")
+        if not 1 <= layout.length <= MAX_KEY_LENGTH:
+            raise ValueError("An NTX key must contain 1 to 256 bytes")
         return cls(text, layout, evaluate=evaluate)
 
     def encode(self, value):
@@ -172,7 +173,7 @@ def read_index(path, table, compile_expression=None):
             or signature != (DESCENDING_SIGNATURE if descending else SIGNATURE)):
         raise ValueError(f"Unsupported NTX index options: {path}")
     unique = bool(data[flags])
-    if (not 1 <= key_length <= 254 or item_size != key_length + KEY_PREFIX.size
+    if (not 1 <= key_length <= MAX_KEY_LENGTH or item_size != key_length + KEY_PREFIX.size
             or capacity < 2 or half != capacity // 2
             or WORD.size + (capacity + 1) * (WORD.size + item_size) > BLOCK_SIZE
             or root == 0):

@@ -41,11 +41,14 @@ SOURCES = {
     "fall141": (), "fall142": (), "fall143": (),
     "fall144": (), "fall145": (), "fall146": (), "fall147": (), "fall148": (), "fall149": (),
     "fall150": (), "fall151": (), "fall152": (), "fall153": (), "fall154": (),
+    "fall155": (), "fall156": (), "fall157": (), "fall158": (), "fall159": (),
 }
+RCOOP_CASES = {"fall155", "fall156", "fall157", "fall158", "fall159"}
 TPC_CASES = {"fall144", "fall145", "fall146", "fall147"}
 OOP_CASES = {"fall148", "fall149", "fall150", "fall151", "fall152", "fall153", "fall154"}
 TEXT_PANEL_CASES = {"fall125", "fall126", "fall127", "fall128", "fall129", "fall131", "fall133", "fall134", "fall135"}
 TABLES = {
+    "fall155": ("STOCK.DBF",), "fall159": ("COPIED.DBF",),
     "fall07": ("STOCK.DBF", "FLAGS.DBF"), "fall08": ("ITEMS.DBF",), "fall09": ("ITEMS.DBF",),
     "fall10": ("DATES.DBF",), "fall11": ("NOTES.DBF",), "fall13": ("PEOPLE.DBF",),
     "fall23": ("DATA.DBF",),
@@ -64,6 +67,8 @@ INPUT_FILES = {
     "fall131": ("FROMDOS.CAD", "FROMHOST.CAD"),
 }
 OUTPUT_FILES = {
+    "fall156": ("SCREENS.BIN",), "fall157": ("WINDOWS.BIN",), "fall159": ("SCREENS.BIN", "DIALOGS.BIN", "DBWORK.BIN"),
+    "fall158": ("CHECK.INI",),
     "fall150": ("WINDOWS.BIN",),
     "fall152": ("SCREENS.BIN",),
     "fall154": ("INPUT.BIN",),
@@ -78,6 +83,8 @@ OUTPUT_FILES = {
 MEM_FILES = {"fall105": ("ALLVARS.MEM", "EXCEPT.MEM", "LIKEVAR.MEM", "NOVARS.MEM", "SELECTED.MEM")}
 FPT_HEADERS = {"fall106": ("NOTES.FPT",)}
 EXCHANGES = {
+    "fall155": ("STOCK.DBF", "BYCOD.NTX"),
+    "fall157": ("TEST.DBF", "TEST.DBT", "TEST.NTX"),
     "fall09": ("ITEMS.DBF", "ITEMS.NTX"),
     "fall11": ("NOTES.DBF", "NOTES.DBT"),
     "fall13": ("PEOPLE.DBF", "CODES.NTX", "GROUPS.NTX"),
@@ -174,7 +181,15 @@ def run_original(case, emulator, *, read_from=None):
         (work / "READ.PRG").rename(work / "CHECK.PRG")
         copy_data_files(case, read_from, work)
     link_source = case if (case / "programm.lnk").is_file() else ROOT
-    if case.name in TPC_CASES or case.name in OOP_CASES:
+    if case.name in RCOOP_CASES:
+        installation = Path(os.environ.get("RCOOP_ROOT", LOCAL / "rcoop"))
+        copy_sources(link_source, work, ("programm.lnk",))
+        for filename in ("LIB/RCOOP.LIB", "LIB/SUPERCLS.LIB", "LIB/CT.LIB", "INCLUDE/RCOOP.CH", "INCLUDE/REICOM.CH"):
+            origin = installation / filename
+            if not origin.is_file():
+                raise SystemExit(f"RCOOP-Referenzdatei fehlt: {origin}. RCOOP_ROOT kann den Pfad festlegen.")
+            copyfile(origin, work / origin.name)
+    elif case.name in TPC_CASES or case.name in OOP_CASES:
         library = "OOP" if case.name in OOP_CASES else "TPC"
         variable = library + "_ROOT"
         installation = Path(os.environ.get(variable, LOCAL / library.lower()))
@@ -201,10 +216,15 @@ def run_original(case, emulator, *, read_from=None):
             raise SystemExit(f"Clipper-5.3-Fenstertreiber fehlt unter {driver}")
         copyfile(driver, work / "CTUS.OBJ")
     copy_sources(ROOT, work, ("programm.bat",))
-    if case.name in ("fall136", "fall154"):
+    if case.name in ("fall136", "fall154", "fall159"):
         from tastenlauf import timer_program
 
-        keys = [scan for scan, _ in window_input()] if case.name == "fall136" else [0x2d, 0x15, 0x1c]
+        if case.name == "fall136":
+            keys = [scan for scan, _ in window_input()]
+        elif case.name == "fall154":
+            keys = [0x2d, 0x15, 0x1c]
+        else:
+            keys = [0x50, 0x1c, 0x01]  # Down and Enter in Popup(), then Escape in Popup2().
         scans = [code for scan in keys for code in (scan, scan | 0x80)]
         (work / "KEYS.COM").write_bytes(timer_program(scans, first_key_ticks=24, scan_codes=True))
         batch = work / "programm.bat"
@@ -294,6 +314,12 @@ def check_program(work, case, reference, emulator=None):
         link_map = (reference / "CHECK.MAP").read_text(encoding="cp437")
         exports = re.findall(r"^\s*[0-9A-F]+H\s+1\s+\d+\s+(\w+)\s+OOP\s*$", link_map, re.MULTILINE)
         compare("OOP.LIB linker exports", sorted(set(exports)), (case / "erwartet/EXPORTS.TXT").read_text().splitlines())
+    if case.name == "fall158" and emulator is not None:
+        expected_exports = (case / "erwartet" / "EXPORTS.TXT").read_text().splitlines()
+        modules = {line.split()[0] for line in expected_exports}
+        link_map = (reference / "CHECK.MAP").read_text(encoding="cp437")
+        publics = re.findall(r"^\s*[0-9A-F]+H\s+1\s+\d+\s+(\w+)\s+(\w+)\s*$", link_map, re.MULTILINE)
+        compare("RCOOP.LIB linker exports", sorted(f"{mod} {sym}" for sym, mod in publics if mod in modules), expected_exports)
     for name in INPUT_FILES.get(case.name, ()):
         copyfile(case / name, work / name)
     expected = case / "erwartet" / "PLYPPER.TXT"
@@ -304,7 +330,9 @@ def check_program(work, case, reference, emulator=None):
     link = case / "programm.lnk"
     ct53 = link.is_file() and b"CT53.LIB" in link.read_bytes().upper()
     environment = {"PLYPPER_CT_LIBRARY": "CT53" if ct53 else "CT"}
-    if case.name in TPC_CASES:
+    if case.name in RCOOP_CASES:
+        environment["PLYPPER_LIBRARY_PROFILE"] = "rcoop"
+    elif case.name in TPC_CASES:
         environment["PLYPPER_LIBRARY_PROFILE"] = "tpc"
     elif case.name in OOP_CASES:
         environment["PLYPPER_LIBRARY_PROFILE"] = "oop"
@@ -318,6 +346,8 @@ def check_program(work, case, reference, emulator=None):
         input_bytes = b"".join(data for _, data in window_input())
     elif case.name == "fall154":
         input_bytes = b"xy\r"
+    elif case.name == "fall159":
+        input_bytes = b"\x1b[B\r\x1b"
     result = check_execution(work, bytecode, reference, case.name, environment=environment,
                              expected_result=expected if known_difference else None,
                              text_panel=case.name in TEXT_PANEL_CASES, input_bytes=input_bytes)
@@ -329,6 +359,15 @@ def check_program(work, case, reference, emulator=None):
         compare(f"{case.name} DBF-Felder und Datensätze in {name}", dbf_layout(work / name), dbf_layout(reference / name))
     for name in OUTPUT_FILES.get(case.name, ()):
         compare(f"{case.name} Datei {name}", (work / name).read_bytes(), (reference / name).read_bytes())
+    if case.name == "fall159":
+        # The DOS clock supplies the timestamp. Compare all remaining bytes, including stack lines.
+        stamp = rb"(?m)^(Error: )\d{2}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}\r$"
+        logs = []
+        for directory in (work, reference):
+            data, count = re.subn(stamp, rb"\1<clock>\r", (directory / "ERRFILE.LOG").read_bytes())
+            compare("fall159 error timestamp", count, 1)
+            logs.append(data)
+        compare("fall159 error log", *logs)
     for name in MEM_FILES.get(case.name, ()):
         compare(f"{case.name} Variablen in {name}", mem_variables(work / name), mem_variables(reference / name))
     for name in FPT_HEADERS.get(case.name, ()):
@@ -348,7 +387,8 @@ def check_exchange(work, case, reference, emulator):
         reader = work / name
         bytecode = compile_plypper(reader, case / "READ.PRG", original_reader)
         copy_data_files(case, data, reader)
-        check_execution(reader, bytecode, original_reader, name)
+        profile = {"PLYPPER_LIBRARY_PROFILE": "rcoop"} if case.name in RCOOP_CASES else None
+        check_execution(reader, bytecode, original_reader, name, environment=profile)
         if case.name in WRITABLE_EXCHANGES:
             for table in TABLES[case.name]:
                 compare(f"{name}: DBF nach Update", dbf_layout(reader / table), dbf_layout(original_reader / table))
@@ -360,9 +400,9 @@ def check_exchange(work, case, reference, emulator):
             round_trip = run_original(case, emulator, read_from=work / "dos-dateien")
             compare("DOS liest von plypper geänderte Originaldateien",
                     (round_trip / "RESULT.TXT").read_bytes(), (original_reader / "RESULT.TXT").read_bytes())
-        print(f"Fall {case.name[-2:]}. Die Dateien sind in beide Richtungen lesbar.")
+        print(f"Fall {case.name.removeprefix('fall')}. Die Dateien sind in beide Richtungen lesbar.")
     else:
-        print(f"Fall {case.name[-2:]}. Die Dateien beider Systeme liefern denselben Inhalt.")
+        print(f"Fall {case.name.removeprefix('fall')}. Die Dateien beider Systeme liefern denselben Inhalt.")
 
 
 def main():

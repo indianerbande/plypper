@@ -1,0 +1,26 @@
+컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴�
+Error: 12/04/26 12:51:43
+컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴컴�
+
+Division by Zero!
+
+Error ...
+
+ErrorObject:<Instance> contains:
+            OsCode       =           0
+            SubCode      =        1340
+            SubSystem    =  BASE
+            GenCode      =           5
+            Description  =  Zero divisor
+            Filename     =  
+            Operation    =  /
+
+            Args[   1] -> ValType: N  =          17
+            Args[   2] -> ValType: N  =           0
+
+Procedure/Function Depth:
+
+Called by  CHECKERROR(171)  
+Called by  MAIN(76)  
+
+

@@ -18,4 +18,8 @@ def new_instance(vm, name, fields, methods, *, readonly=(), protected=()):
         definition = registry.handles[handle]
         # Clipper's linker retains ten characters of each public symbol.
         definition.message_names = {key[:10]: key for key in (*definition.fields, *definition.methods)}
+        if vm.library_profile == "rcoop":
+            # The assignment message starts with an underscore, leaving nine
+            # characters for the field name. The last registered setter wins.
+            definition.setter_names = {key[:9]: key for key in definition.fields}
     return registry.new_object(definition.handle)

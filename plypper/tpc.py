@@ -241,7 +241,7 @@ def entry(vm, title=None, message=None, initial=None, width=None, picture=None, 
         screen.set_cursor_style(0)
 
 
-def yes_no(vm, title=None, message=None, default=None, colors=None):
+def yes_no(vm, title=None, message=None, default=None, colors=None, *, shadow_color="W/N"):
     screen = vm.terminal
     title, message = title or "", message or ""
     width = max(len(message), len(title)) + 8
@@ -251,7 +251,7 @@ def yes_no(vm, title=None, message=None, default=None, colors=None):
     saved = snapshot(screen, 5, left, 11, right + 2)
     try:
         screen.set_color(dialog_colors(vm) if colors is None else colors)
-        color_window(screen, 6, left + 2, 11, right + 2, "W/N")
+        color_window(screen, 6, left + 2, 11, right + 2, shadow_color)
         display_box(screen, 5, left, 10, right, " " * 9)
         display_box(screen, 6, left + 2, 9, right - 2, "╔═╗║╝═╚║ ")
         if title:

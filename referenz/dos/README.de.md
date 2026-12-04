@@ -118,6 +118,11 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - [Fall 152 · Menüs, Fenster und Dialoge](fall152/README.de.md)
 - [Fall 153 · System, Farben und Palette](fall153/README.de.md)
 - [Fall 154 · OOP.CH und originaler GET-Editor](fall154/README.de.md)
+- [Fall 155 · RCOOP-Tabellen, Datensätze und NTX-Indizes](fall155/README.de.md)
+- [Fall 156 · RCOOP-Bildschirm- und Menüklassen](fall156/README.de.md)
+- [Fall 157 · RCOOP-Systemtabellen, Benutzer, Skripte, Registry und Hilfe](fall157/README.de.md)
+- [Fall 158 · RCOOP-Exporte, Header und Konfiguration](fall158/README.de.md)
+- [Fall 159 · RCOOP-Dialoge, Fehlerbehandlung und DBF-Transfer](fall159/README.de.md)
 
 ## Originalbeispiele der Tools
 

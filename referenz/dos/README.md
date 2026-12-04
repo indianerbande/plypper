@@ -118,6 +118,11 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - [Case 152 · Menus, windows and dialogs](fall152/README.md)
 - [Case 153 · System, colors and palette](fall153/README.md)
 - [Case 154 · OOP.CH and the stock GET editor](fall154/README.md)
+- [Case 155 · RCOOP tables, records and NTX indexes](fall155/README.md)
+- [Case 156 · RCOOP screen and menu classes](fall156/README.md)
+- [Case 157 · RCOOP system tables, users, scripts, registry and help](fall157/README.md)
+- [Case 158 · RCOOP exports, headers and configuration](fall158/README.md)
+- [Case 159 · RCOOP dialogs, error handling and database transfer](fall159/README.md)
 
 ## Original Tools examples
 

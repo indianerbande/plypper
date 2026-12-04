@@ -385,7 +385,7 @@ class Form:
             screen.write(self.message_row, 0, message)
         screen.write(row, col, title, color)
 
-    def menu(self, initial):
+    def menu(self, initial, *, end_at_prompt=False):
         prompts, self.prompts = self.prompts, []
         if not prompts:
             return 0
@@ -414,7 +414,8 @@ class Form:
                     for index, (_, _, text, _) in enumerate(prompts, 1):
                         if text.lstrip().casefold().startswith(key):
                             self.show_prompt(prompts[position], screen.standard)
-                            self.show_prompt(prompts[index - 1], screen.enhanced, active=True)
+                            position = index - 1
+                            self.show_prompt(prompts[position], screen.enhanced, active=True)
                             return index
                     continue
                 else:
@@ -426,7 +427,11 @@ class Form:
                     self.show_prompt(prompts[position], screen.enhanced, active=True)
             return 0
         finally:
-            screen.cursor(screen.row_count - 2, 0)
+            if end_at_prompt:
+                row, col, text, _ = prompts[position]
+                screen.cursor(row, col + len(text))
+            else:
+                screen.cursor(screen.row_count - 2, 0)
 
     def edit(self, editor, key):
         if key == "insert":

@@ -1779,22 +1779,29 @@ def link(routines, builtins, *, debug=False):
     dependencies = known | announcements | {"DBFNTX", "DBFCDX", "_DBFCDX"}
     uses_classy = any(routine.classy for routine in routines)
     version = FORMAT_VERSION if uses_classy else 1
+    # RCOOP's error log includes Clipper procedure names and source line numbers.
+    error_installers = {"ERRORSYS", "REITCOMSYS", "REITCOMSYSTEM"}
+    report_error_lines = any(ins[0] == "CALL" and ins[1] in error_installers
+                             for routine in routines for ins in routine.code)
     for routine, name in zip(routines, routine_names):
         symbols = module_symbols[routine.module]
         missing = {dependency for dependency in routine.dependencies
                    if symbols.get(dependency, dependency) not in dependencies}
         definition = definitions[name]
         definition["code"] = linked_code(routine.code, symbols, known, missing, module_ids[routine.module])
-        # CT keyboard traps report the Clipper source line of the interrupted input call.
-        if any(ins[0] == "CALL" and ins[1] in ("INKEY", "INKEYTRAP") for ins in routine.code):
+        # Keyboard traps and EventError:Create() report the source line of their caller.
+        if any((ins[0] == "CALL" and ins[1] in ("INKEY", "INKEYTRAP"))
+               or (ins[0] == "CALL_MEMBER" and ins[1] == "CREATE") for ins in routine.code):
             line = 0
             sites = {}
             for pc, instruction in enumerate(routine.code):
                 if pc in routine.locations:
                     line = routine.locations[pc].line
-                if instruction[0] == "CALL":
+                if instruction[0] in ("CALL", "CALL_MEMBER"):
                     sites[str(pc)] = line
             definition["input_lines"] = sites
+        if report_error_lines and routine.locations:
+            definition["error_lines"] = {pc: loc.line for pc, loc in routine.locations.items()}
         if debug and routine.locations:
             definition["debug"] = {
                 "name": routine.name.removeprefix("@METHOD:"),

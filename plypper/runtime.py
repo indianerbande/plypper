@@ -33,6 +33,8 @@ from .memoedit import memoedit
 from .memfile import decode_mem, encode_mem
 from .numeric import FormattedNumber, NUMERIC_TYPES, number_text, parse_number, picture_number, rounded_number
 from .oop import Decision, Desktop, Message, OopObject, OopSystem, PromptMenu, Window, input_box, yes_no
+from .rcoop import RCOOP_FUNCTIONS, RCOOP_LINK_NAMES, RCOOP_REFERENCES
+from .rcoop_errors import handle_error as rcoop_error_handler
 from .oop_library import OOP_FUNCTIONS, OOP_REFERENCE_FUNCTIONS
 from .oop_system import system_option
 from .printer import Printer
@@ -247,6 +249,7 @@ class Runtime:
                 or program.get("version") not in range(1, FORMAT_VERSION + 1)):
             raise RuntimeFault("Unsupported bytecode format or version")
         self.routines = program["routines"]
+        self.rcoop_overrides = {name[:10]: name for name in self.routines if name[:10] in RCOOP_LINK_NAMES}
         self.debugger = debugger
         self.inspection_steps = None
         self.entry = program["entry"]
@@ -293,6 +296,7 @@ class Runtime:
         self.directories = DirectoryTools()
         self.system = SystemTools()
         self.errorlevel = 0
+        self.network_error = False
         self.error_handler = Block(["ERROR"], [["GET_LOCAL", "ERROR"], ["RAISE_ERROR"]], {})
         self.exact = False
         self.fixed = False
@@ -328,6 +332,9 @@ class Runtime:
         self.input_sites = {id(routine["code"]): (name, routine["input_lines"])
                             for name, routine in self.routines.items() if "input_lines" in routine}
         self.keys.legacy = program.get("s87_keys", False)
+        self.error_frames = []
+        self.error_lines = {id(r["code"]): {int(pc): line for pc, line in r["error_lines"].items()}
+                            for r in self.routines.values() if "error_lines" in r}
         self.current_routine = ""
         self.input_site = ("", 0, 0)
         self.input_started = False
@@ -386,10 +393,14 @@ class Runtime:
                         self.directories.restore()
 
     def invoke(self, name, args):
+        if self.library_profile == "rcoop" and name not in self.routines:
+            name = self.rcoop_overrides.get(name[:10], name)
         if name in self.routines:
             routine = self.routines[name]
             pending = len(self.superclasses.building)
             previous, self.current_routine = self.current_routine, name
+            if self.error_lines:
+                self.error_frames.append([name.split(":")[-1][:10], 0])
             try:
                 return character_value(self.execute(routine["code"], routine["parameters"], args, {}))
             except BaseException:
@@ -397,6 +408,8 @@ class Runtime:
                 raise
             finally:
                 self.current_routine = previous
+                if self.error_lines:
+                    self.error_frames.pop()
         values = [arg.value if isinstance(arg, Cell) else arg for arg in args]
         if name == "DATATYPE":
             argument = args[0] if args else None
@@ -435,6 +448,8 @@ class Runtime:
             return TPC_FUNCTIONS[name](self, *values, reference=args[0])
         if self.library_profile == "oop" and name == "SET":
             return system_option(self, *values)
+        if self.library_profile == "rcoop" and name in RCOOP_FUNCTIONS:
+            return RCOOP_FUNCTIONS[name](self, *(args if name in RCOOP_REFERENCES else values))
         if self.library_profile == "oop" and name in OOP_FUNCTIONS:
             function = OOP_FUNCTIONS[name]
         elif self.library_profile == "tpc" and name in TPC_FUNCTIONS:
@@ -463,7 +478,10 @@ class Runtime:
         if name in EMPTY_AREA_QUERIES and self.work_areas.current.table is None:
             return None
         if name in DATABASE_FUNCTIONS:
-            return DATABASE_FUNCTIONS[name](self.work_areas.current, *values)
+            result = DATABASE_FUNCTIONS[name](self.work_areas.current, *values)
+            if name == "DBAPPEND":
+                self.network_error = False
+            return result
         if name in WORK_AREA_FUNCTIONS:
             return WORK_AREA_FUNCTIONS[name](self.work_areas, *values)
         if name in TRIGONOMETRY:
@@ -656,6 +674,7 @@ class Runtime:
         pc = begin
         previous_call_line = 0
         caller, input_lines = self.input_sites.get(id(code), ("", {}))
+        error_lines = self.error_lines.get(id(code))
         instruction_limit = len(code) if limit is None else limit
         while 0 <= pc < instruction_limit:
             if self.inspection_steps is not None:
@@ -664,6 +683,8 @@ class Runtime:
                     raise RuntimeFault("Class(y) inspector method exceeded its instruction limit")
             if self.debugger:
                 self.debugger.instruction(code, pc)
+            if error_lines and pc in error_lines and self.error_frames:
+                self.error_frames[-1][1] = error_lines[pc]
             opcode, *operands = code[pc]
             pc += 1
             match opcode:
@@ -814,6 +835,8 @@ class Runtime:
                         stack.append(self.run_method(locals_["SELF"].value, locals_["@CLASS"].value,
                                                      operands[0], arguments))
                     else:
+                        if input_lines:
+                            self.input_site = (caller, input_lines.get(str(pc - 1), 0), previous_call_line)
                         stack.append(self.get_member(stack.pop(), operands[0], arguments, locals_.get("@CLASS")))
                 case "GET_MEMBER":
                     stack.append(self.get_member(stack.pop(), operands[0], scope=locals_.get("@CLASS")))
@@ -1000,6 +1023,12 @@ class Runtime:
         previous = self.errorlevel
         if value is not None:
             self.errorlevel = value & 255
+        return previous
+
+    def net_error(self, value=None):
+        previous = self.network_error
+        if isinstance(value, bool):
+            self.network_error = value
         return previous
 
     def error_block(self, handler=None):
@@ -1751,7 +1780,9 @@ class Runtime:
         return self.form.updated
 
     def chr(self, number):
-        return bytes((number & 255,)).decode("cp437")
+        if type(number) not in NUMERIC_TYPES:
+            return self.signal_error("CHR", 1104, [number])
+        return bytes((int(number) & 255,)).decode("cp437")
 
     def asc(self, value):
         return value[0].encode("cp437")[0] if value else 0
@@ -2130,6 +2161,7 @@ class Runtime:
         while True:
             try:
                 self.work_areas.use(*args)
+                self.network_error = False
                 return True
             except FileNotFoundError:
                 path = self.work_areas.paths.location(name, ".DBF", search=True)
@@ -2463,7 +2495,8 @@ class Runtime:
 
     def member_reference(self, owner, name, scope):
         if isinstance(owner, SuperObject):
-            name = owner.definition.message_names.get(name, name)
+            definition = owner.definition
+            name = definition.setter_names.get(name[:9], definition.message_names.get(name, name))
             visibility = owner.definition.fields.get(name)
             inside = self.superclasses.inside_method(owner)
             if visibility is None:
@@ -2633,6 +2666,7 @@ BUILTINS = {
     **PRINTER_FUNCTIONS,
     "VOLUME": lambda vm, *args: set_volume(*args, report_error=vm.tools_settings.record_error),
     "DISKCHECK": lambda vm, *args: disk_check(*args, report_error=vm.tools_settings.record_error),
+    "_PLYPPER_RCOOP_ERROR": rcoop_error_handler,
     "DISKSPEED": lambda vm, *args: 0,
     "CHYDONE": Runtime.superclass_done,
     "RANGECHECK": Runtime.range_check,
@@ -2726,6 +2760,7 @@ BUILTINS = {
     "RENAMEFILE": lambda vm, *args: vm.tools_file_operation(True, *args),
     "FERASE": lambda vm, name: vm.files.erase(name),
     "FRENAME": lambda vm, *args: vm.files.rename(*args),
+    "NETERR": Runtime.net_error,
     "FERROR": lambda vm: vm.files.error,
     "_PLYPPER_COPY_FILE": Runtime.copy_file,
     "FILE": lambda vm, name: (isinstance(name, str) and bool(name)
@@ -2964,6 +2999,6 @@ BUILTINS = {
     "TOKENEND": lambda vm: vm.tokens.ended(),
 }
 
-BUILTIN_NAMES = (BUILTINS.keys() | {"FREAD", "STRSWAP", "TOKENINIT", "DATATYPE"} | DATABASE_FUNCTIONS.keys() | WORK_AREA_FUNCTIONS.keys()
+BUILTIN_NAMES = (RCOOP_FUNCTIONS.keys() | BUILTINS.keys() | {"FREAD", "STRSWAP", "TOKENINIT", "DATATYPE"} | DATABASE_FUNCTIONS.keys() | WORK_AREA_FUNCTIONS.keys()
                  | TOOLS_FUNCTIONS.keys() | SEARCH_FUNCTIONS.keys() | SCREEN_FUNCTIONS.keys() | TRIGONOMETRY.keys()
                  | SUPERCLASS_FUNCTIONS.keys() | FLIPPER_FUNCTIONS.keys() | {"SUPERBLOCK"})

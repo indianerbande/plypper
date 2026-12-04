@@ -96,6 +96,7 @@ def print_screen(vm):
 PRINTER_FUNCTIONS = {
     "NUMPRINTER": lambda vm: 1,
     "PRINTREADY": print_ready,
+    "PRINTSTAT": lambda vm, port=None: 0x90 if print_ready(vm, port) else 0x02,
     "PRINTSEND": print_send,
     "PRINTFILE": print_file,
     "FILEPRINT": print_file,

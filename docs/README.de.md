@@ -10,6 +10,7 @@ Neu bei Plypper? [Kompiliere und starte das Einstiegsprojekt](../README.de.md#er
 | Clipper Tools 3 | [Tools-Funktionen und Headerbefehle](referenz/clipper-tools.de.md) | [Teilenummern und Textfelder aufbereiten](howtos/tools-text.de.md) |
 | TPC.LIB | [Laufzeitprofil und Funktionsliste](referenz/tpc.de.md) | [INI-Dateien und Übertragungspakete prüfen](../referenz/dos/fall144/README.de.md) |
 | OOP.LIB | [OOP-Profil und 62 Exporte](referenz/oop.de.md) | [Eingabe im Lagerfilter von Plischka prüfen](../referenz/dos/fall148/README.de.md) |
+| RCOOP.LIB | [RCOOP-Profil und 174 Exporte](referenz/rcoop.de.md) | [DBF und NTX mit DOS austauschen](../referenz/dos/fall155/README.de.md) |
 | Flipper 5.0 | [VGA-Grafik, Palette und Eingabe](referenz/flipper.de.md) | [Ein VGA-Muster zeichnen und mit Esc beenden](howtos/flipper-vga.de.md) |
 | Class(y) 2.4b | [Klassen, Mitglieder und Nachrichten](referenz/classy.de.md) | [Einen Zähler mit Unterklasse schreiben](howtos/classy-zaehler.de.md) |
 | SuperClass | [Headerbefehle und Laufzeitfunktionen](referenz/superclass.de.md) | [Ein Konto mit schreibgeschütztem Stand und Bonusklasse bauen](howtos/superclass-konto.de.md) |

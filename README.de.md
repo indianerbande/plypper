@@ -29,6 +29,7 @@ Das Programm berechnet den Bestellwert von drei Artikeln zu je 12,50. Im Termina
 | Clipper Tools 3 | [Befehle und Funktionen](docs/referenz/clipper-tools.de.md) | [Eine Teileliste aufbereiten](docs/howtos/tools-text.de.md) |
 | TPC.LIB | [Laufzeitprofil und Funktionsliste](docs/referenz/tpc.de.md) | [INI-Dateien und Übertragungspakete prüfen](referenz/dos/fall144/README.de.md) |
 | OOP.LIB | [OOP-Profil und 62 Exporte](docs/referenz/oop.de.md) | [Eingabe im Lagerfilter von Plischka prüfen](referenz/dos/fall148/README.de.md) |
+| RCOOP.LIB | [RCOOP-Profil und 174 Exporte](docs/referenz/rcoop.de.md) | [DBF und NTX mit DOS austauschen](referenz/dos/fall155/README.de.md) |
 | Flipper 5.0 | [VGA, Palette und Eingabe](docs/referenz/flipper.de.md) | [Ein VGA-Muster zeichnen](docs/howtos/flipper-vga.de.md) |
 | Class(y) 2.4b | [Klassen und Nachrichten](docs/referenz/classy.de.md) | [Einen Zähler mit Unterklasse schreiben](docs/howtos/classy-zaehler.de.md) |
 | SuperClass | [Headerbefehle und Laufzeit](docs/referenz/superclass.de.md) | [Ein Konto und eine Bonusklasse bauen](docs/howtos/superclass-konto.de.md) |
