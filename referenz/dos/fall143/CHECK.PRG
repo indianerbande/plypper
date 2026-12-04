@@ -1,0 +1,68 @@
+PROCEDURE Main
+LOCAL h:=FCreate("RESULT.TXT"), first, saved
+Emit(h,"DiskReady('A',.T.)",DiskReady("A",.T.))
+Emit(h,"DiskReadyW('A',.T.)",DiskReadyW("A",.T.))
+Emit(h,"DriveType('A')",DriveType("A"))
+Emit(h,"FloppyType('A')",FloppyType("A"))
+Emit(h,"DiskType('A')",DiskType("A"))
+Emit(h,"VolSerial('A')",VolSerial("A"))
+Emit(h,"DiskTotal('A')",DiskTotal("A"))
+Emit(h,"DiskFree('A')",DiskFree("A"))
+Emit(h,"initial label",FileSeek("A:\*.*",8,.T.))
+Emit(h,"boot",DiskCheck("A",1))
+Emit(h,"first FAT",DiskCheck("A:",2))
+Emit(h,"second FAT",DiskCheck("A",15))
+Emit(h,"test data",DiskCheck("A",37))
+Emit(h,"status after checksum",ErrorCode(.T.))
+first:=DiskCheck("A")
+Emit(h,"all sectors",first)
+Emit(h,"zero requests all sectors",DiskCheck("A",0)==first)
+Emit(h,"last valid starting value",DiskCheck("A",2847))
+Emit(h,"first value beyond data area",DiskCheck("A",2848))
+Emit(h,"end of disk",DiskCheck("A",2880))
+Emit(h,"past end",DiskCheck("A",2881))
+Emit(h,"negative sector",DiskCheck("A",-1))
+Emit(h,"status after invalid sector",ErrorCode(.T.))
+Emit(h,"speed on image",DiskSpeed("A"))
+Emit(h,"speed on image repeated",DiskSpeed("A:"))
+
+Emit(h,"create label return",Volume("A:hello"))
+Emit(h,"status after create",ErrorCode(.T.))
+Emit(h,"label",FileSeek("A:\*.*",8))
+Emit(h,"label attributes",FileAttr())
+Emit(h,"label size",FileSize())
+Emit(h,"seek exhausted",FileSeek())
+Emit(h,"label by prefix",FileSeek("A:\HE*.*",8,.T.))
+Emit(h,"label by exact name",FileSeek("A:\HELLO",8,.T.))
+Emit(h,"no matching label",FileSeek("A:\BAD*.*",8,.T.))
+Emit(h,"disk changed",DiskCheck("A")<>first)
+saved:=CSetSafety(.T.)
+Emit(h,"replace with safety set",Volume("A:second"))
+Emit(h,"replaced label",FileSeek("A:\*.*",8,.T.))
+CSetSafety(saved)
+Emit(h,"long name",Volume("A:ABCDEFGHIJK"))
+Emit(h,"long label",FileSeek("A:\*.*",8,.T.))
+Emit(h,"wildcard rejected",Volume("A:BAD?"))
+Emit(h,"status after wildcard",ErrorCode(.T.))
+Emit(h,"label after wildcard",FileSeek("A:\*.*",8,.T.))
+Emit(h,"remove label",Volume("A:"))
+Emit(h,"status after removal",ErrorCode(.T.))
+Emit(h,"removed",FileSeek("A:\*.*",8,.T.))
+Emit(h,"write final label",Volume("A:PLYPPER"))
+Emit(h,"final label",FileSeek("A:\*.*",8,.T.))
+FClose(h)
+ErrorLevel(7)
+RETURN
+
+STATIC PROCEDURE Emit(h,label,v)
+LOCAL s:=ValType(v)
+DO CASE
+CASE s=="N"
+ s:=s+"/"+LTrim(Str(v,20,0))
+CASE s=="L"
+ s:=s+"/"+IIf(v,"yes","no")
+CASE s=="C"
+ s:=s+"/"+v
+ENDCASE
+FWrite(h,label+"="+s+Chr(13)+Chr(10))
+RETURN

@@ -99,6 +99,14 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - [Case 133 · Printer and plotter graphics](fall133/README.md)
 - [Case 134 · Keyboard macros, mouse position and viewport storage](fall134/README.md)
 - [Case 135 · Logical adapters and four-color CGA pictures](fall135/README.md)
+- [Case 136 · Scroll Lock window movement](fall136/README.md)
+- [Case 137 · VGA pages, palettes and fonts](fall137/README.md)
+- [Case 138 · BIOS keyboard and input fields](fall138/README.md)
+- [Case 139 · Printing, spooling and system switches](fall139/README.md)
+- [Case 140 · Conversions, checksums, files and the DOS clock](fall140/README.md)
+- [Case 141 · CT.CH, write protection, the displayed clock and timers](fall141/README.md)
+- [Case 142 · CT.CH keyboard rules](fall142/README.md)
+- [Case 143 · Volume labels and FAT checksums](fall143/README.md)
 
 ## Original Tools examples
 
@@ -145,7 +153,7 @@ python referenz/dos/patch_tools.py "/pfad/zu/patch30b.zip"
 python referenz/programm.py --dos fall44
 ```
 
-Case 78 also uses the real-mode driver `CTUS.OBJ` from `53OBJ.LIF`. Copy the driver to `referenz/dos/.lokal/c/CATOOLS/LIB/CTUS.OBJ` or set its path with `CT53_WINDOW_DRIVER`.
+Cases 78, 136 and 137 also use the real-mode driver `CTUS.OBJ` from `53OBJ.LIF`. Copy the driver to `referenz/dos/.lokal/c/CATOOLS/LIB/CTUS.OBJ` or set its path with `CT53_WINDOW_DRIVER`.
 
 ### Class(y) and Blinker 6
 

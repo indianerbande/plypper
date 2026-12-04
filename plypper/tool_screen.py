@@ -4,6 +4,7 @@ from itertools import cycle, repeat
 
 from .numeric import NUMERIC_TYPES
 from .storage import data_path
+from .tool_video import VIDEO_FUNCTIONS
 from .terminal import COLOR_NAMES
 
 
@@ -80,8 +81,11 @@ def set_clear_character(terminal, value=None):
     return ""
 
 
-def clear_eol(terminal, row=None, col=None):
-    return clear_window(terminal, row, col, terminal.row if row is None else row)
+def clear_eol(terminal, row=None, col=None, *, fixed=False):
+    row = terminal.row if row is None else row
+    if fixed:
+        return clear_window(terminal, row, col, row, None, 7, 255)
+    return clear_window(terminal, row, col, row)
 
 
 def rectangle(terminal, top, left, bottom, right):
@@ -116,6 +120,18 @@ def char_window(terminal, top=None, left=None, bottom=None, right=None, new=None
     return map_screen(terminal, top, left, bottom, right, lambda char, attr: (
         replacement if selected in (None, char) else char, attr
     ))
+
+
+def untext_window(terminal, top=None, left=None, bottom=None, right=None, new=None, low=None, high=None):
+    fill = bytes((character_number(new, terminal.clear_character),)).decode("cp437")
+    first, last = character_number(low, 176), character_number(high, 223)
+
+    def replace(char, attr):
+        code = char.encode("cp437")[0]
+        keep = first <= code <= last if first <= last else code >= first or code <= last
+        return (char if keep else fill), attr
+
+    return map_screen(terminal, top, left, bottom, right, replace)
 
 
 def clear_slow(terminal, delay=None, top=0, left=0, bottom=None, right=None, char=None):
@@ -356,6 +372,17 @@ def window_move(terminal, top=None, left=None):
     return terminal.move_window(int(top), int(left))
 
 
+def window_step(terminal, vertical=None, horizontal=None):
+    if type(vertical) not in NUMERIC_TYPES or type(horizontal) not in NUMERIC_TYPES:
+        return -1
+    rows, columns = terminal.physical_mode
+    dy, dx = int(vertical), int(horizontal)
+    if not (0 <= dy < rows and 0 <= dx < columns):
+        return -1
+    terminal.window_steps = dy, dx
+    return terminal.active_window
+
+
 def formatted_coordinate(terminal, index, relative):
     if not terminal.active_window:
         return 0 if relative is True else terminal.board[index]
@@ -366,7 +393,14 @@ def formatted_coordinate(terminal, index, relative):
 
 
 SCREEN_FUNCTIONS = {
+    **VIDEO_FUNCTIONS,
+    "CLEOL": lambda t, row=None, col=None: clear_eol(t, row, col, fixed=True),
+    "CLWIN": lambda t, top=None, left=None, bottom=None, right=None: clear_window(t, top, left, bottom, right, 7, 255),
+    "UNTEXTWIN": untext_window,
     "SCREENSIZE": screen_size,
+    "WSTEP": window_step,
+    "WSETMOVE": lambda terminal, value=None: terminal.set_window_motion(value),
+    "KSETSCROLL": lambda terminal, value=None: terminal.set_scroll_lock(value),
     "WOPEN": open_window, "WSELECT": select_window,
     "WCLOSE": lambda terminal: terminal.close_window(),
     "WACLOSE": lambda terminal: terminal.close_all_windows(),

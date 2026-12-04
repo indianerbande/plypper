@@ -10,10 +10,10 @@ Plypper stellt Tools-Funktionen direkt in der Runtime bereit. Zahlen, Zeichenket
 
 | Clipper-Form | Umfang in Plypper |
 | --- | --- |
-| `USE … INDEX …` | Öffnet Tabellen und die angegebenen Indizes nach der Plypper-Standardregel. Spezielle Umformungsregeln des historischen `CT.CH` sind offen. |
-| `SET KEY … TO …`, `SET FUNCTION … TO …` | Setzen Tastaturzuordnungen. Die Kombination mit den historischen Tools-Headerregeln ist gesondert zu prüfen. |
-| `SET TYPEAHEAD TO …` | Verwaltet den Eingabepuffer. Die zusätzliche historische `_CLEARKEYR()`-Regel ist offen. |
-| `SAVESETKEY()`, `RESTSETKEY()`, `SETCURSOR()` | Sind direkt als Funktionen verfügbar. Für die Aliasse und Aufruffolgen eines alten `CT.CH` gilt dessen eigene Syntax. |
+| `USE … INDEX …` | Öffnet die angegebenen Indizes und berücksichtigt `CSETRDONLY()` für den Schreibschutz. |
+| `SET KEY … TO …`, `SET FUNCTION … TO …` | Speichert die Zuordnung für `CSETKEY()` bzw. den Text für `CSETFUNC()`. |
+| `SET TYPEAHEAD TO …` | Setzt die Puffergröße und leert die Tools-Tastenhistorie. |
+| `SAVESETKEY()`, `RESTSETKEY()`, `SETCURSOR()` | Sichern und laden die Zuordnungen mit ihren Prozedurnamen bzw. setzen die Cursorform zurück. |
 
 [Clipper-Befehle](clipper-befehle.de.md#bildschirm-tastatur-und-formulare) · [Eingabezustand im DOS-Vergleich](../../referenz/dos/fall64/README.de.md)
 
@@ -114,6 +114,8 @@ CSetRef(lAlt)
 | `BLANK(xWert [, lLaengeErhalten])`, `COMPLEMENT(xWert)` | Bilden den typabhängigen leeren bzw. komplementären Wert. Zeichenketten werden bei `COMPLEMENT()` byteweise invertiert. |
 | `NUL([Wert, …])` | Gibt eine leere Zeichenkette zurück. |
 
+Mit `PLYPPER_CT_LIBRARY=CT53` gelten die Funktionsnamen der gepatchten `CT53.LIB`. Dann kodiert `STRTOHEX()` Bytes als Hextext und `HEXTOSTR()` dekodiert Hexpaare. Voreingestellt sind die Namen der ursprünglichen `CT.LIB`. [DOS-Vergleich](../../referenz/dos/fall140/README.de.md)
+
 [Zahlen und Bytes](../../referenz/dos/fall24) · [Binäre Konvertierungen](../../referenz/dos/fall43/README.de.md)
 
 ## Datum, Zeit und Mathematik
@@ -190,7 +192,7 @@ CSetRef(lAlt)
 | `SSETBREAK([lAktiv])`, `SSETVERIFY([lAktiv])` | Lesen und setzen die abgebildeten Kompatibilitätsoptionen. |
 | `TOOLVER([lPruefen])` | Gibt eine Kennung des Tools-Profils zurück. |
 
-NetWare, NetBIOS, IPX/SPX, serielle DOS-Steuerung einschließlich `COM_CRC()` und direkter Zugriff auf Hardwareports oder Rohdatenträger liegen außerhalb des Profils. `NNETWORK()`, `NNETWHOAMI()`, `NNETSTAID()` und `NNETSTANUM()` sind Kompatibilitätswerte für einen lokalen Offlinebetrieb. [Host-Laufwerksprofile](../../referenz/dos/fall80/README.de.md)
+NetWare, NetBIOS, IPX/SPX, serielle DOS-Steuerung und direkter Zugriff auf Hardwareports oder Rohdatenträger liegen außerhalb des Profils. `NNETWORK()`, `NNETWHOAMI()`, `NNETSTAID()` und `NNETSTANUM()` sind Kompatibilitätswerte für einen lokalen Offlinebetrieb. [Host-Laufwerksprofile](../../referenz/dos/fall80/README.de.md)
 
 ## Textbildschirm und Fenster
 
@@ -205,6 +207,7 @@ Bildschirm- und Fensterkoordinaten beginnen bei 0. Ein Fenster kann einen beschr
 | `WBOX([xRahmen])`, `WFORMAT([nOben, nLinks, nUnten, nRechts])` | Zeichnen einen Rahmen bzw. ändern die Innenränder des Fensters. |
 | `WBOARD([nOben, nLinks, nUnten, nRechts])`, `WMODE([lOben, lLinks, lUnten, lRechts])` | Setzen den Fensterbereich und bestimmen, an welchen Seiten Fenster über ihn hinausragen dürfen. |
 | `WMOVE(nOben, nLinks)`, `WCENTER([lZentrieren])` | Verschieben das aktive Fenster bzw. lassen es innerhalb der Fenstergrenzen positionieren. |
+| `WSETMOVE([lErlaubt])`, `WSTEP(nZeilen,nSpalten)`, `KSETSCROLL([lAktiv])` | Steuern die interaktive Bewegung mit Rollen und den Pfeiltasten. Escape stellt die Ausgangsposition wieder her. |
 | `WSETSHADOW([nAttribut])`, `SETBOXGROW([nDauer])`, `GETBOXGROW()` | Setzen den Schatten neuer Fenster oder verwalten die Zeitvorgabe für Rahmeneffekte. |
 | `MAXROW()`, `MAXCOL()`, `NUMCOL()`, `SCREENSIZE([lPhysisch])` | Liefern gültige Maximalindizes, die Spaltenanzahl oder die Größe des Textspeichers in Bytes. Jede Zelle zählt zwei Bytes. |
 | `GETSCRMODE()`, `SETSCRMODE(nModus)` | Fragen den DOS-Textmodus ab oder setzen ihn im unterstützten Rasterprofil. |
@@ -233,7 +236,7 @@ Bildschirm- und Fensterkoordinaten beginnen bei 0. Ein Fenster kann einen beschr
 | `GETINPUT(cStart [, nZeile [, nSpalte [, lAnzeigen [, cPrompt]]]])`, `GETSECRET(…)` | Öffnen ein einzelnes Eingabefeld. `GETSECRET()` zeigt die Eingabe mit Sternchen. |
 | `CSETCURS([lSichtbar])`, `SETCURSOR([nForm])` | Lesen und setzen Sichtbarkeit bzw. Form des Textcursors. |
 | `KEYSEND(cTasten)`, `DSETTYPE()`, `SETLASTKEY(nTaste)`, `NUMFKEY()` | Speisen Eingabe ein, lesen die Puffergröße, setzen den letzten Tastencode bzw. melden die abgebildete Zahl der Funktionstasten. |
-| `KEYREAD()`, `CSETKEY()` | Registrierte Kompatibilitätseinträge mit leerer Zeichenkette als Ergebnis. |
+| `KEYREAD()`, `CSETKEY()` | Liefern die gepackte Tastenhistorie bzw. den vom Tools-Header erfassten Prozedurnamen. |
 | `SAVEGETS()`, `RESTGETS(xZustand)` | Sichern bzw. laden die dynamische GET-Liste. |
 | `SAVECURSOR()`, `RESTCURSOR(xZustand)` | Sichern bzw. laden Cursorposition und Cursorform. |
 | `SAVESETKEY()`, `RESTSETKEY(xZustand)` | Sichern bzw. laden die Tastenbelegungen für `READ`. |
@@ -242,3 +245,22 @@ Bildschirm- und Fensterkoordinaten beginnen bei 0. Ein Fenster kann einen beschr
 | `CSETCENT([lAktiv])`, `CSETCONF(…)`, `CSETDELE(…)`, `CSETESCA(…)`, `CSETEXAC(…)`, `CSETEXCL(…)`, `CSETSOFT(…)`, `CSETUNIQ(…)` | Lesen oder ändern Optionen für Jahrhundert, Bestätigung, Löschmarkierungen, Esc, Textvergleich, exklusives Öffnen, Softseek und eindeutige Indizes. |
 
 [Gesicherter Eingabezustand](../../referenz/dos/fall64/README.de.md) · [Referenz für das Clipper-Formular](clipper-befehle.de.md#bildschirm-tastatur-und-formulare)
+
+## DOS-Vergleiche für das portable Tools-3-Profil
+
+Der historische Katalog enthält 813 Einträge. 461 Funktionsnamen sind in Plypper registriert und kommen in DOS-Vergleichsprogrammen vor. 351 Einträge betreffen Geräte oder Dienste außerhalb des portablen Profils. Ein Eintrag fasst die CSET-Schalter zusammen. Die Vergleiche decken die jeweils beschriebenen Argumente, Geräteprofile und Ausgaben ab.
+
+Für Dateien verarbeitet `COM_CRC()` auch Startwerte und eigene Polynome. `SETDATE()` und `SETTIME()` ändern die Uhr der laufenden VM. Bei `FILESEEK()` bestimmt die Reihenfolge der Verzeichniseinträge die Reihenfolge der Treffer. Zum Vergleich mit FAT dient Fall 56.
+
+Messungen der XT-Prozessorgeschwindigkeit mit `SPEED()` und Zugriffe auf segmentierten DOS-Speicher mit `PEEKSTR()` liegen außerhalb des portablen Profils. Der Verzeichniseintrag `CSETxxxx` im Handbuch steht für die einzelnen benannten CSET-Schalter.
+
+Die direkte Druckausgabe verwendet das Host-Druckprofil. Bei `GETSHARE()` und `SETSHARE()` ist der numerische Tools-Schalter geprüft, die gegenseitige Sperrwirkung mehrerer DOS-Prozesse auf einer Netzfreigabe bleibt unbestätigt. Die Fälle für BIOS-Eingabe und Headerzuordnungen verwenden auch `CTKBD.CH` und `CTSCAN.CH`.
+
+- [Fensterbewegung mit Rollen · 136](../../referenz/dos/fall136/README.de.md)
+- [VGA-Seiten, Palette und Schriften · 137](../../referenz/dos/fall137/README.de.md)
+- [BIOS-Tastatur und Eingabefelder · 138](../../referenz/dos/fall138/README.de.md)
+- [Druckausgabe, Spooler und Systemschalter · 139](../../referenz/dos/fall139/README.de.md)
+- [Konvertierung, Prüfsummen, Dateien und DOS-Uhr · 140](../../referenz/dos/fall140/README.de.md)
+- [CT.CH, Schreibschutz, Bildschirmuhr und Zeitgeber · 141](../../referenz/dos/fall141/README.de.md)
+- [Tastaturregeln aus CT.CH · 142](../../referenz/dos/fall142/README.de.md)
+- [Datenträgerkennung und FAT-Prüfsumme · 143](../../referenz/dos/fall143/README.de.md)

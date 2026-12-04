@@ -10,6 +10,7 @@ import struct
 from tempfile import TemporaryDirectory
 
 from abnahme import compare, dos_status, plypper
+from dos.fat_image import create_diskette, diskette_label
 from dos.lauf import LOCAL, PORTABLE, ROOT, copy_sources, diagnostics, require_dos_pass, run_directory, run_dos
 
 
@@ -35,6 +36,8 @@ SOURCES = {
     "fall120": (), "fall121": (), "fall122": ("QBOTH.PRG",), "fall123": (), "fall124": (), "fall125": (),
     "fall126": (), "fall127": (), "fall128": (), "fall129": (), "fall130": (),
     "fall131": (), "fall132": (), "fall133": (), "fall134": (), "fall135": (),
+    "fall136": (), "fall137": (), "fall138": (), "fall139": (), "fall140": (),
+    "fall141": (), "fall142": (), "fall143": (),
 }
 TEXT_PANEL_CASES = {"fall125", "fall126", "fall127", "fall128", "fall129", "fall131", "fall133", "fall134", "fall135"}
 TABLES = {
@@ -61,6 +64,7 @@ OUTPUT_FILES = {
     "fall102": ("DISPA.TXT", "DISPB.TXT", "LISTA.TXT", "LISTB.TXT"),
     "fall106": ("NUMBERS.TXT",), "fall112": ("REPORT.TXT", "LABELS.TXT"), "fall126": ("SAMPLE.PIC",),
     "fall135": ("FOUR.PIC",),
+    "fall138": ("KEYS.Q",), "fall139": ("OUT.PRN", "NORMAL.PRN"),
 }
 MEM_FILES = {"fall105": ("ALLVARS.MEM", "EXCEPT.MEM", "LIKEVAR.MEM", "NOVARS.MEM", "SELECTED.MEM")}
 FPT_HEADERS = {"fall106": ("NOTES.FPT",)}
@@ -134,6 +138,21 @@ def copy_classy_tools(work):
     copyfile(link_library, lib / link_library.name)
 
 
+# Physical keys in case 136 reach CTUS through the keyboard controller.
+# Each group ends with Scroll Lock and a letter returned to the calling program.
+WINDOW_KEYS = ("right down", "right right left down up", "pageup", "left down esc", "right", "right",
+               "up left", "up left", "keypad-plus")
+WINDOW_INPUT = {
+    "right": (0x4d, b"\x1b[C"), "left": (0x4b, b"\x1b[D"), "up": (0x48, b"\x1b[A"),
+    "down": (0x50, b"\x1b[B"), "pageup": (0x49, b"\x1b[5~"), "esc": (0x01, b"\x1b"),
+    "keypad-plus": (0x4e, b"\x1bOk"), "scroll-lock": (0x46, b"\x1b[57359u"), "a": (0x1e, b"a"),
+}
+
+
+def window_input():
+    return [WINDOW_INPUT[key] for group in WINDOW_KEYS for key in (*group.split(), "scroll-lock", "a")]
+
+
 def run_original(case, emulator, *, read_from=None):
     work = run_directory(case.name)
     print(f"DOS-Lauf {work}", flush=True)
@@ -147,12 +166,19 @@ def run_original(case, emulator, *, read_from=None):
         copy_data_files(case, read_from, work)
     link_source = case if (case / "programm.lnk").is_file() else ROOT
     copy_sources(link_source, work, ("programm.lnk",))
-    if case.name == "fall78":
+    if b"CTUS.OBJ" in (work / "programm.lnk").read_bytes().upper():
         driver = Path(os.environ.get("CT53_WINDOW_DRIVER", LOCAL / "c/CATOOLS/LIB/CTUS.OBJ"))
         if not driver.is_file():
             raise SystemExit(f"Clipper-5.3-Fenstertreiber fehlt unter {driver}")
         copyfile(driver, work / "CTUS.OBJ")
     copy_sources(ROOT, work, ("programm.bat",))
+    if case.name == "fall136":
+        from tastenlauf import timer_program
+
+        scans = [code for scan, _ in window_input() for code in (scan, scan | 0x80)]
+        (work / "KEYS.COM").write_bytes(timer_program(scans, first_key_ticks=24, scan_codes=True))
+        batch = work / "programm.bat"
+        batch.write_bytes(batch.read_bytes().replace(b"CHECK.EXE > RUN.LOG", b"KEYS.COM\r\nCHECK.EXE > RUN.LOG"))
     if (case / "CLASSY.BAT").is_file():
         copy_classy_tools(work)
         copy_sources(case, work, ("CLASSY.BAT",))
@@ -182,7 +208,10 @@ def run_original(case, emulator, *, read_from=None):
         run_dos(work, emulator, "FLIPPER.BAT", timeout=30, drive_c=toolchain.resolve(), read_only=True)
     elif (case / "FATPROG.BAT").is_file():
         copy_sources(case, work, ("FATPROG.BAT",))
-        run_dos(work, emulator, "FATPROG.BAT", timeout=60, fat_image=work / "WORK.IMG")
+        image = work / "WORK.IMG"
+        if case.name == "fall143":
+            create_diskette(image)
+        run_dos(work, emulator, "FATPROG.BAT", timeout=60, fat_image=image)
     else:
         fat_image = work / "WORK.IMG" if case.name == "fall80" else None
         run_dos(work, emulator, "PROGRAMM.BAT", timeout=30, fat_image=fat_image)
@@ -212,9 +241,9 @@ def compile_plypper(work, source, reference):
     return bytecode
 
 
-def check_execution(work, bytecode, reference, label, *, expected_result=None, text_panel=False):
+def check_execution(work, bytecode, reference, label, *, expected_result=None, text_panel=False, input_bytes=None, environment=None):
     options = ("--text-panel",) if text_panel else ()
-    execution = plypper(work, "run", *options, bytecode)
+    execution = plypper(work, "run", *options, bytecode, input_bytes=input_bytes, environment=environment)
     compare(f"{label} Runtime-Diagnosen", execution.stderr, b"")
     compare(f"{label} Programmstatus", execution.returncode, dos_status(reference, "Program"))
     if text_panel:
@@ -238,9 +267,21 @@ def check_program(work, case, reference, emulator=None):
     if known_difference:
         compare(f"{case.name} Originalausgabe", (reference / "RESULT.TXT").read_bytes(),
                 (expected.parent / "RESULT.TXT").read_bytes())
-    result = check_execution(work, bytecode, reference, case.name,
+    link = case / "programm.lnk"
+    ct53 = link.is_file() and b"CT53.LIB" in link.read_bytes().upper()
+    environment = {"PLYPPER_CT_LIBRARY": "CT53" if ct53 else "CT"}
+    if case.name == "fall143":
+        image = work / "WORK.IMG"
+        create_diskette(image)
+        environment["PLYPPER_FAT_A"] = str(image)
+    result = check_execution(work, bytecode, reference, case.name, environment=environment,
                              expected_result=expected if known_difference else None,
-                             text_panel=case.name in TEXT_PANEL_CASES)
+                             text_panel=case.name in TEXT_PANEL_CASES,
+                             input_bytes=b"".join(data for _, data in window_input()) if case.name == "fall136" else None)
+    if case.name == "fall143":
+        disk_label = (diskette_label(reference / "WORK.IMG") if emulator is not None
+                      else (reference / "FATLABEL.BIN").read_bytes())
+        compare("fall143 FAT-Bootsektor und Volume-Verzeichniseintrag", diskette_label(image), disk_label)
     for name in TABLES.get(case.name, ()):
         compare(f"{case.name} DBF-Felder und Datensätze in {name}", dbf_layout(work / name), dbf_layout(reference / name))
     for name in OUTPUT_FILES.get(case.name, ()):

@@ -1,29 +1,29 @@
 """Stack bytecode execution and the first Clipper runtime functions."""
 
 from dataclasses import dataclass
-from datetime import datetime
 from decimal import Decimal, DecimalException
 from fnmatch import fnmatchcase
 import operator
+import os
 from pathlib import Path, PureWindowsPath
 import re
 import subprocess
-from time import monotonic
+from time import monotonic, sleep
 
 from .arrays import ARRAY_FUNCTIONS
 from .browse import CallbackBrowse, TBColumn, TBrowse
 from .choice import achoice
-from .clipper_tools import SEARCH_FUNCTIONS, TOOLS_FUNCTIONS, TOOLS_REFERENCE_ARGUMENTS, Search, TokenEnvironment, char_arg
+from .clipper_tools import SEARCH_FUNCTIONS, TOOLS_FUNCTIONS, TOOLS_REFERENCE_ARGUMENTS, Search, TokenEnvironment, char_arg, ct53_hex_bytes
 from .classy import (SCALAR_CLASSES, ClassDefinition, ClassInstance, ClassScopeError, ClassSymbol, SuperReceiver,
                      UnknownMessage, check_visibility, class_receiver, has_visibility, variable_slot, variable_storage)
 from .compiler import FORMAT, FORMAT_VERSION, compile_macro, macro_tokens
 from .database import DATABASE_FUNCTIONS, WORK_AREA_FUNCTIONS, Database, TransferFileError, WorkAreas
 from .dbf import FieldTypeError, is_dbf
 from .dbedit import dbedit
-from .dates import ClipperDate, DateSettings, date_name, date_part, today, weekday
+from .dates import ClipperDate, DateSettings, date_name, date_part, weekday
 from .file_io import (
     DirectoryTools, FileCopies, FileHandles, FileSearch, binary_to_integer, delete_files, file_check,
-    file_exists, file_valid, integer_to_binary, move_file, set_file_attributes, set_file_datetime, true_name,
+    erase_file, file_exists, file_valid, integer_to_binary, move_file, rename_file, set_file_attributes, set_file_datetime, true_name,
 )
 from .forms import Form, Get
 from .get_controls import GetControl, RadioButton
@@ -35,8 +35,12 @@ from .oop import Decision, Desktop, Message, OopObject, OopSystem, PromptMenu, W
 from .printer import Printer
 from .print_forms import LabelLayout, ReportLayout
 from .terminal import GraphicsPointer, KEY_CODES, Terminal, color_attribute
+from .tool_settings import TOOLS_SETTINGS, ToolsSettings, device_switch
+from .tool_printer import PRINTER_FUNCTIONS
+from .tool_fat import disk_check, set_volume
 from .tool_drives import physical_disks
 from .tool_math import TRIGONOMETRY, ToolsRandom, Trigonometry
+from .tool_conversions import DosClock
 from .tool_screen import SCREEN_FUNCTIONS, display_box, screen_file
 from .syntax import CompileError
 from .superclass import SUPERCLASS_FUNCTIONS, SuperBlock, SuperClasses, SuperObject
@@ -217,10 +221,15 @@ def clipper_object(value):
 AREA_REQUIRED = {"DBAPPEND", "DBSKIP", "DBGOTOP", "DBGOBOTTOM", "DBSEEK"}
 EMPTY_AREA_QUERIES = {"FIELDGET", "FIELDPOS"}
 TOOLS_LOGICAL_OPTIONS = {
-    "CSETCONF": 27, "CSETDELE": 11, "CSETESCA": 28, "CSETEXAC": 1,
-    "CSETEXCL": 8, "CSETSOFT": 9, "CSETUNIQ": 10,
+    "CSETALTE": 18, "CSETBELL": 26, "CSETCONF": 27, "CSETCONS": 17,
+    "CSETDELE": 11, "CSETDELI": 33, "CSETESCA": 28, "CSETEXAC": 1,
+    "CSETEXCL": 8, "CSETFIXE": 2, "CSETINTE": 31, "CSETPRIN": 23,
+    "CSETSCOR": 32, "CSETSOFT": 9, "CSETUNIQ": 10, "CSETWRAP": 35,
 }
-TOOLS_PROFILE_OPTIONS = {4: 27, 7: 11, 10: 28, 11: 1, 12: 8, 18: 9, 19: 10}
+TOOLS_PROFILE_OPTIONS = {
+    0: 18, 1: 26, 4: 27, 5: 17, 7: 11, 8: 33, 10: 28, 11: 1, 12: 8,
+    13: 2, 14: 29, 15: 31, 16: 23, 17: 32, 18: 9, 19: 10, 20: 35,
+}
 TOOLS_PROFILE_DEFAULT = "000001100010100101000"
 
 
@@ -264,9 +273,10 @@ class Runtime:
         }
         self.next_class_handle = 21
         self.superclasses = SuperClasses(self.eval)
-        self.files = FileHandles()
-        self.file_search = FileSearch()
-        self.file_copies = FileCopies()
+        self.tools_settings = ToolsSettings()
+        self.files = FileHandles(self.tools_settings.record_error)
+        self.file_search = FileSearch(self.tools_settings.record_error)
+        self.file_copies = FileCopies(self.tools_settings.record_error)
         self.directories = DirectoryTools()
         self.system = SystemTools()
         self.errorlevel = 0
@@ -278,6 +288,13 @@ class Runtime:
         self.suppress_tool_return = False
         self.work_areas = WorkAreas(self.compile_index_expression)
         self.dates = DateSettings()
+        self.dos_clock = DosClock()
+        self.tools_share = 0
+        self.tools_functions = TOOLS_FUNCTIONS
+        if os.environ.get("PLYPPER_CT_LIBRARY", "").upper() in ("CT53", "CT53.LIB"):
+            # Tools 3.0b swapped the names of the two hex conversion routines.
+            self.tools_functions = {**TOOLS_FUNCTIONS, "HEXTOSTR": ct53_hex_bytes,
+                                    "STRTOHEX": TOOLS_FUNCTIONS["HEXTOSTR"]}
         self.tools_search = Search()
         self.trigonometry = Trigonometry()
         self.tools_random = ToolsRandom()
@@ -286,10 +303,20 @@ class Runtime:
         self.tools_count = 0
         self.tools_profile = TOOLS_PROFILE_DEFAULT
         self.terminal = Terminal() if terminal is None else terminal
+        self.terminal.local_now = self.dos_clock.now
         self.event_mask = 128
         self.mouse_pointer = None
         self.video_surface = None
         self.flipper = None
+        self.keys = self.terminal.tools_keyboard
+        self.keys.call_trap = self.invoke
+        self.input_sites = {id(routine["code"]): (name, routine["input_lines"])
+                            for name, routine in self.routines.items() if "input_lines" in routine}
+        self.keys.legacy = program.get("s87_keys", False)
+        self.input_site = ("", 0, 0)
+        self.input_started = False
+        self.tools_key_names = {}
+        self.tools_key_symbols = tuple(self.routines)
         self.key_bindings = {}
         self.form = Form(self.terminal, self.eval, self.dates, self.key_bindings.get)
         self.screen_buffer = None
@@ -314,6 +341,9 @@ class Runtime:
                 except ProgramQuit:
                     continue
             self.work_areas.close_all()
+            if self.keys.quit_file:
+                name = self.keys.quit_name or self.program_path.with_suffix(".Q").name
+                atomic_write(self.work_areas.paths.location(name, ""), self.keys.history_bytes())
             return self.errorlevel
         except ProgramAbort:
             return 1
@@ -402,8 +432,16 @@ class Runtime:
             return WORK_AREA_FUNCTIONS[name](self.work_areas, *values)
         if name in TRIGONOMETRY:
             return self.trigonometry.evaluate(name, self.decimal_places, values)
-        if name in TOOLS_FUNCTIONS:
-            result = TOOLS_FUNCTIONS[name](*values)
+        if name in ("BOM", "EOM", "BOQ", "EOQ", "BOY", "EOY", "DOY", "QUARTER",
+                    "ISLEAP", "WEEK", "WOM", "LASTDAYOM", "ADDMONTH"):
+            if name == "ADDMONTH" and len(values) == 1 and type(values[0]) in NUMERIC_TYPES:
+                values.insert(0, self.dos_clock.date())
+            elif not values:
+                values.append(self.dos_clock.date())
+            elif values[0] is None:
+                values[0] = self.dos_clock.date()
+        if name in self.tools_functions:
+            result = self.tools_functions[name](*values)
             reference = TOOLS_REFERENCE_ARGUMENTS.get(name)
             if isinstance(result, str) and (name == "COMPLEMENT" or
                                             (name == "BLANK" and len(values) > 1 and values[1] is True)):
@@ -550,13 +588,14 @@ class Runtime:
     def read_get_fields(self, fields, save=False):
         if self.inspection_steps is not None:
             raise RuntimeFault("Class(y) inspector methods cannot read keyboard input")
-        if any(isinstance(field, ClassInstance) for field in fields):
-            bound = [field.native if isinstance(field, ClassInstance) else field for field in fields]
-            self.form.read(bound, save=save)
-            if not bound:
-                fields.clear()
-        else:
-            self.form.read(fields, save=save)
+        with self.keys.input_mode(4):
+            if any(isinstance(field, ClassInstance) for field in fields):
+                bound = [field.native if isinstance(field, ClassInstance) else field for field in fields]
+                self.form.read(bound, save=save)
+                if not bound:
+                    fields.clear()
+            else:
+                self.form.read(fields, save=save)
 
     def execute(self, code, parameters, args, captured):
         locals_ = captured.copy()
@@ -579,6 +618,8 @@ class Runtime:
         if stack is None:
             stack = []
         pc = begin
+        previous_call_line = 0
+        caller, input_lines = self.input_sites.get(id(code), ("", {}))
         instruction_limit = len(code) if limit is None else limit
         while 0 <= pc < instruction_limit:
             if self.inspection_steps is not None:
@@ -716,6 +757,10 @@ class Runtime:
                     if opcode == "ARRAY":
                         stack.append(arguments)
                     elif opcode == "CALL":
+                        if input_lines:
+                            line = input_lines.get(str(pc - 1), 0)
+                            self.input_site = (caller, line, previous_call_line)
+                            previous_call_line = line
                         stack.append(self.invoke(operands[0], arguments))
                     elif opcode == "CALL_DYNAMIC":
                         name = stack.pop()
@@ -803,7 +848,8 @@ class Runtime:
                     self.form.prompt(row, col, text, message)
                 case "SCREEN_MENU":
                     target = stack.pop()
-                    target.value = self.form.menu(target.value)
+                    with self.keys.input_mode(6):
+                        target.value = self.form.menu(target.value)
                 case "MAKE_GET" | "MAKE_BOUND_GET":
                     bound = opcode == "MAKE_BOUND_GET"
                     color = stack.pop() if bound and len(operands) > 1 and operands[1] else None
@@ -879,8 +925,28 @@ class Runtime:
         return previous
 
     def seconds(self):
-        now = datetime.now()
-        return (now - now.replace(hour=0, minute=0, second=0, microsecond=0)).total_seconds()
+        now = self.dos_clock.now()
+        return now.hour * 3600 + now.minute * 60 + now.second + Decimal(now.microsecond) / 1000000
+
+    def tools_file_operation(self, rename, name=None, destination=None):
+        if not isinstance(name, str) or (rename and not isinstance(destination, str)):
+            code = 2
+        elif rename:
+            code = rename_file(name, destination)
+        else:
+            code = erase_file(name)
+            if code:
+                # The CT delete routine asks DOS for its last extended error.
+                code = self.tools_settings.last_error or code
+        self.tools_settings.record_error(code)
+        return -code
+
+    def set_tools_share(self, value=None):
+        mode = int(value) if type(value) in NUMERIC_TYPES else 0
+        if 0 <= mode <= 15:
+            self.tools_share = mode
+            return True
+        return False
 
     def set_errorlevel(self, value=None):
         previous = self.errorlevel
@@ -939,6 +1005,8 @@ class Runtime:
         if type(option) not in NUMERIC_TYPES:
             return None
         option = int(option)
+        if option == 16:
+            return self.terminal.set_cursor_style(value)
         if option in (17, 18):
             name = "console_output" if option == 17 else "alternate_output"
             previous = getattr(self, name)
@@ -1054,7 +1122,8 @@ class Runtime:
         if isinstance(value, str) and len(value.split("\0", 1)[0]) != len(self.tools_profile):
             return ""
         flags = list(self.tools_profile)
-        selectors = {3: self.dates.century}
+        selectors = {2: self.tools_settings.carry, 3: self.dates.century,
+                     6: self.tools_cursor_switch(), 9: device_switch(self)}
         selectors.update((index, self.set_option(option)) for index, option in TOOLS_PROFILE_OPTIONS.items())
         for index, enabled in selectors.items():
             flags[index] = "1" if enabled else "0"
@@ -1062,7 +1131,11 @@ class Runtime:
 
         if isinstance(value, str):
             self.tools_profile = value[:len(flags)]
+            self.tools_settings.carry = value[2] == "1"
             self.dates.set_century(value[3] == "1")
+            if selectors[6] != (value[6] == "1"):
+                self.tools_cursor_switch(value[6] == "1")
+            device_switch(self, value[9] == "1")
             for index, option in TOOLS_PROFILE_OPTIONS.items():
                 self.set_option(option, value[index] == "1")
         return previous
@@ -1136,11 +1209,13 @@ class Runtime:
     def col(self):
         return self.terminal.col
 
-    def maxrow(self):
-        return self.terminal.row_count - 1
+    def maxrow(self, physical=False):
+        rows = self.terminal.physical_mode[0] if physical is True else self.terminal.row_count
+        return rows - 1
 
-    def maxcol(self):
-        return self.terminal.column_count - 1
+    def maxcol(self, physical=False):
+        cols = self.terminal.physical_mode[1] if physical is True else self.terminal.column_count
+        return cols - 1
 
     def setmode(self, rows, columns):
         return self.terminal.set_mode(rows, columns)
@@ -1194,7 +1269,11 @@ class Runtime:
 
     def qout(self, *values):
         if self.console_output:
-            self.terminal.next_line()
+            if self.keys.no_line:
+                self.keys.no_line = False
+                self.terminal.cursor(self.terminal.row, 0)
+            else:
+                self.terminal.next_line()
         if self.alternate_output and self.alternate_file is not None:
             self.alternate_file.write(b"\r\n")
         if self.printer_output:
@@ -1255,26 +1334,31 @@ class Runtime:
             self.console_text(text.replace("\n", "\r\n"))
         return process.returncode
 
-    def accept_line(self, prompt=None):
+    def memo_edit(self, *args):
+        with self.keys.input_mode(5):
+            return memoedit(self.form, self.invoke, *args)
+
+    def accept_line(self, prompt=None, *, mode=2):
         if self.inspection_steps is not None:
             raise RuntimeFault("Class(y) inspector methods cannot read keyboard input")
         if prompt is not None:
             self.qout(prompt)
         line = []
         screen = self.terminal
-        for key, code in screen.events():
-            if key == "enter":
-                break
-            if key == "backspace" and line:
-                character, row, col = line.pop()
-                if self.console_output:
-                    screen.write(row, col, " ")
-                    screen.cursor(row, col)
-            elif 32 <= code <= 255 and len(line) < 255:
-                character = bytes((code,)).decode("cp437")
-                line.append((character, screen.row, screen.col))
-                if self.console_output:
-                    screen.output(character)
+        with self.keys.input_mode(mode):
+            for key, code in screen.events():
+                if key == "enter":
+                    break
+                if key == "backspace" and line:
+                    character, row, col = line.pop()
+                    if self.console_output:
+                        screen.write(row, col, " ")
+                        screen.cursor(row, col)
+                elif 32 <= code <= 255 and len(line) < 255:
+                    character = bytes((code,)).decode("cp437")
+                    line.append((character, screen.row, screen.col))
+                    if self.console_output:
+                        screen.output(character)
         return "".join(character for character, _, _ in line)
 
     def set_alternate_file(self, name=None, append=False):
@@ -1374,6 +1458,43 @@ class Runtime:
                 self.key_bindings.pop(code, None)
         return previous
 
+    def tools_key_name(self, key=None, name=None):
+        if type(key) not in NUMERIC_TYPES or not -47 <= int(key) <= 464:
+            return ""
+        key = int(key)
+        if not isinstance(name, str):
+            return self.tools_key_names.get(key, "")
+        if name.upper() in self.routines:
+            self.tools_key_names[key] = name.upper()
+        else:
+            self.tools_key_names.pop(key, None)
+        return None
+
+    def save_named_keys(self):
+        names = bytearray(2024)
+        for key, name in self.tools_key_names.items():
+            pos = (key + 47) * 4
+            if pos + 4 <= len(names):
+                names[pos:pos + 4] = (1 + self.tools_key_symbols.index(name)).to_bytes(4, "little")
+        return [*self.save_set_key(), names.decode("cp437")]
+
+    def restore_named_keys(self, snapshot=None):
+        if (not isinstance(snapshot, list) or not snapshot or not isinstance(snapshot[-1], str)
+                or len(snapshot[-1]) != 2024):
+            return False
+        ids = snapshot[-1].encode("cp437")
+        names = {}
+        for pos in range(0, len(ids), 4):
+            symbol = int.from_bytes(ids[pos:pos + 4], "little")
+            if symbol > len(self.tools_key_symbols):
+                return False
+            if symbol:
+                names[pos // 4 - 47] = self.tools_key_symbols[symbol - 1]
+        if not self.restore_set_key(snapshot[:-1]):
+            return False
+        self.tools_key_names = names
+        return True
+
     def save_set_key(self):
         keys = b"".join(code.to_bytes(2, "little", signed=True) for code in self.key_bindings)
         return [keys.decode("cp437"), *self.key_bindings.values()]
@@ -1436,19 +1557,28 @@ class Runtime:
         row = int(row) if type(row) in NUMERIC_TYPES else self.terminal.row
         col = int(col) if type(col) in NUMERIC_TYPES else self.terminal.col
         prompt = prompt + " " if isinstance(prompt, str) and prompt else ""
-        return self.form.read_text(Cell(initial), row, col, say is True, prompt, secret=secret)
+        with self.keys.input_mode(10 if secret else 9):
+            return self.form.read_text(Cell(initial), row, col, say is True, prompt, secret=secret)
 
     def inkey(self, timeout=None, mask=None):
         if self.inspection_steps is not None:
             raise RuntimeFault("Class(y) inspector methods cannot read keyboard input")
-        if timeout not in (None, 0):
-            raise RuntimeFault("INKEY supports an omitted timeout or INKEY(0)")
+        self.input_started = True
         mask = self.event_mask if mask is None else int(mask)
+        deadline = monotonic() + abs(float(timeout)) if timeout else None
+        caller, line, previous_line = self.input_site
+        self.keys.before_input(caller, previous_line)
         while True:
-            event = self.terminal.poll_event() if timeout is None else next(self.terminal.events(), None)
+            self.keys.timers(caller if timeout is not None else "", line if timeout is not None else 0)
+            polling = (timeout is None or deadline is not None or self.keys.interval or self.keys.alarm
+                       or self.keys.bios or self.terminal.injected_keys)
+            event = self.terminal.poll_event() if polling else next(self.terminal.events(), None)
             if event is None:
-                if timeout is None:
+                if timeout is None or (deadline is not None and monotonic() >= deadline):
                     return 0
+                if polling:
+                    sleep(0.005)
+                    continue
                 raise RuntimeFault("INKEY reached the end of the keyboard input")
             key, code = event
             if isinstance(key, GraphicsPointer):
@@ -1464,6 +1594,39 @@ class Runtime:
             elif mask & 128:
                 return code
 
+    def inkey_trap(self, timeout=None):
+        saved_site, self.input_site = self.input_site, ("INKEYTRAP", 0, 0)
+        regular_input = self.input_started
+        try:
+            if not self.input_started:
+                self.terminal.injected_keys.clear()
+            while True:
+                code = self.inkey(timeout)
+                if not code or code not in self.key_bindings:
+                    return code
+                caller, line, _ = saved_site
+                self.eval(self.key_bindings[code], caller, line, "")
+        finally:
+            self.input_site = saved_site
+            self.input_started = regular_input
+
+    def keyboard_switch(self, enabled):
+        if type(enabled) is bool:
+            self.keys.disabled = not enabled
+        return ""
+
+    def scan_key(self, extended=None):
+        if self.keys.bios:
+            return self.keys.bios.popleft()
+        for key in self.terminal.physical_keys():
+            if isinstance(key, GraphicsPointer) or key == "ignored":
+                continue
+            code = KEY_CODES.get(key, 0)
+            if len(key) == 1 and (byte := key.encode("cp437", errors="ignore")):
+                code = byte[0]
+            return self.terminal.scan_code(key, code)
+        raise RuntimeFault("SCANKEY reached the end of the keyboard input")
+
     def set_function_key(self, number, text):
         if type(number) not in NUMERIC_TYPES or not 1 <= int(number) <= 40 or not isinstance(text, str):
             raise RuntimeFault("SET FUNCTION requires a number from 1 to 40 and character text")
@@ -1474,7 +1637,8 @@ class Runtime:
 
     def wait_for_key(self, prompt="Press any key to continue..."):
         self.qout(prompt)
-        code = self.inkey(0)
+        with self.keys.input_mode(1):
+            code = self.inkey(0)
         if 32 <= code <= 255:
             key = bytes((code,)).decode("cp437")
             self.qqout(key)
@@ -1494,6 +1658,7 @@ class Runtime:
     def tools_millisec(self, milliseconds=None):
         if type(milliseconds) in NUMERIC_TYPES and 1 <= milliseconds <= 65535:
             self.terminal.pause(int(milliseconds))
+            self.keys.timers("MILLISEC")
         return ""
 
     def tools_wait_period(self, delay=None):
@@ -1688,7 +1853,7 @@ class Runtime:
         expressions = [Block([], compile_macro(column.expression), {}) for column in layout.columns]
         groups = [Block([], compile_macro(expression), {}) for expression, _ in layout.groups]
         plain, summary = bool(layout.options & 4) or "PLAIN" in flags, layout.summary or "SUMMARY" in flags
-        date = self.dates.render(today())
+        date = self.dates.render(self.dos_clock.date())
         page = 1
         lines = layout.header(page, date, heading, plain)
         page_start = 0
@@ -1935,6 +2100,9 @@ class Runtime:
         return self.put_field(area, number, value) if number else None
 
     def put_field(self, area, number, value):
+        if area.read_only:
+            return self.signal_error("", 1025, description="Write not allowed", gencode=39,
+                                     subsystem=area.driver, substitute=False)
         try:
             return area.field_put(number, value)
         except FieldTypeError:
@@ -2380,6 +2548,11 @@ class Runtime:
 
 # The linker and VM use the same names.
 BUILTINS = {
+    **TOOLS_SETTINGS,
+    **PRINTER_FUNCTIONS,
+    "VOLUME": lambda vm, *args: set_volume(*args, report_error=vm.tools_settings.record_error),
+    "DISKCHECK": lambda vm, *args: disk_check(*args, report_error=vm.tools_settings.record_error),
+    "DISKSPEED": lambda vm, *args: 0,
     "CHYDONE": Runtime.superclass_done,
     "RANGECHECK": Runtime.range_check,
     "_PLYPPER_CLEAR_MEMORY": Runtime.clear_memory,
@@ -2393,6 +2566,7 @@ BUILTINS = {
     "_PLYPPER_TEXT": Runtime.text_output,
     "_PLYPPER_TYPE": Runtime.type_file,
     "_PLYPPER_ACCEPT": Runtime.accept_line,
+    "_PLYPPER_INPUT": lambda vm, prompt: vm.accept_line(prompt, mode=3),
     "_PLYPPER_DIR": Runtime.list_directory,
     "_PLYPPER_RUN": Runtime.run_host_command,
     "GMODE": Runtime.video_mode,
@@ -2418,7 +2592,7 @@ BUILTINS = {
     "EXENAME": Runtime.exe_name,
     "MEMOREAD": Runtime.memo_read,
     "SECONDS": Runtime.seconds,
-    "TIME": lambda vm: datetime.now().strftime("%H:%M:%S"),
+    "TIME": lambda vm: vm.dos_clock.now().strftime("%H:%M:%S"),
     "SETCANCEL": Runtime.set_cancel,
     "GETSCRMODE": lambda vm: vm.terminal.get_dos_mode(),
     "SETSCRMODE": lambda vm, mode=None: vm.terminal.set_dos_mode(mode),
@@ -2435,7 +2609,7 @@ BUILTINS = {
     "DELEXT": lambda vm, name: name.partition(".")[0],
     "ISDBF": lambda vm, name=None: is_dbf(name),
     "RESTSCREEN": lambda vm, *args: vm.terminal.restore_screen(*args),
-    "MEMOEDIT": lambda vm, *args: memoedit(vm.form, vm.invoke, *args),
+    "MEMOEDIT": Runtime.memo_edit,
     "ACHOICE": lambda vm, *args: achoice(vm.terminal, vm.evaluate_macro, vm.invoke, *args),
     **ARRAY_FUNCTIONS,
     "VERSION": Runtime.version,
@@ -2461,6 +2635,12 @@ BUILTINS = {
     "FCLOSE": lambda vm, handle: vm.files.close(handle),
     "FREADSTR": lambda vm, *args: vm.files.read_string(*args),
     "FSEEK": lambda vm, *args: vm.files.seek(*args),
+    "TIMETOSEC": lambda vm, value=None: vm.dos_clock.time_seconds(value),
+    "GETTIC": lambda vm: vm.dos_clock.ticks(),
+    "SETTIC": lambda vm, enabled=False: vm.dos_clock.set_ticks(enabled),
+    "GETSHARE": lambda vm: vm.tools_share, "SETSHARE": Runtime.set_tools_share,
+    "DELETEFILE": lambda vm, *args: vm.tools_file_operation(False, *args),
+    "RENAMEFILE": lambda vm, *args: vm.tools_file_operation(True, *args),
     "FERASE": lambda vm, name: vm.files.erase(name),
     "FRENAME": lambda vm, *args: vm.files.rename(*args),
     "FERROR": lambda vm: vm.files.error,
@@ -2471,11 +2651,41 @@ BUILTINS = {
     "SETPOS": lambda vm, row, col: vm.terminal.cursor(int(row), int(col)),
     "DISPBOX": lambda vm, *args: display_box(vm.terminal, *args),
     "_PLYPPER_CLEAR_RECTANGLE": lambda vm, *coords: vm.terminal.clear_rectangle(*map(int, coords)),
-    "SETCURSOR": lambda vm, value=None: vm.terminal.set_cursor_style(value),
+    "SETCURSOR": lambda vm, value=None, insert=None: vm.terminal.set_cursor_style(value),
     "SETLASTKEY": Runtime.tools_set_last_key,
     "CSETCURS": Runtime.tools_cursor_switch,
     "DSETTYPE": lambda vm: vm.terminal.typeahead,
-    "KEYREAD": lambda vm: "",
+    "KEYREAD": lambda vm: vm.keys.history_bytes().decode("cp437"),
+    "GETKXLAT": lambda vm, *args: vm.keys.translation(*args),
+    "SETKXLAT": lambda vm, *args: vm.keys.set_translation(*args),
+    "GETKXTAB": lambda vm: vm.keys.translations(),
+    "SETKXTAB": lambda vm, *args: vm.keys.set_table(*args),
+    "KBDEMULATE": lambda vm, *args: vm.keys.emulate(*args),
+    "SCANKEY": Runtime.scan_key,
+    "KBDSTAT": lambda vm: vm.keys.status,
+    "KBDTYPE": lambda vm: 2,
+    "KBDDISABLE": lambda vm, enabled=True: vm.keyboard_switch(enabled),
+    "KBDSPEED": lambda vm, *args: True,
+    "SETBELL": lambda vm, *args: vm.terminal.set_bell(*args),
+    "KSETCAPS": lambda vm, value=None: vm.terminal.lock_state(64, value),
+    "KSETNUM": lambda vm, value=None: vm.terminal.lock_state(32, value),
+    "KSETINS": lambda vm, value=None: vm.terminal.lock_state(128, value),
+    "SHOWKEY": lambda vm, *args: vm.terminal.show_key(*args),
+    "DSETKBIOS": lambda vm, value=None: vm.keys.toggle("extended", value),
+    "DSETNOLINE": lambda vm, value=None: vm.keys.toggle("no_line", value),
+    "DSETQFILE": lambda vm, value=None: vm.keys.toggle("quit_file", value),
+    "SETQNAME": lambda vm, name=None: vm.keys.set_name(name),
+    "DSETWINDOW": lambda vm, *args: False,
+    "INPUTMODE": lambda vm, *args: vm.keys.mode,
+    "KEYSEC": lambda vm, *args: vm.keys.schedule_interval(*args),
+    "KEYTIME": lambda vm, *args: vm.keys.schedule_alarm(*args),
+    "LASTKFUNC": lambda vm: vm.keys.source,
+    "LASTKPROC": lambda vm: vm.keys.procedure,
+    "LASTKLINE": lambda vm: vm.keys.line,
+    "INKEYTRAP": Runtime.inkey_trap,
+    "TRAPANYKEY": lambda vm, *args: vm.keys.trap("any", vm.routines, *args),
+    "TRAPSHIFT": lambda vm, *args: vm.keys.trap("shift", vm.routines, *args),
+    "TRAPINPUT": lambda vm, *args: vm.keys.trap("input", vm.routines, *args),
     "GETINPUT": Runtime.get_tool_input,
     "GETSECRET": lambda vm, *args: vm.get_tool_input(*args, secret=True),
     "READINSERT": lambda vm, value=None: vm.tools_logical_option(29, value),
@@ -2560,7 +2770,9 @@ BUILTINS = {
     "TRANSFORM": Runtime.transform,
     "PCOUNT": lambda vm: vm.argument_counts[-1] if vm.argument_counts else 0,
     "TYPE": Runtime.type_of_expression,
-    "DATE": lambda vm: today(),
+    "DATE": lambda vm: vm.dos_clock.date(),
+    "SETDATE": lambda vm, *args: vm.dos_clock.set_date(*args),
+    "SETTIME": lambda vm, *args: vm.dos_clock.set_time(*args),
     "CTOD": lambda vm, value: vm.dates.parse(value),
     "DTOC": lambda vm, value: vm.dates.render(value),
     "DTOS": lambda vm, value: value.dbf_text(),
@@ -2592,7 +2804,11 @@ BUILTINS = {
     "CSETDECI": lambda vm, *args: vm.decimal_places,
     "CSETDEFA": lambda vm, *args: vm.work_areas.paths.default,
     "CSETPATH": lambda vm, *args: vm.work_areas.paths.search,
-    "CSETKEY": lambda vm, *args: "",
+    "CSETKEY": Runtime.tools_key_name,
+    "_SAVEKEY": Runtime.save_named_keys,
+    "_RESTKEY": Runtime.restore_named_keys,
+    "_S87KEYS": lambda vm: None,
+    "_CLEARKEYR": lambda vm: vm.keys.history.clear(),
     "NUMFKEY": lambda vm: 48,
     "CSETCENT": Runtime.tools_century,
     **{
@@ -2622,10 +2838,10 @@ BUILTINS = {
     "FILEDELETE": lambda vm, *args: delete_files(*args),
     "SCREENFILE": screen_file,
     "FILECHECK": lambda vm, *args: file_check(*args),
-    "FILEMOVE": lambda vm, source, destination: move_file(source, destination),
-    "DIRCHANGE": lambda vm, name: vm.directories.change(name),
-    "DIRMAKE": lambda vm, name: vm.directories.make(name),
-    "DIRREMOVE": lambda vm, name: vm.directories.remove(name),
+    "FILEMOVE": lambda vm, source, destination: vm.tools_settings.dos_result(move_file(source, destination)),
+    "DIRCHANGE": lambda vm, name: vm.tools_settings.dos_result(vm.directories.change(name)),
+    "DIRMAKE": lambda vm, name: vm.tools_settings.dos_result(vm.directories.make(name)),
+    "DIRREMOVE": lambda vm, name: vm.tools_settings.dos_result(vm.directories.remove(name)),
     "DIRNAME": lambda vm, *args: vm.directories.name(*args),
     "DISKNAME": lambda vm: disk_name(),
     "DISKCHANGE": lambda vm, *args: change_disk(vm.directories, *args),

@@ -13,6 +13,7 @@ import stat
 from .dates import ClipperDate, EMPTY_DATE
 from .numeric import NUMERIC_TYPES
 from .storage import data_path
+from .tool_fat import find_label, mapped_image
 
 
 DOS_ERRORS = {
@@ -25,17 +26,34 @@ SEARCHABLE_ATTRIBUTES = 0x02 | 0x04 | 0x10  # hidden, system, directory
 DIRECTORY_ATTRIBUTES = ((1, "R"), (2, "H"), (4, "S"), (8, "V"), (16, "D"), (32, "A"))
 
 
+def dos_error_code(exc, path=None):
+    path = path or (Path(exc.filename) if exc.filename else None)
+    code = DOS_ERRORS.get(exc.errno, 5)
+    if code == 2 and path is not None and not path.parent.is_dir():
+        return 3
+    return code
+
+
 class FileHandles:
     FIRST_USER_HANDLE = 5
 
-    def __init__(self):
+    def __init__(self, report_error=None):
         self.handles = {}
-        self.error = 0
+        self.report_error = report_error
+        self._error = 0
+
+    @property
+    def error(self):
+        return self._error
+
+    @error.setter
+    def error(self, code):
+        self._error = code
+        if code and self.report_error:
+            self.report_error(code, tools=False)
 
     def record_error(self, exc, path=None):
-        self.error = DOS_ERRORS.get(exc.errno, 5)
-        if self.error == 2 and path is not None and not path.parent.is_dir():
-            self.error = 3
+        self.error = dos_error_code(exc, path)
 
     def create(self, name, attributes=0):
         mode = 0o444 if int(attributes) & 1 else 0o666
@@ -131,28 +149,33 @@ class FileHandles:
         return position
 
     def erase(self, name):
-        path = data_path(name, "")
-        try:
-            path.unlink()
-        except OSError as exc:
-            self.record_error(exc, path)
-            return -1
-        self.error = 0
-        return 0
+        self.error = erase_file(name)
+        return -1 if self.error else 0
 
     def rename(self, name, destination):
-        path = data_path(name, "")
-        target = data_path(destination, "")
-        if target.exists():
-            self.error = 5
-            return -1
-        try:
-            path.rename(target)
-        except OSError as exc:
-            self.record_error(exc, path if not path.exists() else target)
-            return -1
-        self.error = 0
-        return 0
+        self.error = rename_file(name, destination)
+        return -1 if self.error else 0
+
+
+def erase_file(name):
+    path = data_path(name, "")
+    try:
+        path.unlink()
+    except OSError as exc:
+        return dos_error_code(exc, path)
+    return 0
+
+
+def rename_file(name, destination):
+    path = data_path(name, "")
+    target = data_path(destination, "")
+    if target.exists():
+        return 5
+    try:
+        path.rename(target)
+    except OSError as exc:
+        return dos_error_code(exc, path if not path.exists() else target)
+    return 0
 
 
 def file_exists(name):
@@ -175,7 +198,8 @@ class DirectoryEntry:
 
 
 class FileSearch:
-    def __init__(self):
+    def __init__(self, report_error=None):
+        self.report_error = report_error
         self.matches = iter(())
         self.current = DirectoryEntry("", 0, 0)
         self.bookmark = None
@@ -198,6 +222,8 @@ class FileSearch:
             self.matches = iter(self.search(mask, int(attributes or 0), exact))
         self.current = next(self.matches, DirectoryEntry("", 0, -1))
         self.bookmark = None
+        if self.report_error:
+            self.report_error(0 if self.current.name else 18)
         return self.current.name
 
     def result(self, field, mask=None, attributes=0):
@@ -228,6 +254,9 @@ class FileSearch:
         ] for entry in self.search(mask, flags, False, dos_patterns=True)]
 
     def search(self, mask, attributes, exact, *, dos_patterns=False):
+        if mapped_image(mask) is not None:
+            label = find_label(mask) if attributes & 8 else None
+            return [DirectoryEntry(*label)] if label and (not exact or attributes == 8) else []
         pattern = Path(mask.replace("\\", "/"))
         directory = pattern.parent
         if not directory.is_dir():
@@ -400,7 +429,8 @@ def copy_chunks(reader, writer, remaining):
 
 
 class FileCopies:
-    def __init__(self):
+    def __init__(self, report_error=None):
+        self.report_error = report_error
         self.reader = None
         self.source_info = None
         self.preserve_stamp = True
@@ -471,7 +501,9 @@ class FileCopies:
             self.reader = data_path(source.replace("\\", "/"), "").open("rb", buffering=0)
             self.source_info = os.fstat(self.reader.fileno())
             return self.copy_to(destination, keep_open=backup is True)
-        except OSError:
+        except OSError as exc:
+            if self.report_error:
+                self.report_error(dos_error_code(exc))
             self.close()
             return 0
 
@@ -491,10 +523,14 @@ class FileCopies:
                 self.set_created_attributes(target, allow_read_only=False)
             if self.preserve_stamp:
                 os.utime(target, ns=(info.st_atime_ns, info.st_mtime_ns))
-        except OSError:
+        except OSError as exc:
+            if self.report_error:
+                self.report_error(dos_error_code(exc))
             if not keep_open:
                 self.close()
             return 0
+        if self.report_error:
+            self.report_error(112 if full else 0)
         if not (full and keep_open):
             self.close()
         return copied
@@ -510,8 +546,12 @@ class FileCopies:
                 copied, full = copy_chunks(reader, writer, os.fstat(reader.fileno()).st_size)
             if not exists:
                 self.set_created_attributes(target, allow_read_only=False)
+            if self.report_error:
+                self.report_error(112 if full else 0)
             return 0 if full else copied
-        except OSError:
+        except OSError as exc:
+            if self.report_error:
+                self.report_error(dos_error_code(exc))
             return 0
 
     def write_string(self, text, name, overwrite=False, offset=None, truncate=False):

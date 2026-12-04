@@ -1,0 +1,23 @@
+// Keyboard status bits and typematic values.
+#define KBD_DELAY_1000 3
+#define KBD_DELAY_250 0
+#define KBD_DELAY_500 1
+#define KBD_DELAY_750 2
+#define KBD_RATE_MAX 0
+#define KBD_RATE_MIN 31
+#define KST_ALT 8
+#define KST_CAPS 16384
+#define KST_CAPSLOCK 64
+#define KST_CTRL 4
+#define KST_INSERT 128
+#define KST_LEFTALT 512
+#define KST_LEFTCTRL 256
+#define KST_LEFTSHIFT 2
+#define KST_NUM 8192
+#define KST_NUMLOCK 32
+#define KST_RIGHTALT 2048
+#define KST_RIGHTCTRL 1024
+#define KST_RIGHTSHIFT 1
+#define KST_SCROLL 4096
+#define KST_SCROLLOCK 16
+#define KST_SYSRQ 32768

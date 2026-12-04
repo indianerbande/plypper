@@ -10,6 +10,8 @@ from secrets import token_bytes
 from string import ascii_letters, ascii_lowercase, ascii_uppercase
 from struct import Struct
 
+from .tool_video import font_rotate
+from .tool_conversions import CONVERSIONS
 from .dates import ClipperDate, DATE_TOOLS, EMPTY_DATE
 from .numeric import NUMERIC_TYPES
 from .storage import data_path
@@ -581,8 +583,20 @@ def checksum(text):
     return ((len(data) & 255) << 24) | (total & 0xFFFFFF)
 
 
-def hex_to_str(text, *unused):
-    return text.encode(OEM).hex().upper()
+def hex_to_str(text=None, *unused):
+    return text.encode(OEM).hex().upper() if isinstance(text, str) else ""
+
+
+def ct53_hex_bytes(text=None, *unused):
+    if not isinstance(text, str) or len(text) % 2:
+        return ""
+    data = text.encode(OEM)
+
+    def nibble(byte):
+        return byte - 48 if byte < 65 else (byte & 0xdf) - 55
+
+    return bytes(((nibble(high) << 4) | nibble(low)) & 255
+                 for high, low in zip(data[::2], data[1::2])).decode(OEM)
 
 
 def str_to_hex(text, *unused):
@@ -775,8 +789,10 @@ def complement(value=None):
 
 
 TOOLS_FUNCTIONS = {
+    "FONTROTATE": font_rotate,
     "BLANK": blank_value, "COMPLEMENT": complement, "NUL": lambda *args: "",
     "TOOLVER": lambda check=False: "0.00" if check is True else "5.30 - 3.0b",
+    **CONVERSIONS,
     **DATE_TOOLS,
     **NUMBER_TOOLS,
     "ADDASCII": add_ascii, "ASCPOS": asc_pos, "VALPOS": val_pos,
@@ -829,6 +845,8 @@ TOOLS_FUNCTIONS = {
 }
 
 TOOLS_REFERENCE_ARGUMENTS = {
+    "CRYPT": 0,
+    "FONTROTATE": 0,
     "POSCHAR": 0, "CHARSORT": 0, "JUSTLEFT": 0, "JUSTRIGHT": 0,
     "REPLLEFT": 0, "REPLRIGHT": 0, "REPLALL": 0, "WORDREPL": 1, "CHARRELREP": 3,
 }

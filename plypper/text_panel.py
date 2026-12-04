@@ -4,7 +4,7 @@ from base64 import b64encode
 from contextlib import contextmanager
 from time import monotonic, sleep
 
-from .terminal import GraphicsPointer, KEY_CODES, TEXT_MODES, VGA_PALETTE, Terminal
+from .terminal import GraphicsPointer, KEY_CODES, TEXT_MODES, Terminal
 
 
 class TextPanelClosed(Exception):
@@ -16,6 +16,7 @@ NO_KEY = object()
 class TextPanelTerminal(Terminal):
     def __init__(self, mode, read_key, show_screen, poll_key=None):
         super().__init__(mode)
+        self.ansi_stream = None
         self.display = False
         self.read_key = read_key
         self.poll_key = poll_key
@@ -26,19 +27,27 @@ class TextPanelTerminal(Terminal):
         now = monotonic()
         if not immediate and now < self.next_frame:
             return
-        rows, columns = self.physical_mode
-        row, column = self.physical_cursor
+        rows, columns = self.video.grid
+        row, column = self.video.displayed_cursor(self)
         cursor = None
         if not finished and self.cursor_style and 0 <= row < rows and 0 <= column < columns:
             cursor = {"row": row, "column": column, "style": self.cursor_style}
-        lines, attributes = self.composed_screen()
+        lines, attributes = self.video.visible_cells(self)
         frame = {
             "columns": columns,
             "lines": lines,
             "attributes": b64encode(b"".join(attributes)).decode("ascii"),
-            "palette": VGA_PALETTE,
+            "palette": self.video.palette(),
             "cursor": cursor,
         }
+        normal, bright = self.video.selected
+        if any(bank != 1 or bank in self.video.changed_fonts for bank in (normal, bright)):
+            frame["font"] = {
+                "characters": bytes(range(256)).decode("cp437"),
+                "height": self.video.height,
+                "normal": b64encode(self.video.font(normal)).decode("ascii"),
+                "bright": b64encode(self.video.font(bright)).decode("ascii"),
+            }
         if self.graphics is not None:
             surface = self.graphics
             frame["graphics"] = {
@@ -120,7 +129,16 @@ class TextPanelTerminal(Terminal):
             return raw
         return None
 
+    def poll_physical_key(self, keys):
+        self.present()
+        if self.poll_key is not None:
+            raw = self.poll_key()
+            if raw is not NO_KEY:
+                return self.panel_key(raw)
+        return None
+
     def poll_event(self):
+        self.pump_bios()
         if self.injected_keys:
             return super().poll_event()
         self.present()
@@ -128,7 +146,9 @@ class TextPanelTerminal(Terminal):
             while (raw := self.poll_key()) is not NO_KEY:
                 key = self.panel_key(raw)
                 if key is not None:
-                    return next(self.read_events(iter((key,))), None)
+                    event = next(self.read_events((key,)), None)
+                    if event is not None:
+                        return event
         return None
 
     def graphics_pointer(self, pointer):
@@ -145,22 +165,10 @@ class TextPanelTerminal(Terminal):
         """Change the host's grid, preserving the intersecting cells and open text windows."""
         if (rows, columns) == self.physical_mode:
             return
-        base = self.base
-        blank = bytes((self.standard,))
-        for row in range(rows):
-            if row < len(base.rows):
-                base.rows[row] = base.rows[row][:columns].ljust(columns)
-                base.attributes[row] = base.attributes[row][:columns].ljust(columns, blank)
-            else:
-                base.rows.append(" " * columns)
-                base.attributes.append(bytearray(blank) * columns)
-        del base.rows[rows:]
-        del base.attributes[rows:]
-        last_row = rows - 1
-        last_col = columns - 1
-        base.cursor = min(base.cursor[0], last_row), min(base.cursor[1], last_col)
-        if base.last_row is not None:
-            base.last_row = min(base.last_row, last_row)
+        self.video.grid = rows, columns
+        self.video.origin = [0, 0]
+        self.video.resize_pages(self, rows, columns, self.standard)
+        last_row, last_col = rows - 1, columns - 1
         if not self.active_window:
             self.row_count, self.column_count = rows, columns
             self.row, self.col = min(self.row, last_row), min(self.col, last_col)

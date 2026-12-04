@@ -7,7 +7,7 @@ export const onClipperScreen = Symbol('onClipperScreen');
 
 const clipperKeys = new Map([
     ['Enter', 'enter'], ['Escape', 'esc'], ['Backspace', 'backspace'], ['Delete', 'delete'], ['Tab', 'tab'],
-    ['ArrowLeft', 'left'], ['ArrowRight', 'right'], ['ArrowUp', 'up'], ['ArrowDown', 'down'],
+    ['CapsLock', 'caps-lock'], ['NumLock', 'num-lock'], ['ScrollLock', 'scroll-lock'], ['ArrowLeft', 'left'], ['ArrowRight', 'right'], ['ArrowUp', 'up'], ['ArrowDown', 'down'],
     ['Home', 'home'], ['End', 'end'], ['PageUp', 'pageup'], ['PageDown', 'pagedown'], ['Insert', 'insert'],
     ...Array.from({ length: 12 }, (_, index) => [`F${index + 1}`, `f${index + 1}`] as const),
 ]);
@@ -33,6 +33,7 @@ export class ClipperTextPanel {
     private framePending = false;
     private screen?: ClipperScreen;
     private attributes = new Uint8Array();
+    private fontBanks?: readonly [string, string];
     private running = false;
     private stopping = false;
     private debug = false;
@@ -93,6 +94,7 @@ export class ClipperTextPanel {
 
     showScreen(screen: ClipperScreen): void {
         this.screen = screen;
+        this.fontBanks = screen.font ? [atob(screen.font.normal), atob(screen.font.bright)] : undefined;
         this.attributes = screen.graphics && !screen.graphics.showText
             ? new Uint8Array() : Uint8Array.from(atob(screen.attributes), byte => byte.charCodeAt(0));
         this.updateControls();
@@ -300,8 +302,23 @@ export class ClipperTextPanel {
                 const x = column * cellWidth;
                 ctx.fillStyle = screen.palette[(attribute >> 4) & 7];
                 ctx.fillRect(x, y, cellWidth, cellHeight);
-                if (glyph > ' ' && glyph !== '\u007f' && glyph !== '\u00a0' && (!(attribute & 128) || this.blinkVisible)) {
-                    ctx.fillStyle = screen.palette[attribute & 15];
+                if ((attribute & 128) && !this.blinkVisible) {
+                    return;
+                }
+                ctx.fillStyle = screen.palette[attribute & 15];
+                if (screen.font && this.fontBanks) {
+                    const font = this.fontBanks[(attribute >> 3) & 1];
+                    const start = screen.font.characters.indexOf(glyph) * screen.font.height;
+                    for (let row = 0; row < screen.font.height; row++) {
+                        const bits = font.charCodeAt(start + row);
+                        for (let bit = 0; bit < 8; bit++) {
+                            if (bits & (128 >> bit)) {
+                                ctx.fillRect(x + bit * cellWidth / 8, y + row * cellHeight / screen.font.height,
+                                    cellWidth / 8, cellHeight / screen.font.height);
+                            }
+                        }
+                    }
+                } else if (glyph > ' ' && glyph !== '\u007f' && glyph !== '\u00a0') {
                     ctx.fillText(glyph, x + cellWidth / 2, y + cellHeight / 2, cellWidth);
                 }
             });
@@ -374,7 +391,8 @@ export class ClipperTextPanel {
                 key = `alt-${event.key}`;
             }
         } else {
-            key = event.key === 'Tab' && event.shiftKey ? 'backtab'
+            key = event.code === 'NumpadAdd' ? 'keypad-plus'
+                : event.key === 'Tab' && event.shiftKey ? 'backtab'
                 : clipperKeys.get(event.key) ?? (event.key.length === 1 ? event.key : undefined);
         }
         if (key !== undefined) {

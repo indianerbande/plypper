@@ -27,6 +27,7 @@ export interface RunResult {
 
 export interface ClipperScreen {
     readonly columns: number;
+    readonly font?: { readonly characters: string; readonly height: number; readonly normal: string; readonly bright: string };
     readonly lines: readonly string[];
     readonly attributes: string;
     readonly palette: readonly string[];

@@ -12,6 +12,7 @@
 #define _SET_UNIQUE 10
 #define _SET_DELETED 11
 #define _SET_TYPEAHEAD 14
+#define _SET_CURSOR 16
 #define _SET_BELL 26
 #define _SET_CONFIRM 27
 #define _SET_ESCAPE 28

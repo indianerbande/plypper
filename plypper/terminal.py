@@ -9,7 +9,11 @@ from itertools import groupby, islice
 from operator import itemgetter
 import os
 import sys
-from time import sleep
+from time import monotonic, sleep
+
+from .tool_keyboard import ToolsKeyboard, bios_word
+
+from .tool_video import Video, video_mode
 
 
 TEXT_MODES = {
@@ -30,7 +34,12 @@ ALT_LETTER_SCANS = {
     **{letter: scan for scan, letter in enumerate("asdfghjkl", 0x1e)},
     **{letter: scan for scan, letter in enumerate("zxcvbnm", 0x2c)},
 }
+WINDOW_DIRECTIONS = {
+    "up": (-1, 0), "down": (1, 0), "left": (0, -1), "right": (0, 1),
+    "home": (-1, -2), "pageup": (-1, 2), "end": (1, -2), "pagedown": (1, 2),
+}
 KEY_CODES = {
+    "caps-lock": 0, "num-lock": 0, "scroll-lock": 0, "keypad-plus": 43,
     "home": 1, "ctrl-right": 2, "pagedown": 3, "right": 4, "up": 5, "end": 6, "delete": 7,
     "backspace": 8, "tab": 9, "enter": 13, "pageup": 18, "left": 19,
     "insert": 22, "ctrl-end": 23, "down": 24, "ctrl-left": 26, "esc": 27, "ctrl-home": 29,
@@ -45,6 +54,7 @@ CONTROL_KEYS = {
     b"\b": "backspace", b"\x7f": "backspace", b"\x1b": "esc", b"\x16": "insert",
 }
 ANSI_KEYS = {
+    b"57359u": "scroll-lock", b"k": "keypad-plus",
     b"D": "left", b"C": "right", b"H": "home", b"F": "end", b"2~": "insert", b"3~": "delete",
     b"A": "up", b"B": "down", b"Z": "backtab",
     b"1~": "home", b"4~": "end", b"5~": "pageup", b"6~": "pagedown",
@@ -64,6 +74,17 @@ WINDOWS_KEYS = {
     **{chr(scan): f"f{key}" for key, scan in enumerate((*range(0x3b, 0x45), 0x85, 0x86), 1)},
     **{chr(scan): f"alt-{letter}" for letter, scan in ALT_LETTER_SCANS.items()},
 }
+
+
+ASCII_SCANS = {
+    **ALT_LETTER_SCANS,
+    **{c: scan for scan, c in enumerate("1234567890-=", 2)},
+    **{c: scan for scan, c in enumerate("!@#$%^&*()_+", 2)},
+    **dict(zip("[]{};:'\"`~\\|,<.>/? ", (26, 27, 26, 27, 39, 39, 40, 40, 41, 41, 43, 43, 51, 51, 52, 52, 53, 53, 57))),
+}
+ASCII_CONTROLS = {"enter", "esc", "backspace", "tab"}
+SPECIAL_SCANS = {**{key: ord(char) for char, key in WINDOWS_KEYS.items()},
+                 "enter": 28, "esc": 1, "backspace": 14, "tab": 15, "scroll-lock": 70}
 
 
 def color_attribute(text):
@@ -123,7 +144,9 @@ class Terminal:
         if mode not in TEXT_MODES.values():
             raise ValueError(f"Unsupported text mode: {mode}")
         self.display = sys.stdout is not None and sys.stdout.isatty()
+        self.ansi_stream = sys.stdout
         self.row_count, self.column_count = mode
+        self.video = Video(mode)
         self.colors = list(DEFAULT_COLORS)
         self.clear_attribute = NORMAL
         self.saved_cursor = (0, 0)
@@ -135,18 +158,27 @@ class Terminal:
         self.active_window = 0
         self.window_board = None
         self.window_mode = (False, False, False, False)
+        self.window_move_enabled = True
+        self.window_steps = (2, 5)
+        self.scroll_lock = False
+        self.move_origin = None
         self.window_shadow = -1
         self.box_grow_delay = 0
         self.pending = b""
         self.windows_mode = None
         self.input_mode = ExitStack()
         self.key_reader = None
+        self.physical_reader = None
         self.injected_keys = deque()
+        self.tools_keyboard = ToolsKeyboard()
+        self.key_indicator_update = 0
         self.typeahead = 50
         self.cursor_style = 1
         self.last_key = 0
+        self.bell_settings = (880, 30)
         self.graphics = None
         self.clock = None
+        self.local_now = datetime.now
 
     def set_graphics(self, screen):
         if screen is not None:
@@ -162,7 +194,7 @@ class Terminal:
 
     @property
     def standard(self):
-        return self.colors[0]
+        return self.colors[self.video.color_slot]
 
     @property
     def enhanced(self):
@@ -189,26 +221,28 @@ class Terminal:
         if (rows, columns) != self.physical_mode:
             self.close_all_windows()
             self.window_board = None
+            self.video = Video((rows, columns))
             self.row_count, self.column_count = rows, columns
             self.clear()
         return True
 
     def get_dos_mode(self):
-        return 3
+        return self.video.screen_mode
 
     def set_dos_mode(self, mode):
-        return self.set_mode(25, 80) if mode == 3 else False
+        return video_mode(self, mode)
 
     def show_time(self, row=None, col=None, short=False, color=None, twelve_hour=False):
         self.clock = None if row is None or col is None else (
             int(row), int(col), short, self.standard if color is None else color_attribute(color), twelve_hour,
         )
         self.render_screen()
+        return ""
 
     def clock_text(self):
         _, _, short, _, twelve_hour = self.clock
         hour = "%I" if twelve_hour else "%H"
-        return datetime.now().strftime(hour + (":%M" if short else ":%M:%S"))
+        return self.local_now().strftime(hour + (":%M" if short else ":%M:%S"))
 
     def compose_clock(self, rows, attributes):
         if self.clock is None:
@@ -223,6 +257,12 @@ class Terminal:
         attributes[row] = attributes[row].copy()
         attributes[row][col:end] = bytes((color,)) * len(text)
         return rows, attributes
+
+    def probe_ansi(self):
+        if self.ansi_stream is not None:
+            self.ansi_stream.write("\x1b[s")
+            self.ansi_stream.flush()
+        return True
 
     def emit(self, text):
         if self.display:
@@ -262,11 +302,14 @@ class Terminal:
 
     def cursor(self, row, col):
         self.row, self.col = row, col
-        self.render_cursor()
+        if self.video.track_cursor(self):
+            self.render_screen()
+        else:
+            self.render_cursor()
 
     def render_cursor(self):
-        row, col = self.physical_cursor
-        rows, columns = self.physical_mode
+        row, col = self.video.displayed_cursor(self)
+        rows, columns = self.video.grid
         if 0 <= row < rows and 0 <= col < columns:
             self.emit(f"\x1b[{row + 1};{col + 1}H")
 
@@ -287,12 +330,13 @@ class Terminal:
         width = self.column_count if col < self.column_count else len(surface.rows[0]) - left
         text = text[:width - col]
         if not text:
+            self.cursor(row, col)
             return
         attribute = self.standard if attribute is None else attribute
         self.write_surface_cells(local_row, local_col, text, attribute)
         self.last_row = row if self.last_row is None else max(row, self.last_row)
         self.row, self.col = row, min(col + len(text), self.column_count - 1)
-        if self.windows and not self.active_window:
+        if self.video.track_cursor(self) or (self.windows and not self.active_window):
             self.render_screen()
             return
         physical_row, physical_col = local_row + surface.top, local_col + surface.left
@@ -304,7 +348,13 @@ class Terminal:
             text = text[start:board_right - physical_col + 1]
             physical_col += start
         if text:
-            self.render_text(physical_row, physical_col, text, attribute)
+            if self.video.writing != self.video.visible or self.video.redirected:
+                return
+            origin_row, origin_col = self.video.origin
+            height, width = self.video.grid
+            y, x = physical_row - origin_row, physical_col - origin_col
+            if 0 <= y < height and x < width and x + len(text) > 0:
+                self.render_text(y, max(0, x), text[max(0, -x):width - x], attribute)
 
     def write_surface_cells(self, row, col, text, attribute):
         if self.active_window or not self.windows:
@@ -354,6 +404,8 @@ class Terminal:
         return 0, 0, rows - 1, columns - 1
 
     def composed_screen(self):
+        if self.tools_keyboard.indicators and monotonic() >= self.key_indicator_update:
+            self.update_key_indicators(repaint=False)
         if not self.windows:
             return self.compose_clock(self.rows, self.attributes)
         rows = self.base.rows.copy()
@@ -383,6 +435,8 @@ class Terminal:
         return self.compose_clock(rows, attributes)
 
     def redraw_screen(self):
+        if self.video.redirected or self.video.writing != self.video.visible:
+            return
         if not self.windows:
             self.render_clear()
             return
@@ -410,7 +464,7 @@ class Terminal:
 
     def render_screen(self):
         if self.display:
-            rows, attributes = self.composed_screen()
+            rows, attributes = self.video.visible_cells(self)
             for row, (text, colors) in enumerate(zip(rows, attributes)):
                 for attribute, cells in groupby(enumerate(colors), key=itemgetter(1)):
                     columns = [col for col, _ in cells]
@@ -466,6 +520,44 @@ class Terminal:
         low_col = left - width if over_left else left
         high_col = right + 1 if over_right else right - width + 1
         return min(max(row, low_row), high_row), min(max(col, low_col), high_col)
+
+    def set_window_motion(self, enabled=None):
+        previous = self.window_move_enabled
+        if type(enabled) is bool:
+            self.window_move_enabled = enabled
+            if not enabled:
+                self.move_origin = None
+        return previous
+
+    def set_scroll_lock(self, enabled=None):
+        previous = self.scroll_lock
+        if type(enabled) is bool:
+            self.tools_keyboard.lock(16, enabled)
+            self.update_key_indicators()
+            self.scroll_lock = enabled
+            if not enabled:
+                self.move_origin = None
+        return previous
+
+    def window_key(self, key):
+        if key == "scroll-lock":
+            self.set_scroll_lock(not self.scroll_lock)
+            return True
+        if not (self.scroll_lock and self.window_move_enabled and self.active_window):
+            self.move_origin = None
+            return False
+        row, col = self.surface.top, self.surface.left
+        if self.move_origin is None or self.move_origin[0] is not self.surface:
+            self.move_origin = (self.surface, row, col)
+        vertical, horizontal = self.window_steps
+        if key in WINDOW_DIRECTIONS:
+            dy, dx = WINDOW_DIRECTIONS[key]
+            self.move_window(row + dy * vertical, col + dx * horizontal)
+        elif key == "esc":
+            self.move_window(*self.move_origin[1:])
+        elif key == "keypad-plus":
+            self.center_window()
+        return True
 
     def move_window(self, row, col, *, keep_visible=False):
         if not self.active_window:
@@ -621,14 +713,26 @@ class Terminal:
         if self.display:
             self.emit(f"\x1b[{row + 1};{col + 1}H")
             visible = "".join(char if char.isprintable() else " " for char in text)
-            if attribute == REVERSE:
+            if self.video.custom_palette:
+                palette = self.video.palette()
+                def rgb(index):
+                    color = bytes.fromhex(palette[index][1:])
+                    return ";".join(str(component) for component in color)
+                self.emit(f"\x1b[38;2;{rgb(attribute & 15)};48;2;{rgb((attribute >> 4) & 7)}m{visible}\x1b[0m")
+            elif attribute == REVERSE:
                 self.emit(f"\x1b[7m{visible}\x1b[0m")
             elif attribute == NORMAL:
                 self.emit(visible)
             else:
                 self.emit(ansi_color(attribute) + visible + "\x1b[0m")
 
-    def next_line(self):
+    def next_line(self, line_feed=True):
+        if line_feed and self.video.lines > 0:
+            self.video.line_count += 1
+            if self.video.line_count >= self.video.lines:
+                self.video.line_count = 0
+                with self.keys() as keys:
+                    next(keys, None)
         if self.row == self.row_count - 1:
             driver = self.graphics.driver if self.graphics is not None else None
             if driver is not None:
@@ -654,8 +758,11 @@ class Terminal:
                 self.last_row = max(0, self.last_row - 1)
             if self.windows or driver is not None:
                 self.redraw_screen()
-            else:
-                self.emit(ansi_color(self.standard) + "\x1b[1S\x1b[0m")
+            elif not self.video.redirected and self.video.writing == self.video.visible:
+                if self.video.grid == self.physical_mode:
+                    self.emit(ansi_color(self.standard) + "\x1b[1S\x1b[0m")
+                else:
+                    self.render_screen()
             self.cursor(self.row, 0)
         else:
             self.cursor(self.row + 1, 0)
@@ -664,7 +771,12 @@ class Terminal:
         offset = 0
         while offset < len(text):
             char = text[offset]
-            if char == "\r":
+            if char == "\t" and self.video.tabs:
+                fill = self.video.tab_fill(self.col)
+                if fill:
+                    self.write(self.row, self.col, fill)
+                offset += 1
+            elif char == "\r":
                 self.cursor(self.row, 0)
                 offset += 1
             elif char == "\n":
@@ -674,15 +786,30 @@ class Terminal:
                 column = min(self.col, self.column_count - 1)
                 width = self.column_count - column
                 end = offset
-                while end < min(len(text), offset + width) and text[end] not in "\r\n":
+                controls = "\r\n\t" if self.video.tabs else "\r\n"
+                while end < min(len(text), offset + width) and text[end] not in controls:
                     end += 1
                 self.write(self.row, column, text[offset:end])
                 if end - offset == width:
-                    self.next_line()
+                    self.next_line(line_feed=False)
                 offset = end
+
+    def set_bell(self, frequency=880, duration=30):
+        if type(frequency) is int and type(duration) is int and 21 <= frequency <= 65535 and 1 <= duration <= 65535:
+            self.bell_settings = (frequency, duration)
+        return ""
 
     def bell(self):
         if sys.stdout.isatty():
+            if os.name == "nt":
+                import winsound
+                frequency, duration = self.bell_settings
+                if 37 <= frequency <= 32767:
+                    try:
+                        winsound.Beep(frequency, duration * 10)
+                        return
+                    except RuntimeError:
+                        pass
             sys.stdout.write("\a")
             sys.stdout.flush()
 
@@ -774,11 +901,24 @@ class Terminal:
             self.key_reader = self.read_events(self.buffered_keys())
         return self.key_reader
 
+    def physical_keys(self):
+        if self.physical_reader is None:
+            self.physical_reader = iter(self.input_mode.enter_context(self.keys()))
+        return self.physical_reader
+
     def poll_event(self):
-        if self.injected_keys:
-            return next(self.read_events(iter((self.injected_keys.popleft(),))), None)
-        if self.key_available():
-            return next(self.events(), None)
+        self.pump_bios()
+        while self.injected_keys:
+            event = next(self.read_events((self.injected_keys.popleft(),)), None)
+            if event is not None:
+                return event
+        while self.key_available():
+            raw = next(self.physical_keys(), None)
+            if raw is None:
+                break
+            event = next(self.read_events((raw,)), None)
+            if event is not None:
+                return event
         return None
 
     def key_available(self):
@@ -794,7 +934,28 @@ class Terminal:
 
     def keyboard(self, text):
         self.injected_keys.clear()
-        self.injected_keys.extend(CONTROL_KEYS.get(char.encode("cp437"), char) for char in text)
+        for char in text:
+            byte = char.encode("cp437")
+            key = CONTROL_KEYS.get(byte, char)
+            self.injected_keys.append((key, KEY_CODES.get(key, byte[0])))
+
+    def scan_code(self, key, code):
+        if len(key) == 1:
+            scan = ASCII_SCANS.get(key.lower(), 0)
+        elif key.startswith("ctrl-") and len(key) == 6:
+            scan = ALT_LETTER_SCANS.get(key[-1], 0)
+        else:
+            scan = SPECIAL_SCANS.get(key, 0)
+        low = code if len(key) == 1 or key in ASCII_CONTROLS or (key.startswith("ctrl-") and len(key) == 6) else 0
+        return (scan << 8) | (low & 255)
+
+    def decode_bios(self, scan):
+        low, high = scan & 255, scan >> 8
+        if low:
+            byte = bytes((low,))
+            return CONTROL_KEYS.get(byte, byte.decode("cp437")), low
+        key = WINDOWS_KEYS.get(chr(high), "ignored")
+        return key, KEY_CODES.get(key, 0)
 
     def set_typeahead(self, count=None):
         previous = self.typeahead
@@ -812,29 +973,85 @@ class Terminal:
         for low, high in zip(data[::2], data[1::2]):
             if len(self.injected_keys) >= self.typeahead:
                 return False
-            if low:
-                char = bytes((low,)).decode("cp437")
-                key = CONTROL_KEYS.get(bytes((low,)), char)
-                code = low
-            else:
-                key = WINDOWS_KEYS.get(chr(high), "ignored")
-                code = KEY_CODES.get(key, 0)
-            self.injected_keys.append((key, code))
+            self.injected_keys.append(self.decode_bios(bios_word(low | (high << 8))))
         return True
+
+    def pump_bios(self):
+        keyboard = self.tools_keyboard
+        while keyboard.bios:
+            scan = keyboard.bios.popleft()
+            if keyboard.dispatch("any", [scan]):
+                keyboard.bios.clear()
+                break
+            mapped = keyboard.translation(scan)
+            if mapped == -1:
+                continue
+            scan = (mapped or scan) & 65535
+            keyboard.record(scan, self.typeahead)
+            key, code = self.decode_bios(scan)
+            if scan == 0x4e2b:
+                key = "keypad-plus"
+            if not self.window_key(key):
+                self.injected_keys.append((key, code))
+
+    def lock_state(self, mask, enabled=None):
+        previous = self.tools_keyboard.lock(mask, enabled)
+        if type(enabled) is bool:
+            self.update_key_indicators()
+        return previous
+
+    def show_key(self, key=None, row=None, col=None, on=None, off=None, color=None, other=None):
+        keyboard = self.tools_keyboard
+        mask = {"C": 64, "N": 32, "I": 128, "S": 16}.get(str(key).upper())
+        if key is None:
+            keyboard.indicators.clear()
+        elif mask is not None:
+            keyboard.indicators.pop(mask, None)
+            if isinstance(on, str) and isinstance(off, str) and len(on) == len(off):
+                color = color_attribute(color) if isinstance(color, str) else 7 if color is None else int(color) & 255
+                other = color_attribute(other) if isinstance(other, str) else color if other is None else int(other) & 255
+                keyboard.indicators[mask] = (int(row or 0), int(col or 0), on[:15], off[:15], color, other)
+                self.update_key_indicators()
+        return ""
+
+    def update_key_indicators(self, *, repaint=True):
+        self.key_indicator_update = monotonic() + 0.2
+        keyboard = self.tools_keyboard
+        for mask, (row, col, on, off, color, other) in keyboard.indicators.items():
+            if 0 <= row < len(self.base.rows) and 0 <= col < len(self.base.rows[row]):
+                active = keyboard.status & mask
+                self.write_cells(self.base, row, col, (on if active else off)[:len(self.base.rows[row]) - col],
+                                 color if active else other)
+        if keyboard.indicators and repaint:
+            self.render_screen()
+
+    def poll_physical_key(self, keys):
+        return next(keys, None) if self.key_available() else None
 
     def buffered_keys(self):
         physical_keys = None
+        keyboard = self.tools_keyboard
         while True:
+            if keyboard.mode:
+                keyboard.before_input("INPUTMODE", 0)
+                keyboard.timers("INPUTMODE", 0)
+            self.pump_bios()
             if self.injected_keys:
                 yield self.injected_keys.popleft()
                 continue
             if physical_keys is None:
-                physical_keys = iter(self.input_mode.enter_context(self.keys()))
+                physical_keys = self.physical_keys()
             if self.clock is not None:
                 self.render_screen()
-            key = next(physical_keys, None)
-            if key is None:
-                return
+            if keyboard.mode and (keyboard.interval or keyboard.alarm):
+                key = self.poll_physical_key(physical_keys)
+                if key is None:
+                    sleep(0.005)
+                    continue
+            else:
+                key = next(physical_keys, None)
+                if key is None:
+                    return
             yield key
 
     def read_events(self, keys):
@@ -842,7 +1059,8 @@ class Terminal:
             if isinstance(key, GraphicsPointer):
                 yield key, 0
                 continue
-            if isinstance(key, tuple):
+            virtual = isinstance(key, tuple)
+            if virtual:
                 key, code = key
             elif key in KEY_CODES:
                 code = KEY_CODES[key]
@@ -850,6 +1068,28 @@ class Terminal:
                 code = encoded[0]
             else:
                 continue
+            if not virtual:
+                keyboard = self.tools_keyboard
+                if keyboard.disabled:
+                    continue
+                if key in ("caps-lock", "num-lock", "insert"):
+                    mask = {"caps-lock": 64, "num-lock": 32, "insert": 128}[key]
+                    self.lock_state(mask, not bool(keyboard.status & mask))
+                    if key != "insert":
+                        continue
+                scan = self.scan_code(key, code)
+                keyboard.keystroke()
+                if keyboard.dispatch("any", [scan]):
+                    continue
+                mapped = keyboard.translation(scan)
+                if mapped == -1:
+                    continue
+                if mapped:
+                    scan = mapped & 65535
+                    key, code = self.decode_bios(scan)
+                keyboard.record(scan, self.typeahead)
+                if self.window_key(key):
+                    continue
             self.last_key = code
             yield key, code
 
@@ -902,10 +1142,16 @@ class Terminal:
 
     @staticmethod
     def windows_keys():
+        from ctypes import windll
         from msvcrt import getwch
 
+        scroll_state = windll.user32.GetKeyState(0x91) & 1
         while True:
             char = getwch()
+            current = windll.user32.GetKeyState(0x91) & 1
+            if scroll_state != current:
+                scroll_state = current
+                yield "scroll-lock"
             if char in ("\x00", "\xe0"):
                 yield WINDOWS_KEYS.get(getwch(), "ignored")
             else:

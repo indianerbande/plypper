@@ -40,8 +40,8 @@ def run_dos(work, emulator, batch="RUN.BAT", timeout=90, *, drive_c=None, read_o
         c_mount += " -ro"
     floppy_mount = ["-c", f'mount a "{floppy}" -t floppy'] if floppy is not None else []
     if fat_image is not None:
-        floppy_mount = ["-c", f'imgmake "{fat_image}" -t fd_1440',
-                        "-c", f'imgmount a "{fat_image}" -t floppy']
+        floppy_mount = [] if fat_image.is_file() else ["-c", f'imgmake "{fat_image}" -t fd_1440']
+        floppy_mount += ["-c", f'imgmount a "{fat_image}" -t floppy']
     with (work / "dosbox.log").open("wb") as log:
         subprocess.run(
             [

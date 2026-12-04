@@ -10,10 +10,10 @@ Plypper provides Tools functions directly in its runtime. Numeric values, string
 
 | Clipper form | Scope in Plypper |
 | --- | --- |
-| `USE … INDEX …` | Opens tables and the specified indexes according to Plypper's standard rules. Special rewrite rules in the historical `CT.CH` are open. |
-| `SET KEY … TO …`, `SET FUNCTION … TO …` | Assign key bindings. Using them in combination with the historical Tools header rules still needs separate verification. |
-| `SET TYPEAHEAD TO …` | Manages the input buffer. The additional historical `_CLEARKEYR()` rule is open. |
-| `SAVESETKEY()`, `RESTSETKEY()`, `SETCURSOR()` | Are available directly as functions. An old `CT.CH` defines its own syntax for aliases and call sequences. |
+| `USE … INDEX …` | Opens the specified indexes and applies the `CSETRDONLY()` setting for write protection. |
+| `SET KEY … TO …`, `SET FUNCTION … TO …` | Record the bound procedure for `CSETKEY()` or the text for `CSETFUNC()`. |
+| `SET TYPEAHEAD TO …` | Sets the buffer size and clears the Tools keyboard history. |
+| `SAVESETKEY()`, `RESTSETKEY()`, `SETCURSOR()` | Save and restore bindings with their procedure names, or reset the cursor shape. |
 
 [Clipper commands](clipper-befehle.md#display-keyboard-and-forms) · [DOS comparison for input state](../../referenz/dos/fall64/README.md)
 
@@ -114,6 +114,8 @@ CSetRef(lAlt)
 | `BLANK(xValue [, lKeepLength])`, `COMPLEMENT(xValue)` | Produce the type-specific empty value or complement. `COMPLEMENT()` inverts strings one byte at a time. |
 | `NUL([Value, …])` | Returns an empty string. |
 
+Set `PLYPPER_CT_LIBRARY=CT53` for programs linked against the patched `CT53.LIB`. In that library `STRTOHEX()` encodes bytes and `HEXTOSTR()` decodes hex pairs. The default uses the original `CT.LIB` names. [DOS comparison](../../referenz/dos/fall140/README.md)
+
 [Numbers and bytes](../../referenz/dos/fall24) · [Binary conversions](../../referenz/dos/fall43/README.md)
 
 ## Dates, time, and mathematics
@@ -190,7 +192,7 @@ CSetRef(lAlt)
 | `SSETBREAK([lEnabled])`, `SSETVERIFY([lEnabled])` | Read and set the emulated compatibility options. |
 | `TOOLVER([lCheck])` | Returns the Tools profile identifier. |
 
-NetWare, NetBIOS, IPX/SPX, DOS serial functions including `COM_CRC()`, and direct access to hardware ports or raw disks are outside this profile. `NNETWORK()`, `NNETWHOAMI()`, `NNETSTAID()`, and `NNETSTANUM()` return compatibility values for a local offline session. [Host drive profiles](../../referenz/dos/fall80/README.md)
+NetWare, NetBIOS, IPX/SPX, DOS serial functions, and direct access to hardware ports or raw disks are outside this profile. `NNETWORK()`, `NNETWHOAMI()`, `NNETSTAID()`, and `NNETSTANUM()` return compatibility values for a local offline session. [Host drive profiles](../../referenz/dos/fall80/README.md)
 
 ## Text display and windows
 
@@ -205,6 +207,7 @@ Screen and window coordinates start at 0. A window can have a writable interior 
 | `WBOX([xFrame])`, `WFORMAT([nTop, nLeft, nBottom, nRight])` | Draw a frame or adjust the window's inner margins, respectively. |
 | `WBOARD([nTop, nLeft, nBottom, nRight])`, `WMODE([lTop, lLeft, lBottom, lRight])` | Set the window board and control which edges windows may extend beyond. |
 | `WMOVE(nTop, nLeft)`, `WCENTER([lCenter])` | Move the active window or position it within the window bounds. |
+| `WSETMOVE([lEnabled])`, `WSTEP(nRows,nColumns)`, `KSETSCROLL([lOn])` | Control interactive movement with Scroll Lock and the arrow keys. Escape returns to the starting position. |
 | `WSETSHADOW([nAttribute])`, `SETBOXGROW([nDelay])`, `GETBOXGROW()` | Set the shadow for new windows or manage the timing for frame effects. |
 | `MAXROW()`, `MAXCOL()`, `NUMCOL()`, `SCREENSIZE([lPhysical])` | Return the highest valid row and column, the column count, or the text memory size in bytes, respectively. Each cell takes two bytes. |
 | `GETSCRMODE()`, `SETSCRMODE(nMode)` | Read or set the DOS text mode in the supported grid profile. |
@@ -233,7 +236,7 @@ Screen and window coordinates start at 0. A window can have a writable interior 
 | `GETINPUT(cStart [, nRow [, nColumn [, lShow [, cPrompt]]]])`, `GETSECRET(…)` | Open a single input field. `GETSECRET()` masks input with asterisks. |
 | `CSETCURS([lVisible])`, `SETCURSOR([nShape])` | Read or set the text cursor's visibility or shape. |
 | `KEYSEND(cKeys)`, `DSETTYPE()`, `SETLASTKEY(nKey)`, `NUMFKEY()` | Queue input, read the buffer size, set the last key code, or report the emulated number of function keys, respectively. |
-| `KEYREAD()`, `CSETKEY()` | Registered compatibility entries that return an empty string. |
+| `KEYREAD()`, `CSETKEY()` | Return the packed keyboard history and the bound procedure name recorded by the Tools header. |
 | `SAVEGETS()`, `RESTGETS(xState)` | Save and load the dynamic GET list. |
 | `SAVECURSOR()`, `RESTCURSOR(xState)` | Save and restore cursor position and shape. |
 | `SAVESETKEY()`, `RESTSETKEY(xState)` | Save and restore the key bindings used by `READ`. |
@@ -242,3 +245,22 @@ Screen and window coordinates start at 0. A window can have a writable interior 
 | `CSETCENT([lEnabled])`, `CSETCONF(…)`, `CSETDELE(…)`, `CSETESCA(…)`, `CSETEXAC(…)`, `CSETEXCL(…)`, `CSETSOFT(…)`, `CSETUNIQ(…)` | Read or set options for century display, confirmation, deletion marks, Esc, string comparison, exclusive table access, soft seek, and unique indexes. |
 
 [Saved input state](../../referenz/dos/fall64/README.md) · [Clipper form reference](clipper-befehle.md#display-keyboard-and-forms)
+
+## DOS comparisons for the portable Tools 3 profile
+
+The historical catalog has 813 entries. Plypper registers 461 function names that appear in DOS comparison programs. Another 351 entries involve devices or services outside the portable profile. One entry groups the CSET switches. The comparisons cover the arguments, devices and outputs described in each case.
+
+`COM_CRC()` calculates checksums over bytes with a starting value and an optional polynomial. `SETDATE()` and `SETTIME()` set the running VM’s clock. `FILESEEK()` follows the host directory entry order. Case 56 compares the ordering on FAT.
+
+The XT processor-speed benchmark `SPEED()` and segmented DOS memory reads with `PEEKSTR()` are outside the portable profile. The manual's `CSETxxxx` entry describes the individual named CSET switches.
+
+Direct printer output uses the host printer profile. The comparison for `GETSHARE()` and `SETSHARE()` covers the numeric setting. Sharing enforcement between DOS processes on a network drive remains unverified. The BIOS input and header binding cases also use `CTKBD.CH` and `CTSCAN.CH`.
+
+- [Scroll Lock window movement · 136](../../referenz/dos/fall136/README.md)
+- [VGA pages, palettes and fonts · 137](../../referenz/dos/fall137/README.md)
+- [BIOS keyboard and input fields · 138](../../referenz/dos/fall138/README.md)
+- [Printing, spooling and system switches · 139](../../referenz/dos/fall139/README.md)
+- [Conversions, checksums, files and the DOS clock · 140](../../referenz/dos/fall140/README.md)
+- [CT.CH, write protection, the displayed clock and timers · 141](../../referenz/dos/fall141/README.md)
+- [CT.CH keyboard rules · 142](../../referenz/dos/fall142/README.md)
+- [Volume labels and FAT checksums · 143](../../referenz/dos/fall143/README.md)

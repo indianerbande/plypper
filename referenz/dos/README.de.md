@@ -99,6 +99,14 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - [Fall 133 · Drucker- und Plottergrafik](fall133/README.de.md)
 - [Fall 134 · Tastaturmakros, Mausposition und gesicherte Ansichten](fall134/README.de.md)
 - [Fall 135 · Logische Adapter und CGA-Bilddateien](fall135/README.de.md)
+- [Fall 136 · Fensterbewegung mit Rollen](fall136/README.de.md)
+- [Fall 137 · VGA-Seiten, Palette und Schriften](fall137/README.de.md)
+- [Fall 138 · BIOS-Tastatur und Eingabefelder](fall138/README.de.md)
+- [Fall 139 · Druckausgabe, Spooler und Systemschalter](fall139/README.de.md)
+- [Fall 140 · Konvertierung, Prüfsummen, Dateien und DOS-Uhr](fall140/README.de.md)
+- [Fall 141 · CT.CH, Schreibschutz, Bildschirmuhr und Zeitgeber](fall141/README.de.md)
+- [Fall 142 · Tastaturregeln aus CT.CH](fall142/README.de.md)
+- [Fall 143 · Datenträgerkennung und FAT-Prüfsumme](fall143/README.de.md)
 
 ## Originalbeispiele der Tools
 
@@ -145,7 +153,7 @@ python referenz/dos/patch_tools.py "/pfad/zu/patch30b.zip"
 python referenz/programm.py --dos fall44
 ```
 
-Fall 78 verwendet außerdem den Real-Mode-Treiber `CTUS.OBJ` aus `53OBJ.LIF`. Den Treiber nach `referenz/dos/.lokal/c/CATOOLS/LIB/CTUS.OBJ` kopieren oder dessen Pfad über `CT53_WINDOW_DRIVER` setzen.
+Die Fälle 78, 136 und 137 verwenden außerdem den Real-Mode-Treiber `CTUS.OBJ` aus `53OBJ.LIF`. Den Treiber nach `referenz/dos/.lokal/c/CATOOLS/LIB/CTUS.OBJ` kopieren oder dessen Pfad über `CT53_WINDOW_DRIVER` setzen.
 
 ### Class(y) und Blinker 6
 

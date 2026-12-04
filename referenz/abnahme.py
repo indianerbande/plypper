@@ -16,10 +16,10 @@ ROOT = Path(__file__).resolve().parents[1]
 CASE = ROOT / "referenz" / "dos" / "fall01"
 
 
-def plypper(work, *args, input_bytes=None):
+def plypper(work, *args, input_bytes=None, environment=None):
     command = [sys.executable, "-m", "plypper", *map(str, args)]
     return subprocess.run(
-        command, cwd=work, env={**os.environ, "PYTHONPATH": str(ROOT)},
+        command, cwd=work, env={**os.environ, "PYTHONPATH": str(ROOT), **(environment or {})},
         input=input_bytes, capture_output=True, timeout=30,
     )
 

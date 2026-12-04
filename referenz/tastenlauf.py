@@ -59,7 +59,7 @@ def bios_injector(codes):
     return b"".join(b"\xb9" + struct.pack("<H", code) + store for code in codes) + bytes.fromhex("b8 00 4c cd 21")
 
 
-def timer_program(codes, *, first_key_ticks=20):
+def timer_program(codes, *, first_key_ticks=20, scan_codes=False):
     """Queue DOS test keys eight BIOS timer ticks apart after the startup delay."""
     code = bytearray()
     labels = {}
@@ -91,13 +91,18 @@ def timer_program(codes, *, first_key_ticks=20):
     jump("75", "done")                     # jnz done
     emit("C6 06")                          # mov byte [ticks], 8
     word("ticks")
-    emit("08 8B 36")                       # mov si, [next_key]
+    emit("02 8B 36" if scan_codes else "08 8B 36")                       # mov si, [next_key]
     word("next_key")
     emit("AD 85 C0")                       # lodsw, test ax, ax
     jump("74", "done")                     # jz done
     emit("89 36")                          # mov [next_key], si
     word("next_key")
-    emit("89 C1 B4 05 CD 16")               # BIOS put keystroke CX into keyboard buffer
+    if scan_codes:
+        # Put a make/break scan code in the emulated keyboard controller's output buffer.
+        # The CT window driver reads IRQ1 before the BIOS typeahead buffer.
+        emit("88 C4 B0 D2 E6 64 88 E0 E6 60")
+    else:
+        emit("89 C1 B4 05 CD 16")           # BIOS put keystroke CX into keyboard buffer
     labels["done"] = len(code)
     emit("1F 5E 5A 59 5B 58 CF")            # restore registers, iret
 

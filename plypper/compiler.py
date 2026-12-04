@@ -206,8 +206,9 @@ class RoutineCompiler:
             elif keyword == "REINDEX" and len(tokens.items) > 1 and tokens.items[1].value in ("EVAL", "EVERY", "NOOPTIMIZE"):
                 tokens.take()
                 self.reindex_statement(tokens)
-            elif tokens.accept("USE"):
-                self.use_statement(tokens)
+            elif keyword in ("USE", "_PLYPPER_CT_USE"):
+                tokens.take()
+                self.use_statement(tokens, tools=keyword == "_PLYPPER_CT_USE")
             elif (keyword in ("COPY", "APPE", "APPEN", "APPEND")
                   and len(tokens.items) > 1 and tokens.items[1].kind == "name"):
                 tokens.take()
@@ -558,7 +559,7 @@ class RoutineCompiler:
         self.emit_record_scope(early_scope | scope)
         self.code.extend((["CALL", "_PLYPPER_DB_AGGREGATE", 8], ["POP"]))
 
-    def use_statement(self, tokens):
+    def use_statement(self, tokens, *, tools=False):
         if tokens.peek().kind == "end":
             self.code.extend((["CALL", "DBCLOSEAREA", 0], ["POP"]))
             return
@@ -589,8 +590,9 @@ class RoutineCompiler:
                         break
             else:
                 raise CompileError(tokens.location)
+        read_mode = ["CALL", "CSETRDONLY", 0] if tools and not read_only else ["CONST", read_only]
         self.code.extend((
-            ["CONST", new], *driver, *filename, *alias, ["CONST", shared], ["CONST", read_only],
+            ["CONST", new], *driver, *filename, *alias, ["CONST", shared], read_mode,
             ["CALL", "DBUSEAREA", 6], ["POP"],
         ))
         if indexes:
@@ -1097,7 +1099,7 @@ class RoutineCompiler:
         else:
             self.expression(tokens, self.code, self.locals)
         tokens.expect("TO")
-        self.code.append(["CALL", "_PLYPPER_ACCEPT", 1])
+        self.code.append(["CALL", "_PLYPPER_INPUT" if evaluate else "_PLYPPER_ACCEPT", 1])
         if evaluate:
             self.code.extend((["DUP"], ["CALL", "EMPTY", 1]))
             no_input = self.jump("JUMP_TRUE")
@@ -1783,6 +1785,16 @@ def link(routines, builtins, *, debug=False):
                    if symbols.get(dependency, dependency) not in dependencies}
         definition = definitions[name]
         definition["code"] = linked_code(routine.code, symbols, known, missing, module_ids[routine.module])
+        # CT keyboard traps report the Clipper source line of the interrupted input call.
+        if any(ins[0] == "CALL" and ins[1] in ("INKEY", "INKEYTRAP") for ins in routine.code):
+            line = 0
+            sites = {}
+            for pc, instruction in enumerate(routine.code):
+                if pc in routine.locations:
+                    line = routine.locations[pc].line
+                if instruction[0] == "CALL":
+                    sites[str(pc)] = line
+            definition["input_lines"] = sites
         if debug and routine.locations:
             definition["debug"] = {
                 "name": routine.name.removeprefix("@METHOD:"),
@@ -1799,5 +1811,6 @@ def link(routines, builtins, *, debug=False):
         "initializers": initializers,
         "init_procedures": start_procedures[::-1],
         "exit_procedures": exit_procedures,
+        **({"s87_keys": True} if any("_S87KEYS" in r.dependencies for r in routines) else {}),
         "routines": definitions,
     }

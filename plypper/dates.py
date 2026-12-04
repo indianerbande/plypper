@@ -208,7 +208,7 @@ def period_boundary(value=None, *, months, end):
 def last_day_of_month(value=None):
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         month = int(value)
-        return monthrange(date.today().year, month)[1] if 1 <= month <= 12 else 0
+        return monthrange(2001, month)[1] if 1 <= month <= 12 else 0
     return calendar_number(value, compute=lambda day: monthrange(day.year, day.month)[1])
 
 

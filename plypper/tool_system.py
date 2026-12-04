@@ -10,6 +10,7 @@ import re
 from shutil import disk_usage
 import sys
 
+from .tool_fat import image_query, mapped_image
 from .tool_drives import (
     FLOPPY_MEDIA, IOCTL_DISK_IS_WRITABLE, disk_errors_as_return_values, floppy_formats, inserted_floppy,
     volume_control,
@@ -60,6 +61,8 @@ def change_disk(directories, value=None):
 
 
 def disk_capacity(value=None, *, free=False):
+    if mapped_image(value) is not None:
+        return image_query(value, "free" if free else "size")
     path = disk_path(value, exact=True)
     if path is None:
         return 0
@@ -82,6 +85,8 @@ def volume_information(path):
 
 
 def disk_ready(value=None, dos_mode=None, *, writable=False):
+    if mapped_image(value) is not None:
+        return image_query(value, "ready", writable=writable)
     path = disk_path(value)
     if path is None or dos_mode is False:
         return False
@@ -105,11 +110,15 @@ def host_drive_type(path):
 
 
 def drive_type(value=None):
+    if mapped_image(value) is not None:
+        return image_query(value, "drive")
     kind = host_drive_type(disk_path(value))
     return {DRIVE_REMOVABLE: 2, DRIVE_FIXED: 3}.get(kind, 0)
 
 
 def floppy_type(value=None):
+    if mapped_image(value) is not None:
+        return image_query(value, "floppy")
     path = disk_path(value)
     if path is None or host_drive_type(path) != DRIVE_REMOVABLE:
         return 0
@@ -117,6 +126,8 @@ def floppy_type(value=None):
 
 
 def disk_type(value=None):
+    if mapped_image(value) is not None:
+        return image_query(value, "media")
     path = disk_path(value)
     kind = host_drive_type(path)
     if kind == DRIVE_REMOVABLE:
@@ -134,6 +145,8 @@ def logical_disks():
 
 
 def volume_serial(value=None):
+    if mapped_image(value) is not None:
+        return image_query(value, "serial")
     path = disk_path(value)
     if path is None:
         return -1
@@ -198,6 +211,11 @@ class SystemTools:
         self.disk_status = 0
 
     def ready(self, value=None, dos_mode=None, *, writable=False):
+        if mapped_image(value) is not None:
+            ready = image_query(value, "ready", writable=writable)
+            if dos_mode is not True:
+                self.disk_status = 0 if ready else 1
+            return ready
         letter = drive_letter(value) if isinstance(value, str) else disk_name()
         if dos_mode is True or (dos_mode is not False and letter not in ("A", "B")):
             return disk_ready(value, writable=writable)

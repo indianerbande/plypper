@@ -1,5 +1,6 @@
 """Route Clipper's printer device to a file for the host print workflow."""
 
+import errno
 from pathlib import Path
 
 from .storage import FilePaths
@@ -14,6 +15,11 @@ class Printer:
         self.margin = 0
         self.handle = None
         self.append = True
+        self.error = 0
+        self.translation = None
+        self.bios = False
+        self.screen_port = 1
+        self.screen_replace = None
 
     def select(self, value=None):
         previous = self.device
@@ -58,14 +64,34 @@ class Printer:
             self.position(row, col + len(text))
 
     def write(self, data):
+        if self.translation is not None:
+            data = data.translate(self.translation)
+        try:
+            if self.bios and self.path == self.default:
+                self.write_port(data)
+            else:
+                self.write_target(data)
+        except OSError as exc:
+            self.error = 6 if exc.errno == errno.EBADF else 5
+            raise
+        self.error = 0
+
+    def write_target(self, data):
         if self.handle is None:
             self.handle = self.path.open("ab" if self.append else "wb")
         self.handle.write(data)
         self.handle.flush()
 
+    def write_port(self, data):
+        if self.path == self.default:
+            self.write_target(data)
+        else:
+            with self.default.open("ab") as port:
+                port.write(data)
+
     def console_line(self):
-        self.write(b"\r\n")
-        self.position(self.row + 1, 0)
+        self.write(b"\r\n" + b" " * self.margin)
+        self.position(self.row + 1, self.margin)
 
     def console_text(self, text):
         lines = text.split("\r\n")
@@ -73,7 +99,11 @@ class Printer:
             if index:
                 self.console_line()
             if line:
-                self.put(self.row, max(0, self.col - self.margin), line)
+                self.write(line.encode("cp437"))
+                if "\x0c" in line:
+                    self.position(0, len(line.rpartition("\x0c")[2]))
+                else:
+                    self.col += len(line)
 
     def eject(self):
         self.write(b"\x0c\r")
