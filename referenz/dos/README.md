@@ -151,6 +151,13 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - [Case 185 · DIOCLIP5 · Browse, help and DBF](fall185/README.md)
 - [Case 186 · DIOCLIP5 · Print header and file output](fall186/README.md)
 - [Case 187 · DIOCLIP5 · Printer selection and complete print job](fall187/README.md)
+- [Case 188 · BASECLS · Points and collection objects](fall188/README.md)
+- [Case 189 · BASECLS · Container boundaries and callbacks](fall189/README.md)
+- [Case 190 · BASECLS · List displays and SuperClass inheritance](fall190/README.md)
+- [Case 191 · BASECLS · Color objects and palette fields](fall191/README.md)
+- [Case 192 · BASECLS · SET option snapshots](fall192/README.md)
+- [Case 193 · BASECLS · Saved screen rectangles](fall193/README.md)
+- [Case 194 · BASECLS · Text pages and copied regions](fall194/README.md)
 
 ## Original Tools examples
 

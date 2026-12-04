@@ -19,6 +19,7 @@ New to Plypper? Start by compiling and running the [first project](../README.md#
 | Flipper 5.0 | [VGA graphics, palette, and input](referenz/flipper.md) | [Draw a VGA pattern and exit with Esc](howtos/flipper-vga.md) |
 | Class(y) 2.4b | [Classes, members, and messages](referenz/classy.md) | [Build a counter and a subclass](howtos/classy-zaehler.md) |
 | SuperClass | [Header commands and runtime functions](referenz/superclass.md) | [Build an account with a read-only balance and a bonus subclass](howtos/superclass-konto.md) |
+| BASECLS.LIB | [Classes and compatibility coverage](referenz/basecls.md) | [Compare points and containers with DOS](../referenz/dos/fall188/README.md) |
 
 ## Existing projects
 

@@ -45,6 +45,7 @@ SOURCES = {
     "fall160": (), "fall161": (), "fall162": (), "fall163": (), "fall164": (), "fall165": (),
     "fall168": (), "fall169": (), "fall171": (), "fall174": (), "fall175": (), "fall178": (),
     "fall179": (), "fall180": (), "fall182": (),
+    "fall188": (), "fall189": (), "fall190": (), "fall191": (), "fall192": (), "fall193": (), "fall194": (),
 }
 DIO_SOURCE_CASES = ("fall166", "fall167", "fall170", "fall172", "fall173", "fall176", "fall177",
                     "fall181", "fall183", "fall184", "fall185", "fall186", "fall187")
@@ -67,6 +68,7 @@ DIO_INVENTORIES = {"dio4cl53": "fall164", "dio4cl52": "fall168", "diolib52": "fa
 REICOM_CASES = {"fall160", "fall161", "fall162", "fall163"}
 RCOOP_CASES = {"fall155", "fall156", "fall157", "fall158", "fall159"}
 TPC_CASES = {"fall144", "fall145", "fall146", "fall147"}
+BASECLS_CASES = {"fall188", "fall189", "fall190", "fall191", "fall192", "fall193", "fall194"}
 OOP_CASES = {"fall148", "fall149", "fall150", "fall151", "fall152", "fall153", "fall154"}
 TEXT_PANEL_CASES = {"fall125", "fall126", "fall127", "fall128", "fall129", "fall131", "fall133", "fall134", "fall135"}
 TABLES = {
@@ -93,6 +95,7 @@ INPUT_FILES = {
     "fall131": ("FROMDOS.CAD", "FROMHOST.CAD"),
 }
 OUTPUT_FILES = {
+    "fall190": ("OUTPUT.TXT",), "fall193": ("SCREEN.BIN",), "fall194": ("PAGE.TXT",),
     "fall187": ("PRINT.BIN", "OUTPUT.PRN", "CHOICE.PRN"),
     "fall179": ("WINDOWS.BIN",), "fall182": ("SCORE.BIN",), "fall183": ("MENU.BIN",),
     "fall184": ("FORMS.BIN",), "fall185": ("FORMS.BIN",), "fall186": ("OUTPUT.PRN",),
@@ -254,6 +257,16 @@ def run_original(case, emulator, *, read_from=None, compare_rcoop=False):
             if not origin.is_file():
                 raise SystemExit(f"{library}-Referenzdatei fehlt: {origin}. {variable} kann den Pfad festlegen.")
             copyfile(origin, work / origin.name)
+    elif case.name in BASECLS_CASES:
+        from dos.dio_exports import exports
+
+        installation = Path(os.environ.get("BASECLS_ROOT", LOCAL / "basecls")) / "LIB"
+        archive = installation / "BASECLS.LIB"
+        inventory = ROOT / "fall188/erwartet/EXPORTS.TXT"
+        compare("BASECLS.LIB publics", exports(archive), inventory.read_text().splitlines())
+        copy_sources(link_source, work, ("programm.lnk",))
+        for name in ("BASECLS.LIB", "SUPERCLS.LIB", "CT.LIB", "LLIBCE.LIB"):
+            copyfile(installation / name, work / name)
     elif case.name in TPC_CASES or case.name in OOP_CASES:
         library = "OOP" if case.name in OOP_CASES else "TPC"
         variable = library + "_ROOT"
@@ -456,6 +469,8 @@ def check_program(work, case, reference, emulator=None):
         environment["PLYPPER_LIBRARY_PROFILE"] = "rcoop"
     elif case.name in TPC_CASES:
         environment["PLYPPER_LIBRARY_PROFILE"] = "tpc"
+    elif case.name in BASECLS_CASES:
+        environment["PLYPPER_LIBRARY_PROFILE"] = "basecls"
     elif case.name in OOP_CASES:
         environment["PLYPPER_LIBRARY_PROFILE"] = "oop"
         environment["PLYPPER_OOP_DESKTOP"] = "installed"

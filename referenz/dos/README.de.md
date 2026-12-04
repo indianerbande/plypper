@@ -151,6 +151,13 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - [Fall 185 · DIOCLIP5 · Browse, Hilfe und DBF](fall185/README.de.md)
 - [Fall 186 · DIOCLIP5 · Seitenkopf und Druckdatei](fall186/README.de.md)
 - [Fall 187 · DIOCLIP5 · Druckerauswahl und vollständiger Druckauftrag](fall187/README.de.md)
+- [Fall 188 · BASECLS · Punkte und Containerobjekte](fall188/README.de.md)
+- [Fall 189 · BASECLS · Containergrenzen und Rückrufe](fall189/README.de.md)
+- [Fall 190 · BASECLS · Listenausgabe und SuperClass-Vererbung](fall190/README.de.md)
+- [Fall 191 · BASECLS · Farbobjekte und Palettenfelder](fall191/README.de.md)
+- [Fall 192 · BASECLS · Sichern und Wiederherstellen von SET-Optionen](fall192/README.de.md)
+- [Fall 193 · BASECLS · Gesicherte Bildschirmrechtecke](fall193/README.de.md)
+- [Fall 194 · BASECLS · Textseiten und Ausschnitte](fall194/README.de.md)
 
 ## Originalbeispiele der Tools
 

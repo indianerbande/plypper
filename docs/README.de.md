@@ -19,6 +19,7 @@ Neu bei Plypper? [Kompiliere und starte das Einstiegsprojekt](../README.de.md#er
 | Flipper 5.0 | [VGA-Grafik, Palette und Eingabe](referenz/flipper.de.md) | [Ein VGA-Muster zeichnen und mit Esc beenden](howtos/flipper-vga.de.md) |
 | Class(y) 2.4b | [Klassen, Mitglieder und Nachrichten](referenz/classy.de.md) | [Einen Zähler mit Unterklasse schreiben](howtos/classy-zaehler.de.md) |
 | SuperClass | [Headerbefehle und Laufzeitfunktionen](referenz/superclass.de.md) | [Ein Konto mit schreibgeschütztem Stand und Bonusklasse bauen](howtos/superclass-konto.de.md) |
+| BASECLS.LIB | [Klassen und Kompatibilitätsstand](referenz/basecls.de.md) | [Punkte und Container gegen DOS vergleichen](../referenz/dos/fall188/README.de.md) |
 
 ## Bestehende Projekte
 

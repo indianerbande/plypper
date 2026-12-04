@@ -1,0 +1,10 @@
+
+start --- 
+end
+A
+C--- current ---
+B
+T --- 
+S
+Q --- 
+R

@@ -11,6 +11,7 @@ import subprocess
 from time import monotonic, sleep
 
 from .arrays import ARRAY_FUNCTIONS
+from .basecls import BASECLS_FUNCTIONS
 from .browse import CallbackBrowse, TBColumn, TBrowse
 from .choice import achoice
 from .clipper_tools import SEARCH_FUNCTIONS, TOOLS_FUNCTIONS, TOOLS_REFERENCE_ARGUMENTS, Search, TokenEnvironment, char_arg, ct53_hex_bytes
@@ -132,7 +133,7 @@ class Accessor:
         return value
 
 
-class ReadOnlyFieldReference(Accessor):
+class SetterResultReference(Accessor):
     def assign(self, value):
         return self.store(value)
 
@@ -449,6 +450,8 @@ class Runtime:
             if initialized:
                 cell.value = self.tokens.text
             return initialized
+        if self.library_profile == "basecls" and name in BASECLS_FUNCTIONS:
+            return BASECLS_FUNCTIONS[name](self, *args)
         if name in SUPERCLASS_FUNCTIONS:
             return SUPERCLASS_FUNCTIONS[name](self.superclasses, *values)
         if name == "SUPERBLOCK":
@@ -2568,9 +2571,13 @@ class Runtime:
             visibility = owner.definition.fields.get(name)
             inside = self.superclasses.inside_method(owner)
             if visibility is None:
+                setter = "_" + name
+                if setter in definition.methods:
+                    return SetterResultReference(lambda: self.get_member(owner, name),
+                                                  lambda value: self.get_member(owner, setter, [value]))
                 raise RuntimeFault(f"No assignable SuperClass variable: {name}")
             if visibility != "E" and not inside:
-                return ReadOnlyFieldReference(lambda: self.get_member(owner, name), lambda value: "protected")
+                return SetterResultReference(lambda: self.get_member(owner, name), lambda value: "protected")
             return Accessor(lambda: owner.values[name], lambda value: owner.values.__setitem__(name, value))
         if isinstance(owner, (ClassDefinition, ClassInstance, SuperReceiver)):
             instance, start = class_receiver(owner)
@@ -2608,11 +2615,11 @@ class Runtime:
                                 return store_value(value)
                             return self.class_error(owner, name, write_visibility, write=True)
 
-                        return ReadOnlyFieldReference(load, store)
+                        return SetterResultReference(load, store)
                     return Accessor(lambda: values[key], store_value)
             except ClassScopeError as error:
                 scope_visibility = error.visibility
-                return ReadOnlyFieldReference(lambda: self.class_error(owner, name, scope_visibility),
+                return SetterResultReference(lambda: self.class_error(owner, name, scope_visibility),
                                               lambda value: self.class_error(owner, name, scope_visibility, write=True))
             except UnknownMessage:
                 if (isinstance(instance, ClassInstance) and instance.native is not None
@@ -2621,7 +2628,7 @@ class Runtime:
                         native = instance.native
                         return Accessor(lambda: native.get(name), lambda value: native.set(name, value))
                     return self.member_reference(instance.native, name, None)
-            return ReadOnlyFieldReference(lambda: self.class_error(owner, name),
+            return SetterResultReference(lambda: self.class_error(owner, name),
                                           lambda value: self.class_error(owner, name, write=True))
         owner = clipper_object(owner)
         return Accessor(lambda: owner.get(name), lambda value: owner.set(name, value))
@@ -3072,4 +3079,4 @@ BUILTINS = {
 
 BUILTIN_NAMES = ({"_PLYPPER_DIO52_SCOREBOARD"} | DIO_RUNTIME.keys() | set().union(*DIO_PROFILES.values()) | REICOM_FUNCTIONS.keys() | RCOOP_FUNCTIONS.keys() | BUILTINS.keys() | {"FREAD", "STRSWAP", "TOKENINIT", "DATATYPE"} | DATABASE_FUNCTIONS.keys() | WORK_AREA_FUNCTIONS.keys()
                  | TOOLS_FUNCTIONS.keys() | SEARCH_FUNCTIONS.keys() | SCREEN_FUNCTIONS.keys() | TRIGONOMETRY.keys()
-                 | SUPERCLASS_FUNCTIONS.keys() | FLIPPER_FUNCTIONS.keys() | {"SUPERBLOCK"})
+                 | BASECLS_FUNCTIONS.keys() | SUPERCLASS_FUNCTIONS.keys() | FLIPPER_FUNCTIONS.keys() | {"SUPERBLOCK"})
