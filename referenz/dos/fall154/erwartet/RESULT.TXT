@@ -1,0 +1,5 @@
+message class=MESSAGE
+selection=1
+edited=XY
+input class=WINDOW
+restored=yes

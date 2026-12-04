@@ -14,6 +14,15 @@ END_TEXT = b"\x1a"
 NEXT_BLOCK = struct.Struct("<I")
 
 
+class MemoText(str):
+    """Text read directly from a DBF memo field (Clipper type M)."""
+
+
+def character_value(value):
+    """Assignment to a Clipper variable or a function result clears the memo type."""
+    return str(value) if isinstance(value, MemoText) else value
+
+
 @dataclass
 class MemoFile:
     path: Path

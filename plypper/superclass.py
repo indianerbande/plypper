@@ -15,6 +15,7 @@ class SuperClass:
     handle: int = 0
     fields: dict = field(default_factory=dict)
     methods: dict = field(default_factory=dict)
+    message_names: dict = field(default_factory=dict)
     field_visibility: str = "E"
     method_visibility: str = "E"
 
@@ -23,6 +24,18 @@ class SuperObject:
     def __init__(self, definition):
         self.definition = definition
         self.values = dict.fromkeys(definition.fields)
+
+    def __len__(self):
+        return len(self.values)
+
+    def __getitem__(self, offset):
+        return self.values[tuple(self.values)[offset]]
+
+    def __setitem__(self, offset, value):
+        self.values[tuple(self.values)[offset]] = value
+
+    def __bool__(self):
+        return True
 
 
 @dataclass(frozen=True)

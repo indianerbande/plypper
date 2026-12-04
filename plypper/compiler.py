@@ -280,7 +280,7 @@ class RoutineCompiler:
 
     @staticmethod
     def command_argument(tokens):
-        return len(tokens.items) > 1 and tokens.items[1].value not in ("=", ":=")
+        return len(tokens.items) > 1 and tokens.items[1].value not in ("=", ":=", ":")
 
     def sequence_statement(self, tokens):
         keyword = tokens.take()

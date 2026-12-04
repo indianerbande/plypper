@@ -19,8 +19,14 @@ NUMERIC_PREFIX = re.compile(r"^\s*([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+))")
 def parse_number(text):
     match = NUMERIC_PREFIX.match(text)
     whole, dot, fraction = text.partition(".")
-    return FormattedNumber(match[1] if match is not None else 0, len(fraction) if dot else 0,
-                           integer_width=max(1, len(whole)))
+    number = Decimal(match[1]) if match is not None else Decimal(0)
+    # STR(VAL(...)) retains the source width, including a trailing decimal point.
+    width = len(whole) + int(bool(dot) and not fraction)
+    if dot and whole in ("", "-", "+"):
+        width = max(width, len(whole) + 1)
+    if not text or width > 10:
+        width = 20 if number <= -(10 ** 9) or number >= 10 ** 10 else 10
+    return FormattedNumber(number, len(fraction), integer_width=max(1, width))
 
 
 def rounded_number(number, places):

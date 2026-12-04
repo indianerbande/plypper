@@ -112,6 +112,12 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - [Fall 146 · TPC-Dialoge, Tastatur und Textbildschirm](fall146/README.de.md)
 - [Fall 147 · TPC-Dateien, Verzeichnisse und Dateiauswahl](fall147/README.de.md)
 - [Fall 148 · OOP-Eingabe und Plischkas Lagerfilter](fall148/README.de.md)
+- [Fall 149 · OOP-Pfadfunktionen und Typumwandlung](fall149/README.de.md)
+- [Fall 150 · Dateiauswahl und Laufwerke](fall150/README.de.md)
+- [Fall 151 · Tabellen, Datensätze und Ressourcen](fall151/README.de.md)
+- [Fall 152 · Menüs, Fenster und Dialoge](fall152/README.de.md)
+- [Fall 153 · System, Farben und Palette](fall153/README.de.md)
+- [Fall 154 · OOP.CH und originaler GET-Editor](fall154/README.de.md)
 
 ## Originalbeispiele der Tools
 

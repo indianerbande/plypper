@@ -112,6 +112,12 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - [Case 146 · TPC dialogs, keyboard and text display](fall146/README.md)
 - [Case 147 · TPC files, directories and file selection](fall147/README.md)
 - [Case 148 · OOP input and the Plischka inventory filter](fall148/README.md)
+- [Case 149 · OOP paths and type conversions](fall149/README.md)
+- [Case 150 · File selection and drives](fall150/README.md)
+- [Case 151 · Tables, records and resources](fall151/README.md)
+- [Case 152 · Menus, windows and dialogs](fall152/README.md)
+- [Case 153 · System, colors and palette](fall153/README.md)
+- [Case 154 · OOP.CH and the stock GET editor](fall154/README.md)
 
 ## Original Tools examples
 

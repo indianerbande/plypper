@@ -5,13 +5,14 @@ from functools import partial
 from .classy import ClassInstance
 from .compiler import compile_macro
 from .oop import input_bounds, paint_input
+from .oop_menus import lines as message_lines, make, menu_color, put, system_color
 
 
 # The GET exposes its editable buffer through a Clipper codeblock.
 GET_VALUE = compile_macro("IIf(PCount() > 0, VALUE := UPDATED, VALUE)", ("VALUE", "UPDATED"))
 
 
-def x2c(vm, value=None):
+def x2c(vm, value=None, *_):
     kind = vm.valtype(value)
     if kind == "C":
         return value
@@ -24,7 +25,7 @@ def x2c(vm, value=None):
     return {"U": "NIL", "A": "[...]", "B": "{...}", "M": "(...)"}.get(kind, "")
 
 
-def key_input(vm):
+def key_input(vm, *_):
     registry = vm.superclasses
     definition = registry.definitions.get("KEYINPUT")
     if definition is None:
@@ -73,12 +74,26 @@ def configure(vm, instance, *arguments):
     return instance
 
 
+def paint_oop_input(vm, bounds, lines, title, picture):
+    top, left, bottom, right = bounds
+    width = right - left - 2
+    colors = menu_color(vm, "MESSAGES")
+    window = make(vm, "WINDOW", "NEWWINDOW", *bounds, colors)
+    vm.get_member(window, "SHOW", [])
+    put(vm, top, left, vm.center(title, width + 3, " ", True), menu_color(vm, "ALERTS"))
+    for offset, line in enumerate(lines, 2):
+        put(vm, top + offset, left + 2, line, colors)
+    edge = top + len(lines) + 3
+    vm.invoke("KANTE", [edge, left + 2, bottom - 1, right - 2, colors, False, True])
+    return window, edge + 1, left + (width - len(picture) + 4) // 2
+
+
 def read(vm, instance):
     from .runtime import Block, Cell
 
     fields = instance.values
     screen = vm.terminal
-    lines = (fields["MESSAGE"] or "").split("|")
+    lines = message_lines(vm, fields["MESSAGE"] or "")
     title, picture = fields["HEADLINE"], fields["PICTURE"]
     title_width = vm.len(title)
     width = int(fields["MAXWIDTH"])
@@ -86,20 +101,31 @@ def read(vm, instance):
     fields.update(zip(("TOP", "LEFT", "BOTTOM", "RIGHT"), bounds))
     if vm.find_memvar("OSYSTEM") is None:
         return vm.signal_error("OSYSTEM", 1003, description="Variable does not exist", gencode=12)
-    window, row, col = paint_input(screen, bounds, lines, title, picture)
+    strict = vm.library_profile == "oop"
+    if strict:
+        window, row, col = paint_oop_input(vm, bounds, lines, title, picture)
+        color = system_color(vm, "OCOLORS", "ENHANCED")
+    else:
+        window, row, col = paint_input(screen, bounds, lines, title, picture)
+        color = "N/W"
     fields["OWINDOW"] = window
     cell = Cell(fields["VALUE"][:width].ljust(width))
     block = Block(["UPDATED"], GET_VALUE, {"VALUE": cell})
     definition = vm.native_classes["GET"]
     field = vm.initialize_native(ClassInstance(definition), definition,
-                                 [row, col, block, cell.value, picture, "N/W,N/W,N/W,N/W"])
+                                 [row, col, block, cell.value, picture, ",".join([color] * 4)])
     screen.set_cursor_style(1)
     scoreboard, confirm = vm.form.scoreboard, vm.form.confirm
     vm.form.scoreboard, vm.form.confirm = False, True
-    try:
+    if strict:
         vm.invoke("READMODAL", [[field]])
-    finally:
-        vm.form.scoreboard, vm.form.confirm = scoreboard, confirm
+        settings = vm.get_member(vm.memvar("OSYSTEM").value, "OSETS")
+        vm.get_member(settings, "REFRESHSETS", [])
+    else:
+        try:
+            vm.invoke("READMODAL", [[field]])
+        finally:
+            vm.form.scoreboard, vm.form.confirm = scoreboard, confirm
     fields["VALUE"] = cell.value.strip(" ")
     return instance
 

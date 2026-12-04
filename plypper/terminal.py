@@ -25,6 +25,7 @@ DEFAULT_TEXT_MODE = "80x25"
 NORMAL = 0x07
 REVERSE = 0x70
 COLOR_NAMES = ("N", "B", "G", "BG", "R", "RB", "GR", "W")
+COLOR_ALIASES = {"RG": "GR", "GB": "BG", "BR": "RB"}
 VGA_PALETTE = ("#000000", "#0000aa", "#00aa00", "#00aaaa", "#aa0000", "#aa00aa", "#aa5500", "#aaaaaa",
                "#555555", "#5555ff", "#55ff55", "#55ffff", "#ff5555", "#ff55ff", "#ffff55", "#ffffff")
 DEFAULT_COLORS = (NORMAL, REVERSE, 0, 0, REVERSE)
@@ -94,6 +95,8 @@ def color_attribute(text):
     bright = "+" in content
     blink = "*" in content
     foreground, _, background = content.replace("+", "").replace("*", "").partition("/")
+    foreground = COLOR_ALIASES.get(foreground, foreground)
+    background = COLOR_ALIASES.get(background, background)
     if foreground not in COLOR_NAMES or (background and background not in COLOR_NAMES):
         raise ValueError(f"Invalid Clipper color: {text}")
     return (COLOR_NAMES.index(foreground) | (COLOR_NAMES.index(background or "N") << 4)

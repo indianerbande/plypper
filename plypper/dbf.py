@@ -8,7 +8,7 @@ import re
 import struct
 
 from .dates import ClipperDate
-from .memo import FptMemoFile, MemoFile
+from .memo import FptMemoFile, MemoFile, MemoText
 from .numeric import NUMERIC_TYPES, rounded_number
 from .storage import atomic_write_group, data_path, recover_table
 
@@ -181,7 +181,7 @@ class Table:
 
     def field_value(self, field, raw):
         if field.kind == "M":
-            return self.memo.text(raw)
+            return MemoText(self.memo.text(raw))
         return field.decode(raw)
 
     def field_bytes(self, field, value, previous):

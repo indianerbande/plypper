@@ -5,7 +5,7 @@ from itertools import cycle, repeat
 from .numeric import NUMERIC_TYPES
 from .storage import data_path
 from .tool_video import VIDEO_FUNCTIONS
-from .terminal import COLOR_NAMES
+from .terminal import COLOR_ALIASES, COLOR_NAMES
 
 
 SCREEN_FILE_BYTES = 4000
@@ -23,7 +23,7 @@ def color_to_number(value=None):
     def component(text):
         if text.isascii() and text.isdecimal():
             return int(text)
-        return COLOR_NAMES.index(text or "N")
+        return COLOR_NAMES.index(COLOR_ALIASES.get(text, text or "N"))
 
     try:
         foreground, background = component(foreground), component(background)

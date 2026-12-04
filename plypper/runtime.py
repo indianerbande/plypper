@@ -28,11 +28,13 @@ from .file_io import (
 from .forms import Form, Get, GetBinding
 from .get_controls import GetControl, RadioButton
 from .flipper import BIOS_MODE, FLIPPER_FUNCTIONS, FLIPPER_REFERENCE_FUNCTIONS, Flipper, GraphicsScreen
+from .memo import MemoText, character_value
 from .memoedit import memoedit
 from .memfile import decode_mem, encode_mem
 from .numeric import FormattedNumber, NUMERIC_TYPES, number_text, parse_number, picture_number, rounded_number
 from .oop import Decision, Desktop, Message, OopObject, OopSystem, PromptMenu, Window, input_box, yes_no
-from .oop_input import key_input, oop_eingabe, x2c
+from .oop_library import OOP_FUNCTIONS, OOP_REFERENCE_FUNCTIONS
+from .oop_system import system_option
 from .printer import Printer
 from .print_forms import LabelLayout, ReportLayout
 from .terminal import GraphicsPointer, KEY_CODES, Terminal, color_attribute
@@ -103,8 +105,8 @@ class Cell:
     value: object = None
 
     def assign(self, value):
-        self.value = value
-        return value
+        self.value = character_value(value)
+        return self.value
 
 
 @dataclass
@@ -155,8 +157,13 @@ OPERATOR_ERRORS = {
 def binary(opcode, left, right, exact, places=2):
     numeric = type(left) in NUMERIC_TYPES and type(right) in NUMERIC_TYPES
     if opcode in ("EQUAL", "COMPARE", "NOT_EQUAL"):
-        if opcode != "EQUAL" and isinstance(left, str) and isinstance(right, str):
-            equal = left.rstrip(" ") == right.rstrip(" ") if exact else left.startswith(right)
+        if isinstance(left, str) and isinstance(right, str):
+            if opcode == "EQUAL":
+                equal = left == right
+            elif exact:
+                equal = left.rstrip(" ") == right.rstrip(" ")
+            else:
+                equal = left.startswith(right)
         else:
             equal = (numeric or type(left) is type(right)) and left == right
         return not equal if opcode == "NOT_EQUAL" else equal
@@ -245,6 +252,7 @@ class Runtime:
         self.entry = program["entry"]
         self.program_path = Path(program_path or self.entry)
         self.library_profile = os.environ.get("PLYPPER_LIBRARY_PROFILE", "").casefold()
+        self.oop_installed_desktop = os.environ.get("PLYPPER_OOP_DESKTOP", "").casefold() == "installed"
         self.program_arguments = program_arguments
         self.cancel_enabled = True
         self.printer = Printer(self.program_path)
@@ -252,6 +260,9 @@ class Runtime:
         self.console_output = True
         self.alternate_output = False
         self.alternate_file = None
+        self.extra_output = False
+        self.extra_file = None
+        self.extra_filename = ""
         self.initializers = program.get("initializers", ())
         self.init_procedures = program.get("init_procedures", ())
         self.exit_procedures = program.get("exit_procedures", ())
@@ -305,6 +316,8 @@ class Runtime:
         self.tools_count = 0
         self.tools_profile = TOOLS_PROFILE_DEFAULT
         self.terminal = Terminal() if terminal is None else terminal
+        if self.library_profile == "oop":
+            self.terminal.typeahead = 15
         self.terminal.local_now = self.dos_clock.now
         self.event_mask = 128
         self.mouse_pointer = None
@@ -365,7 +378,10 @@ class Runtime:
                     self.printer.close()
                 finally:
                     try:
-                        self.set_alternate_file("")
+                        try:
+                            self.set_output_file(19, "")
+                        finally:
+                            self.set_output_file(22, "")
                     finally:
                         self.directories.restore()
 
@@ -375,7 +391,7 @@ class Runtime:
             pending = len(self.superclasses.building)
             previous, self.current_routine = self.current_routine, name
             try:
-                return self.execute(routine["code"], routine["parameters"], args, {})
+                return character_value(self.execute(routine["code"], routine["parameters"], args, {}))
             except BaseException:
                 del self.superclasses.building[pending:]
                 raise
@@ -385,7 +401,7 @@ class Runtime:
         if name == "DATATYPE":
             argument = args[0] if args else None
             value = values[0] if values else None
-            code = {"C": 1, "N": 2, "L": 4, "D": 8, "A": 512}.get(self.valtype(value), 0)
+            code = {"C": 1, "M": 1, "N": 2, "L": 4, "D": 8, "A": 512}.get(self.valtype(value), 0)
             return code | (32 if isinstance(argument, Cell) else 0)
         if name == "FREAD":
             return self.fread(values[0], args[1], values[2])
@@ -417,13 +433,18 @@ class Runtime:
             return self.eval(values[0], *args[1:])
         if name == "TRANSDB" and args and isinstance(args[0], Cell):
             return TPC_FUNCTIONS[name](self, *values, reference=args[0])
-        if self.library_profile == "tpc" and name in TPC_FUNCTIONS:
+        if self.library_profile == "oop" and name == "SET":
+            return system_option(self, *values)
+        if self.library_profile == "oop" and name in OOP_FUNCTIONS:
+            function = OOP_FUNCTIONS[name]
+        elif self.library_profile == "tpc" and name in TPC_FUNCTIONS:
             function = TPC_FUNCTIONS[name]
         else:
             function = BUILTINS.get(name)
         if function is not None:
-            result = function(self, *values)
-            if name in ("UPRIGHT", "DELEXT") and args and isinstance(args[0], Cell):
+            use_references = name in OOP_REFERENCE_FUNCTIONS and function is OOP_FUNCTIONS.get(name)
+            result = function(self, *(args if use_references else values))
+            if name in ("UPRIGHT", "DELEXT") and function is TPC_FUNCTIONS.get(name) and args and isinstance(args[0], Cell):
                 args[0].value = result
             return result
         if name in FLIPPER_FUNCTIONS:
@@ -521,7 +542,7 @@ class Runtime:
         return cell
 
     def set_memvar(self, name, value):
-        self.ensure_memvar(name).value = value
+        self.ensure_memvar(name).assign(value)
 
     def field_reference(self, alias, name):
         area = self.work_areas.field_area(alias)
@@ -669,7 +690,7 @@ class Runtime:
                 case "GET_LOCAL":
                     stack.append(locals_[operands[0]].value)
                 case "SET_LOCAL":
-                    locals_[operands[0]].value = stack.pop()
+                    locals_[operands[0]].assign(stack.pop())
                 case "PRIVATE":
                     private[operands[0]] = Cell()
                 case "PUBLIC":
@@ -677,7 +698,7 @@ class Runtime:
                 case "FILE_STATIC_SLOT":
                     self.public.setdefault(operands[0], Cell())
                 case "SET_PUBLIC":
-                    self.public[operands[0]].value = stack.pop()
+                    self.public[operands[0]].assign(stack.pop())
                 case "PARAMETERS":
                     for index, name in enumerate(operands[0]):
                         argument = args[index] if index < len(args) else None
@@ -775,7 +796,7 @@ class Runtime:
                     arguments = stack[start:]
                     del stack[start:]
                     if opcode == "ARRAY":
-                        stack.append(arguments)
+                        stack.append([character_value(value) for value in arguments])
                     elif opcode == "CALL":
                         if input_lines:
                             line = input_lines.get(str(pc - 1), 0)
@@ -995,8 +1016,9 @@ class Runtime:
 
     def clear_all(self):
         self.work_areas.close_all()
-        self.set_alternate_file("")
-        self.alternate_output = False
+        self.set_output_file(19, "")
+        self.set_output_file(22, "")
+        self.alternate_output = self.extra_output = False
         self.format_procedure = None
         self.clear_memory()
 
@@ -1004,8 +1026,6 @@ class Runtime:
         self.format_procedure = procedure
 
     def input_box(self, *args):
-        if self.library_profile == "oop":
-            return oop_eingabe(self, *args)
         if len(args) == 5 and isinstance(args[2], str) and type(args[3]) in NUMERIC_TYPES:
             title, message, initial, width, picture = args
             args = initial, picture, width, message, title
@@ -1042,8 +1062,8 @@ class Runtime:
         option = int(option)
         if option == 16:
             return self.terminal.set_cursor_style(value)
-        if option in (17, 18):
-            name = "console_output" if option == 17 else "alternate_output"
+        if option in (17, 18, 21):
+            name = {17: "console_output", 18: "alternate_output", 21: "extra_output"}[option]
             previous = getattr(self, name)
             if isinstance(value, str) and value.upper() in ("ON", "OFF"):
                 value = value.upper() == "ON"
@@ -1079,8 +1099,8 @@ class Runtime:
             return previous
         if option == 40:
             return self.video_mode(value)
-        if option == 19:
-            return self.set_alternate_file(value, append)
+        if option in (19, 22):
+            return self.set_output_file(option, value, append)
         if option == 20:
             return self.printer.select(value)
         if option == 24:
@@ -1182,7 +1202,7 @@ class Runtime:
         return " " * length
 
     def len(self, value):
-        if isinstance(value, (str, list)):
+        if isinstance(value, (str, list, SuperObject)):
             return len(value)
         return self.signal_error("LEN", 1111, [value])
 
@@ -1277,14 +1297,14 @@ class Runtime:
         elif type(fill) is bool:
             both, fill = fill, " "
         char = char_arg(fill)
-        text = text.strip(char)[:max(0, width)]
+        text = text.rstrip(char)[:max(0, width)]
         spare = max(0, width - len(text))
         return char * (spare // 2) + text + (char * ((spare + 1) // 2) if both else "")
 
     def valtype(self, value):
         if type(value) in NUMERIC_TYPES:
             return "N"
-        return {str: "C", bool: "L", type(None): "U", list: "A", Block: "B", SuperBlock: "B", ClipperDate: "D"}.get(type(value), "O")
+        return {str: "C", MemoText: "M", bool: "L", type(None): "U", list: "A", Block: "B", SuperBlock: "B", ClipperDate: "D"}.get(type(value), "O")
 
     def type_of_expression(self, expression):
         try:
@@ -1311,6 +1331,8 @@ class Runtime:
                 self.terminal.next_line()
         if self.alternate_output and self.alternate_file is not None:
             self.alternate_file.write(b"\r\n")
+        if self.extra_output and self.extra_file is not None:
+            self.extra_file.write(b"\r\n")
         if self.printer_output:
             self.printer.console_line()
         self.qqout(*values)
@@ -1324,6 +1346,8 @@ class Runtime:
             self.terminal.output(text)
         if self.alternate_output and self.alternate_file is not None:
             self.alternate_file.write(text.encode("cp437"))
+        if self.extra_output and self.extra_file is not None:
+            self.extra_file.write(text.encode("cp437"))
         if self.printer_output or to_printer:
             self.printer.console_text(text)
         if target is not None:
@@ -1396,20 +1420,32 @@ class Runtime:
                         screen.output(character)
         return "".join(character for character, _, _ in line)
 
-    def set_alternate_file(self, name=None, append=False):
-        previous = self.alternate_file.name if self.alternate_file is not None else ""
-        if isinstance(name, str):
-            if self.alternate_file is not None:
-                self.alternate_file.write(b"\x1a")
-                self.alternate_file.close()
-                self.alternate_file = None
-            if name.strip():
-                path = self.work_areas.paths.location(name, ".TXT")
-                self.alternate_file = path.open("r+b" if append and path.exists() else "w+b")
-                if append and self.alternate_file.seek(0, 2):
-                    self.alternate_file.seek(-1, 2)
-                    if self.alternate_file.read(1) == b"\x1a":
-                        self.alternate_file.seek(-1, 2)
+    def set_output_file(self, option, name=None, append=False):
+        extra = option == 22
+        stream = self.extra_file if extra else self.alternate_file
+        previous = self.extra_filename if extra else (stream.name if stream is not None else "")
+        if not isinstance(name, str):
+            return previous
+        if stream is not None:
+            stream.write(b"\x1a")
+            stream.close()
+        if extra:
+            self.extra_file, self.extra_filename = None, ""
+        else:
+            self.alternate_file = None
+        if name.strip():
+            suffix = ".PRN" if extra else ".TXT"
+            path = self.work_areas.paths.location(name, suffix)
+            stream = path.open("r+b" if append and path.exists() else "w+b")
+            if extra:
+                self.extra_file = stream
+                self.extra_filename = name if PureWindowsPath(name).suffix else name + suffix
+            else:
+                self.alternate_file = stream
+            if append and stream.seek(0, 2):
+                stream.seek(-1, 2)
+                if stream.read(1) == b"\x1a":
+                    stream.seek(-1, 2)
         return previous
 
     def display_value(self, value):
@@ -2163,7 +2199,7 @@ class Runtime:
             return self.signal_error(operation, 1340 if opcode == "DIVIDE" else 1341, [left, right],
                                      description="Zero divisor", gencode=5)
         if opcode in ("EQUAL", "COMPARE", "NOT_EQUAL") and left is not None and right is not None:
-            if self.valtype(left) != self.valtype(right):
+            if self.valtype(left) != self.valtype(right) and not (isinstance(left, str) and isinstance(right, str)):
                 return self.signal_error(operation, subcode, [left, right])
         try:
             return binary(opcode, left, right, self.exact, self.decimal_places)
@@ -2171,7 +2207,7 @@ class Runtime:
             return self.signal_error(operation, subcode, [left, right])
 
     def array_get(self, array, index):
-        if not isinstance(array, list):
+        if not isinstance(array, (list, SuperObject)):
             return self.signal_error("array access", 1068, [array])
         if type(index) not in NUMERIC_TYPES:
             return self.signal_error("array access", 1068, [array, index])
@@ -2181,14 +2217,14 @@ class Runtime:
         return array[offset]
 
     def array_set(self, array, index, value):
-        if not isinstance(array, list):
+        if not isinstance(array, (list, SuperObject)):
             self.signal_error("array assign", 1069, [value, array], substitute=False)
         if type(index) not in NUMERIC_TYPES:
             self.signal_error("array assign", 1069, [value, array, index], substitute=False)
         offset = int(index) - 1
         if not 0 <= offset < len(array):
             self.signal_error("array assign", 1133, description="Bound error", gencode=2, substitute=False)
-        array[offset] = value
+        array[offset] = character_value(value)
 
     def make_class(self, key, name, parents, fields, methods, class_fields=None, class_methods=None,
                    metaclass=None):
@@ -2427,6 +2463,7 @@ class Runtime:
 
     def member_reference(self, owner, name, scope):
         if isinstance(owner, SuperObject):
+            name = owner.definition.message_names.get(name, name)
             visibility = owner.definition.fields.get(name)
             inside = self.superclasses.inside_method(owner)
             if visibility is None:
@@ -2503,6 +2540,7 @@ class Runtime:
                 pass
         elif isinstance(owner, SuperObject):
             definition = owner.definition
+            name = definition.message_names.get(name, name)
             inside = self.superclasses.inside_method(owner)
             if name in definition.fields:
                 return "protected" if definition.fields[name] == "P" and not inside else owner.values[name]
@@ -2618,6 +2656,7 @@ BUILTINS = {
     "RADIOBUTTON": lambda vm, row, col, caption, value=None, *_: RadioButton(int(row), int(col), caption, value),
     "_PLYPPER_SET_FUNCTION": Runtime.set_function_key,
     "_PLYPPER_MEMO_BLOCK": lambda vm, size: vm.work_areas.set_memo_block(size),
+    **OOP_FUNCTIONS,
     **TPC_FUNCTIONS,
     "DBEDIT": Runtime.dbedit,
     "DESKTOP": lambda vm: Desktop(vm.terminal),
@@ -2625,8 +2664,6 @@ BUILTINS = {
     "MAKESYSTEM": Runtime.make_oop_system,
     "JANEIN": lambda vm, *args: yes_no(vm.terminal, *args),
     "EINGABE": Runtime.input_box,
-    "KEYINPUT": key_input,
-    "X2C": x2c,
     "WAITFORKEY": Runtime.oop_wait_for_key,
     "WINDOW": lambda vm: Window(vm.terminal),
     "MESSAGE": lambda vm: Message(vm.terminal),
@@ -2794,6 +2831,7 @@ BUILTINS = {
     "ASC": Runtime.asc,
     "LASTKEY": Runtime.last_key,
     "UPDATED": Runtime.updated,
+    "TBROWSENEW": lambda vm, *args: vm.new_class_instance(vm.native_classes["TBROWSE"], args, True),
     "TBROWSEDB": Runtime.tbrowse_db,
     "TBCOLUMNNEW": Runtime.tbcolumn_new,
     "DBSETFILTER": Runtime.dbsetfilter,

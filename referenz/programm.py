@@ -4,6 +4,7 @@
 import argparse
 import json
 import os
+import re
 from pathlib import Path
 from shutil import copyfile
 import struct
@@ -38,9 +39,11 @@ SOURCES = {
     "fall131": (), "fall132": (), "fall133": (), "fall134": (), "fall135": (),
     "fall136": (), "fall137": (), "fall138": (), "fall139": (), "fall140": (),
     "fall141": (), "fall142": (), "fall143": (),
-    "fall144": (), "fall145": (), "fall146": (), "fall147": (), "fall148": (),
+    "fall144": (), "fall145": (), "fall146": (), "fall147": (), "fall148": (), "fall149": (),
+    "fall150": (), "fall151": (), "fall152": (), "fall153": (), "fall154": (),
 }
 TPC_CASES = {"fall144", "fall145", "fall146", "fall147"}
+OOP_CASES = {"fall148", "fall149", "fall150", "fall151", "fall152", "fall153", "fall154"}
 TEXT_PANEL_CASES = {"fall125", "fall126", "fall127", "fall128", "fall129", "fall131", "fall133", "fall134", "fall135"}
 TABLES = {
     "fall07": ("STOCK.DBF", "FLAGS.DBF"), "fall08": ("ITEMS.DBF",), "fall09": ("ITEMS.DBF",),
@@ -61,6 +64,9 @@ INPUT_FILES = {
     "fall131": ("FROMDOS.CAD", "FROMHOST.CAD"),
 }
 OUTPUT_FILES = {
+    "fall150": ("WINDOWS.BIN",),
+    "fall152": ("SCREENS.BIN",),
+    "fall154": ("INPUT.BIN",),
     "fall144": ("SETUP.INI", "SETUP.BAK", "NEW.CFG", "NEW.SIK"),
     "fall100": ("FIXED.TXT", "PLAIN.TXT", "QUOTED.TXT"),
     "fall101": ("BLOCK.TXT", "TYPED.TXT", "PRINTED.PRN"),
@@ -168,8 +174,8 @@ def run_original(case, emulator, *, read_from=None):
         (work / "READ.PRG").rename(work / "CHECK.PRG")
         copy_data_files(case, read_from, work)
     link_source = case if (case / "programm.lnk").is_file() else ROOT
-    if case.name in TPC_CASES or case.name == "fall148":
-        library = "OOP" if case.name == "fall148" else "TPC"
+    if case.name in TPC_CASES or case.name in OOP_CASES:
+        library = "OOP" if case.name in OOP_CASES else "TPC"
         variable = library + "_ROOT"
         installation = Path(os.environ.get(variable, LOCAL / library.lower()))
         linker_script = case / "programm.lnk" if link_source == case else ROOT / "TPC.LNK"
@@ -179,6 +185,8 @@ def run_original(case, emulator, *, read_from=None):
         files = ["LIB/TPC.LIB", "LIB/CT.LIB", "LIB/SUPERCLS.LIB"]
         if library == "OOP":
             files.append("LIB/OOP.LIB")
+            if case.name == "fall154":
+                files.append("INCLUDE/OOP.CH")
         if b"CTGR.OBJ" in linker_script.read_bytes().upper():
             files.append("OBJ/CTGR.OBJ")
         for name in files:
@@ -193,10 +201,11 @@ def run_original(case, emulator, *, read_from=None):
             raise SystemExit(f"Clipper-5.3-Fenstertreiber fehlt unter {driver}")
         copyfile(driver, work / "CTUS.OBJ")
     copy_sources(ROOT, work, ("programm.bat",))
-    if case.name == "fall136":
+    if case.name in ("fall136", "fall154"):
         from tastenlauf import timer_program
 
-        scans = [code for scan, _ in window_input() for code in (scan, scan | 0x80)]
+        keys = [scan for scan, _ in window_input()] if case.name == "fall136" else [0x2d, 0x15, 0x1c]
+        scans = [code for scan in keys for code in (scan, scan | 0x80)]
         (work / "KEYS.COM").write_bytes(timer_program(scans, first_key_ticks=24, scan_codes=True))
         batch = work / "programm.bat"
         batch.write_bytes(batch.read_bytes().replace(b"CHECK.EXE > RUN.LOG", b"KEYS.COM\r\nCHECK.EXE > RUN.LOG"))
@@ -281,6 +290,10 @@ def check_execution(work, bytecode, reference, label, *, expected_result=None, t
 def check_program(work, case, reference, emulator=None):
     source = case / "CHECK.PRG"
     bytecode = compile_plypper(work, source, reference)
+    if case.name == "fall150" and emulator is not None:
+        link_map = (reference / "CHECK.MAP").read_text(encoding="cp437")
+        exports = re.findall(r"^\s*[0-9A-F]+H\s+1\s+\d+\s+(\w+)\s+OOP\s*$", link_map, re.MULTILINE)
+        compare("OOP.LIB linker exports", sorted(set(exports)), (case / "erwartet/EXPORTS.TXT").read_text().splitlines())
     for name in INPUT_FILES.get(case.name, ()):
         copyfile(case / name, work / name)
     expected = case / "erwartet" / "PLYPPER.TXT"
@@ -293,16 +306,21 @@ def check_program(work, case, reference, emulator=None):
     environment = {"PLYPPER_CT_LIBRARY": "CT53" if ct53 else "CT"}
     if case.name in TPC_CASES:
         environment["PLYPPER_LIBRARY_PROFILE"] = "tpc"
-    elif case.name == "fall148":
+    elif case.name in OOP_CASES:
         environment["PLYPPER_LIBRARY_PROFILE"] = "oop"
+        environment["PLYPPER_OOP_DESKTOP"] = "installed"
     if case.name == "fall143":
         image = work / "WORK.IMG"
         create_diskette(image)
         environment["PLYPPER_FAT_A"] = str(image)
+    input_bytes = None
+    if case.name == "fall136":
+        input_bytes = b"".join(data for _, data in window_input())
+    elif case.name == "fall154":
+        input_bytes = b"xy\r"
     result = check_execution(work, bytecode, reference, case.name, environment=environment,
                              expected_result=expected if known_difference else None,
-                             text_panel=case.name in TEXT_PANEL_CASES,
-                             input_bytes=b"".join(data for _, data in window_input()) if case.name == "fall136" else None)
+                             text_panel=case.name in TEXT_PANEL_CASES, input_bytes=input_bytes)
     if case.name == "fall143":
         disk_label = (diskette_label(reference / "WORK.IMG") if emulator is not None
                       else (reference / "FATLABEL.BIN").read_bytes())
