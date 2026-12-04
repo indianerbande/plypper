@@ -4,7 +4,7 @@ from collections import deque
 from contextlib import contextmanager
 from tkinter import BooleanVar, Canvas, TclError, Tk, font
 
-from .terminal import CONTROL_KEYS, KEY_CODES, VGA_PALETTE, Terminal
+from .terminal import CONTROL_KEYS, KEY_CODES, VGA_PALETTE, GraphicsPointer, Terminal
 
 
 KEY_NAMES = {
@@ -47,6 +47,7 @@ class WindowTerminal(Terminal):
         self.blink_id = None
         self.blink_visible = True
         self.viewport = None
+        self.pointer_buttons = 0
 
         self.render_clear()
         cell_width, cell_height = self.font_size(16)
@@ -54,6 +55,9 @@ class WindowTerminal(Terminal):
         height = min(cell_height * self.row_count + 2 * MARGIN, self.root.winfo_screenheight() * 4 // 5)
         self.root.geometry(f"{width}x{height}")
         self.canvas.bind("<Configure>", self.invalidate)
+        self.canvas.bind("<Motion>", self.pointer_changed)
+        self.canvas.bind("<ButtonPress>", self.pointer_down)
+        self.canvas.bind("<ButtonRelease>", self.pointer_up)
         self.root.bind("<KeyPress>", self.key_pressed)
         self.root.protocol("WM_DELETE_WINDOW", self.request_close)
         self.canvas.focus_set()
@@ -175,6 +179,31 @@ class WindowTerminal(Terminal):
         self.blink_id = None
         self.blink_visible = not self.blink_visible
         self.invalidate()
+
+    def text_pointer_visibility(self, visible):
+        self.canvas.configure(cursor="" if visible else "none")
+
+    def poll_text_pointer(self):
+        if self.text_pointer_handler is not None and not self.closed:
+            self.root.update()
+
+    def pointer_changed(self, event):
+        if self.text_pointer_handler is None or self.viewport is None or self.finished:
+            return
+        rows, columns = self.video.grid
+        left = (self.viewport[0] - columns * self.cell_width) // 2
+        top = (self.viewport[1] - rows * self.cell_height) // 2
+        col = min(max((event.x - left) // self.cell_width, 0), columns - 1)
+        row = min(max((event.y - top) // self.cell_height, 0), rows - 1)
+        self.text_pointer_handler(GraphicsPointer(col * 8, row * 8, self.pointer_buttons))
+
+    def pointer_down(self, event):
+        self.pointer_buttons |= {1: 1, 2: 4, 3: 2}.get(event.num, 0)
+        self.pointer_changed(event)
+
+    def pointer_up(self, event):
+        self.pointer_buttons &= ~{1: 1, 2: 4, 3: 2}.get(event.num, 0)
+        self.pointer_changed(event)
 
     def key_pressed(self, event):
         if self.finished:

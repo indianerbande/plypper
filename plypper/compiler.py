@@ -1893,6 +1893,12 @@ def link(routines, builtins, *, debug=False, link_names=None):
             }
         if missing:
             raise LinkError(f"{routine.name}: unresolved symbols: {', '.join(sorted(missing))}")
+    from .basecls import BASECLS_MOUSE_LINKS
+
+    basecls_mouse = any(name in BASECLS_MOUSE_LINKS and name in builtins
+                        for routine in routines
+                        for name in chain(routine.dependencies, called_names(routine.code))
+                        if name not in module_symbols[routine.module])
     return {
         "format": FORMAT,
         "version": version,
@@ -1901,6 +1907,7 @@ def link(routines, builtins, *, debug=False, link_names=None):
         "initializers": initializers,
         "init_procedures": start_procedures[::-1],
         "exit_procedures": exit_procedures,
+        **({"basecls_mouse": True} if basecls_mouse else {}),
         **({"s87_keys": True} if any("_S87KEYS" in r.dependencies for r in routines) else {}),
         "routines": definitions,
     }

@@ -2,6 +2,9 @@
 
 from functools import partial
 
+from .basecls_db import DB_CLASSES, DB_PARENTS
+from .basecls_menu import MENU_CLASSES, MENU_FACTORIES, MENU_PARENTS, MENU_PROTECTED
+from .basecls_mouse import MOUSE_FUNCTIONS
 from .basecls_page import PAGE_CLASS, p_at_say, p_box, p_get_wind
 from .basecls_settings import (
     COLOR_FIELDS, SET_FIELDS, as_array, color_apply, color_init, color_part, color_value,
@@ -16,12 +19,17 @@ def create(vm, *_, name):
     definition = classes.definitions.get(name)
     if definition is None:
         fields, methods = BASE_CLASSES[name]
+        parent = BASE_PARENTS.get(name)
+        inherited = create(vm, name=parent) if parent else None
         classes.begin(name)
+        if inherited is not None:
+            classes.inherit(inherited)
         definition = classes.current
         definition.fields.update(fields)
         definition.message_names.update((field[:10], field) for field in fields if len(field) > 10)
         definition.setter_names.update((field[:9], field) for field in fields if len(field) > 9)
         for message, method in methods.items():
+            classes.method_visibility("P" if message in MENU_PROTECTED.get(name, ()) else "E")
             classes.add_method(message, partial(method, vm))
         classes.finish(name)
     return classes.new_object(definition.handle)
@@ -349,7 +357,18 @@ def create_settings(vm, *_):
     return settings_get(vm, create(vm, name="SYSTEMSETT"))
 
 
+def reject_application_class(vm, *_):
+    from .runtime import ClipperError
+
+    # Archive classes are constructed directly. The internal maker rejects application classes.
+    error = ClipperError(DESCRIPTION="Invalid ClassName/Password Buy SuperClass for your Own Classes")
+    vm.eval(vm.error_handler, error)
+
+
+BASE_PARENTS = {**MENU_PARENTS, **DB_PARENTS}
 BASE_CLASSES = {
+    **MENU_CLASSES,
+    **DB_CLASSES,
     "PAGE": PAGE_CLASS,
     "PT": ({"ROW": "R", "COL": "R", "CARGO": "E"}, {
         "INIT": point_init,
@@ -402,7 +421,16 @@ BASE_CLASSES = {
     }),
 }
 BASECLS_FUNCTIONS = {
+    **MENU_FACTORIES,
+    **MOUSE_FUNCTIONS,
     **{name: partial(create, name=name) for name in BASE_CLASSES},
+    "BASECLASSD": reject_application_class,
     "COLORNEW": create_color, "SETNEW": create_settings, "ASARRAY": as_array,
     "P_ATSAY": p_at_say, "P_BOX": p_box, "P_GETWIND": p_get_wind,
+}
+
+
+# These archive modules include the DOS mouse startup marker.
+BASECLS_MOUSE_LINKS = BASE_CLASSES.keys() | MENU_FACTORIES.keys() | {
+    "BASECLASSD", "CHYDALE_MO", "COLORNEW", "ASARRAY", "SETNEW", "P_ATSAY", "P_BOX", "P_GETWIND",
 }

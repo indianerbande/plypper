@@ -158,6 +158,17 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - [Fall 192 · BASECLS · Sichern und Wiederherstellen von SET-Optionen](fall192/README.de.md)
 - [Fall 193 · BASECLS · Gesicherte Bildschirmrechtecke](fall193/README.de.md)
 - [Fall 194 · BASECLS · Textseiten und Ausschnitte](fall194/README.de.md)
+- [Fall 195 · BASECLS · Menüleiste, Menübox und Einträge](fall195/README.de.md)
+- [Fall 196 · BASECLS · Tastaturauswahl mit MenuTo und PopMenu](fall196/README.de.md)
+- [Fall 197 · BASECLS · Mausfunktionen mit geladenem Treiber](fall197/README.de.md)
+- [Fall 198 · BASECLS · Mausfunktionen ohne geladenen Treiber](fall198/README.de.md)
+- [Fall 199 · BASECLS · DBF-Objekte und virtuelle Felder](fall199/README.de.md)
+- [Fall 200 · BASECLS · Index, Wertebereich und Dictionary-Felder](fall200/README.de.md)
+- [Fall 201 · BASECLS · Native Mauseinstiege](fall201/README.de.md)
+- [Fall 202 · BASECLS · Zugangsprüfung des internen Klassenerzeugers](fall202/README.de.md)
+- [Fall 203 · BASECLS · DBF-Arbeitsbereiche, Indizes und Relationen](fall203/README.de.md)
+- [Fall 204 · BASECLS · Alt-Kurzwahl in der Menüleiste](fall204/README.de.md)
+- [Fall 205 · BASECLS · Kurzwahl und Menünavigation](fall205/README.de.md)
 - [ObjectDB · DOS-Referenz](objectdb/README.de.md)
 
 ## Originalbeispiele der Tools

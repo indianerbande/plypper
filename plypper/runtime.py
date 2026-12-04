@@ -12,6 +12,7 @@ from time import monotonic, sleep
 
 from .arrays import ARRAY_FUNCTIONS
 from .basecls import BASECLS_FUNCTIONS
+from .basecls_mouse import BaseMouse, enable_driver, mouse_record_pointer
 from .browse import CallbackBrowse, TBColumn, TBrowse
 from .choice import achoice
 from .clipper_tools import SEARCH_FUNCTIONS, TOOLS_FUNCTIONS, TOOLS_REFERENCE_ARGUMENTS, Search, TokenEnvironment, char_arg, ct53_hex_bytes
@@ -344,6 +345,9 @@ class Runtime:
         self.terminal.local_now = self.dos_clock.now
         self.event_mask = 128
         self.mouse_pointer = None
+        self.basecls_mouse = BaseMouse() if self.library_profile == "basecls" else None
+        if self.basecls_mouse is not None and program.get("basecls_mouse"):
+            enable_driver(self)
         self.video_surface = None
         self.flipper = None
         self.keys = self.terminal.tools_keyboard
@@ -1759,6 +1763,8 @@ class Runtime:
                 raise RuntimeFault("INKEY reached the end of the keyboard input")
             key, code = event
             if isinstance(key, GraphicsPointer):
+                if self.basecls_mouse is not None:
+                    mouse_record_pointer(self, key)
                 previous = self.mouse_pointer or GraphicsPointer(key.x, key.y, 0)
                 self.mouse_pointer = key
                 for button, down, up in ((1, 2, 4), (2, 8, 16)):

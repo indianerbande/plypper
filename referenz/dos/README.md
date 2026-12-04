@@ -158,6 +158,17 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - [Case 192 · BASECLS · SET option snapshots](fall192/README.md)
 - [Case 193 · BASECLS · Saved screen rectangles](fall193/README.md)
 - [Case 194 · BASECLS · Text pages and copied regions](fall194/README.md)
+- [Case 195 · BASECLS · Menu bar, menu box and prompt objects](fall195/README.md)
+- [Case 196 · BASECLS · MenuTo and PopMenu keyboard selection](fall196/README.md)
+- [Case 197 · BASECLS · Mouse functions with the driver](fall197/README.md)
+- [Case 198 · BASECLS · Mouse functions without the driver](fall198/README.md)
+- [Case 199 · BASECLS · DBF objects and virtual fields](fall199/README.md)
+- [Case 200 · BASECLS · Index, scope and dictionary fields](fall200/README.md)
+- [Case 201 · BASECLS · Native mouse entry points](fall201/README.md)
+- [Case 202 · BASECLS · Internal class maker guard](fall202/README.md)
+- [Case 203 · BASECLS · DBF work areas, indexes and relations](fall203/README.md)
+- [Case 204 · BASECLS · BarMenu Alt shortcuts](fall204/README.md)
+- [Case 205 · BASECLS · Prompt shortcut and menu navigation messages](fall205/README.md)
 - [ObjectDB · DOS reference](objectdb/README.md)
 
 ## Original Tools examples

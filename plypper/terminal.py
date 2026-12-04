@@ -180,6 +180,7 @@ class Terminal:
         self.typeahead = 50
         self.cursor_style = 1
         self.last_key = 0
+        self.text_pointer_handler = None
         self.bell_settings = (880, 30)
         self.graphics = None
         self.clock = None
@@ -900,6 +901,12 @@ class Terminal:
             handle, previous = self.windows_mode
             ctypes.windll.kernel32.SetConsoleMode(handle, previous)
             self.windows_mode = None
+
+    def text_pointer_visibility(self, visible):
+        pass
+
+    def poll_text_pointer(self):
+        pass
 
     def events(self):
         if self.key_reader is None:

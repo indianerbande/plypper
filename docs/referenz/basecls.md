@@ -21,14 +21,21 @@ Select `PLYPPER_LIBRARY_PROFILE=basecls` at run time. The objects use the SuperC
 | `SystemSett()`, `SetNew()` | Captures 35 SET options with `GetSetup()` and restores them with `RestoreSetup()`. `SetNew()` captures the current settings directly. [Case 192](../../referenz/dos/fall192/README.md) |
 | `Image()` | Captures and restores a screen rectangle. The probe checks movement limits, centering and three complete text screens. [Case 193](../../referenz/dos/fall193/README.md) |
 | `Page()`, `P_AtSay()`, `P_Box()`, `P_GetWind()` | Text pages, borders, copied regions and print files. The three buffer routines write to a reference argument. [Case 194](../../referenz/dos/fall194/README.md) |
+| `ColorSpec()`, `MenuBase()`, `BarMenu()`, `BoxMenu()`, `Prompt()`, `MenuLine()` | Menu bar, menu box, colors, separators and screen restoration. Includes the constructor functions and `Upper2Alt()`. [Case 195](../../referenz/dos/fall195/README.md) · [Case 204](../../referenz/dos/fall204/README.md) |
+| `MenuTo()`, `PopMenu()`, `MenuPrompt()` | Keyboard selection, availability, cancellation with Escape, and the selected index. `GetBlock(n)` returns the action block for the caller to evaluate. [Case 196](../../referenz/dos/fall196/README.md) · [Case 205](../../referenz/dos/fall205/README.md) |
+| `Mou*()`, `Mou_*()`, `ChyDale_Mo()` | Driver startup, visibility, mouse coordinates, reference arguments and event status. The Plypper text window supplies pointer events to the driver. [Cases 197](../../referenz/dos/fall197/README.md), [198](../../referenz/dos/fall198/README.md) and [201](../../referenz/dos/fall201/README.md) |
+| `Dbf()`, `DbfScope()`, `Fld()`, `FldVirt()`, `FldDict()`, `Index()`, `ORelation()` | Work areas, field objects, virtual expressions, NTX indexes, scopes, locks and relations. [Cases 199](../../referenz/dos/fall199/README.md), [200](../../referenz/dos/fall200/README.md) and [203](../../referenz/dos/fall203/README.md) |
+| `BaseClassD()` | The internal class maker reproduces the original error for application classes and missing class keys. Application classes use `NewClassDef()`. [Case 202](../../referenz/dos/fall202/README.md) |
 
-Full archive compatibility remains open, including menu classes, the mouse library, DBF object classes and internal entry points such as `BASECLASSD`. The export inventory provides the names for further comparisons.
+The profile recognizes all 90 additional export names. The comparison cases cover the behaviors listed above. DOS comparisons for physical mouse clicks, nested menu controllers, and additional multi-user scenarios are still open.
+
+The archived `Dbf():Init()` tries to walk the index list when it opens the table. The comparison cases assign `aIndex := {}` to a new object for successful opens. They also check the original errors on close, in `LockRecord()`, and with invalid relation objects.
 
 ## Repeat the comparisons
 
 ```sh
-python3 referenz/programm.py fall188 fall189 fall190 fall191 fall192 fall193 fall194
-python3 referenz/programm.py --dos fall188 fall189 fall190 fall191 fall192 fall193 fall194
+python3 referenz/programm.py fall188 fall189 fall190 fall191 fall192 fall193 fall194 fall195 fall196 fall197 fall198 fall199 fall200 fall201 fall202 fall203 fall204 fall205
+python3 referenz/programm.py --dos fall188 fall189 fall190 fall191 fall192 fall193 fall194 fall195 fall196 fall197 fall198 fall199 fall200 fall201 fall202 fall203 fall204 fall205
 python3 referenz/basecls.py --dos
 ```
 
