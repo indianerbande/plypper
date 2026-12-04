@@ -127,6 +127,10 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - [Fall 161 · REICOM Bildschirmdialoge und Druckerstatus](fall161/README.de.md)
 - [Fall 162 · REICOM Konfiguration und DBF-Transfer](fall162/README.de.md)
 - [Fall 163 · REICOM Zeichenketten und Rahmen](fall163/README.de.md)
+- [Fall 164 · Benannte Fenster und Linkerexporte](fall164/README.de.md)
+- [Fall 165 · Datumsumrechnung und Monitorfarben](fall165/README.de.md)
+- [Fall 166 · Gelinkte DIO-Module, GET und DBF](fall166/README.de.md)
+- [Fall 167 · WCL-Verzeichniseinstellungen mit Escape](fall167/README.de.md)
 
 ## Originalbeispiele der Tools
 

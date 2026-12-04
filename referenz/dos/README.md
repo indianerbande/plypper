@@ -127,6 +127,10 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - [Case 161 · REICOM dialogs and printer status](fall161/README.md)
 - [Case 162 · REICOM configuration and DBF transfer](fall162/README.md)
 - [Case 163 · REICOM strings and screen borders](fall163/README.md)
+- [Case 164 · Named windows and linker exports](fall164/README.md)
+- [Case 165 · Date conversion and monitor palettes](fall165/README.md)
+- [Case 166 · Linked DIO modules, GET and DBF](fall166/README.md)
+- [Case 167 · WCL directory settings with Escape](fall167/README.md)
 
 ## Original Tools examples
 

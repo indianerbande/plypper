@@ -38,7 +38,7 @@ def achoice(screen, evaluate_macro, invoke, top, left, bottom, right, items, ena
             labels.append(item[:width].ljust(width))
             flag = enabled[index] if isinstance(enabled, list) and index < len(enabled) else enabled
             if isinstance(flag, str):
-                flag = evaluate_macro(flag)
+                flag = evaluate_macro(flag) if flag.strip() else True
             if flag is not False:
                 allowed.append(index)
         return labels, allowed, set(allowed)

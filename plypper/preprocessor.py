@@ -241,7 +241,7 @@ class Preprocessor:
                     continue
                 # An empty physical line ends a continuation. Clipper reports
                 # comment-only lines at the comment, but blanks at the start.
-                if not continued or (not items and original.strip()):
+                if not continued or items or original.strip():
                     start = location
                 continued.extend(items)
                 if continued[-1].value == ";":

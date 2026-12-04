@@ -19,7 +19,9 @@ if TYPE_CHECKING:
 NEXT_FIELD = ("tab", "down")
 PREVIOUS_FIELD = ("backtab", "up")
 FINISH_CONTROL_READ = frozenset(KEY_CODES[key] for key in ("pageup", "pagedown", "ctrl-end"))
-GET_PROPERTIES = {"ROW": "row", "COL": "col", "NAME": "name", "PICTURE": "picture"}
+GET_PROPERTIES = {"ROW": "row", "COL": "col", "NAME": "name", "PICTURE": "picture", "EXITSTATE": "exit_state",
+                  "TYPEOUT": "type_out", "READER": "reader", "PREBLOCK": "when", "POSTBLOCK": "valid",
+                  "SUBSCRIPT": "subscript"}
 
 
 @dataclass
@@ -52,6 +54,10 @@ class Get:
     color_spec: str | None = None
     binding_arguments: tuple = ()
     assign_on_undo: bool = False
+    exit_state: int = 0
+    type_out: bool = False
+    reader: object = None
+    subscript: list | None = None
     editor: "Editor | None" = field(default=None, init=False, repr=False, compare=False)
 
     def __post_init__(self):
@@ -69,10 +75,11 @@ class Get:
             if picture.upper().startswith("@K "):
                 self.clear_on_type = True
                 picture = picture[3:]
-            scrolling = re.fullmatch(r"@S([1-9][0-9]*)(?: +(.+))?", picture, re.IGNORECASE)
+            scrolling = re.fullmatch(r"@(!?)S([1-9][0-9]*)(?: +(.+))?", picture, re.IGNORECASE)
             if scrolling and isinstance(self.cell.value, str):
-                self.visible_width = int(scrolling[1])
-                picture = scrolling[2]
+                self.uppercase = bool(scrolling[1])
+                self.visible_width = int(scrolling[2])
+                picture = scrolling[3]
         if self.numeric and isinstance(picture, str) and re.fullmatch(r"9+(?:\.9+)?", picture):
             self.width = len(picture)
             if "." in picture:
@@ -135,6 +142,8 @@ class Get:
             return self.cell.block
         if name == "COLORSPEC":
             return self.color_spec
+        if name == "TYPE":
+            return "N" if self.numeric else "D" if self.date else "L" if self.logical else "C"
         if name == "HASFOCUS":
             return self.editor is not None
         if name == "BUFFER":
@@ -165,21 +174,34 @@ class Get:
             return args[0]
         if name == "SETFOCUS":
             if self.editor is None:
-                self.open_editor()
+                self.open_editor().paint(terminal)
+                self.type_out = False
         elif name == "KILLFOCUS":
-            self.editor = None
+            if self.editor is not None:
+                self.editor.close(terminal)
+            self.type_out = False
+        elif name == "BADDATE":
+            return bool(self.date and self.editor and any(c.isdigit() for c in self.editor.buffer)
+                        and not self.dates.parse(self.editor.buffer).julian)
         elif name == "DISPLAY":
             (self.editor or Editor(self)).paint(terminal)
-        elif name in ("INSERT", "OVERSTRIKE", "ASSIGN", "RESET", "LEFT", "RIGHT", "HOME", "END", "DELETE", "BACKSPACE"):
+        elif name in ("INSERT", "OVERSTRIKE", "ASSIGN", "RESET", "UPDATEBUFFER", "UNDO", "LEFT", "RIGHT",
+                       "HOME", "END", "DELETE", "BACKSPACE", "TODECPOS", "WORDLEFT", "WORDRIGHT",
+                       "DELEND", "DELWORDLEFT", "DELWORDRIGHT"):
             if self.editor is None:
                 return None
             if name == "ASSIGN":
                 self.editor.assign()
-            elif name == "RESET":
+            elif name in ("RESET", "UPDATEBUFFER", "UNDO"):
                 self.editor.reset()
+                self.type_out = False
+            elif name in ("WORDLEFT", "WORDRIGHT", "DELWORDLEFT", "DELWORDRIGHT", "DELEND"):
+                self.editor.word_edit(name)
+                self.type_out = False
             else:
-                key = args[0] if name in ("INSERT", "OVERSTRIKE") else name.lower()
-                self.editor.edit(key, insert=name == "INSERT")
+                key = args[0] if name in ("INSERT", "OVERSTRIKE") else "." if name == "TODECPOS" else name.lower()
+                self.type_out = self.editor.edit(key, insert=name == "INSERT")
+            self.editor.paint(terminal)
         else:
             if args:
                 self.set(name, args[0])
@@ -257,6 +279,27 @@ class Editor:
             cursor = screen.row, screen.col
             screen.write(field.row, field.col, field.display_value()[:field.visible_width], field.normal_color)
             screen.cursor(*cursor)
+
+    def word_edit(self, action):
+        text = "".join(self.buffer[i] for i in self.field.editable)
+        start = end = self.position
+        if action.endswith("LEFT"):
+            start = len(text[:start].rstrip())
+            while start and text[start - 1] != " ":
+                start -= 1
+        elif action == "DELEND":
+            end = len(text)
+        else:
+            while end < len(text) and text[end] != " ":
+                end += 1
+            while end < len(text) and text[end] == " ":
+                end += 1
+        if action.startswith("DEL"):
+            for _ in range(end - start):
+                self.erase(start)
+            self.position = start
+        else:
+            self.position = min(len(text) - 1, start if action == "WORDLEFT" else end)
 
     def erase(self, position):
         chars = list(self.buffer)
@@ -356,6 +399,7 @@ class Form:
         self.gets = []
         self.updated = False
         self.confirm = False
+        self.exit_at_ends = False
         self.escape = True
         self.insert = False
         self.scoreboard = True

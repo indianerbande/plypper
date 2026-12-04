@@ -1,6 +1,6 @@
 """Lower the supported Clipper statements and expressions to stack bytecode."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from itertools import chain
 from pathlib import Path
 
@@ -32,6 +32,7 @@ ASSIGNMENTS = {
 }
 REFERENCE_OPCODES = {
     "GET_LOCAL": "REF_LOCAL", "GET_MEMVAR": "REF_ASSIGN_MEMVAR", "GET_NAME": "REF_ASSIGN_NAME",
+    "MACRO_EVAL": "REF_MACRO",
     "GET_INDEX": "REF_INDEX", "GET_MEMBER": "REF_MEMBER", "GET_FIELD": "REF_FIELD",
     "GET_DYNAMIC_FIELD": "REF_DYNAMIC_FIELD",
     "GET_SELECTED_FIELD": "REF_SELECTED_FIELD",
@@ -92,6 +93,7 @@ class RoutineCompiler:
         self.controls = []
         self.executable_statement = False
         self.dynamic_parameters = False
+        self.dio_dialect = False
         self.method = False
         self.diagnostics = diagnostics
         self.warnings = warnings
@@ -156,10 +158,29 @@ class RoutineCompiler:
                 tokens.take()
                 self.text_statement(tokens)
             elif tokens.accept("RELEASE"):
-                while True:
-                    self.code.append(["RELEASE", tokens.take("name")])
-                    if not tokens.accept(","):
-                        break
+                if tokens.accept("ALL"):
+                    exclude = tokens.accept("EXCEPT")
+                    if exclude or tokens.accept("LIKE"):
+                        self.file_argument(tokens, self.code)
+                    else:
+                        self.code.append(["CONST", "*"])
+                    self.code.append(["RELEASE_PATTERN", exclude])
+                else:
+                    while True:
+                        following = tokens.items[tokens.offset + 1:tokens.offset + 2]
+                        qualified = tokens.peek().value in ("MEMVAR", "M") and following and following[0].value == "->"
+                        if qualified:
+                            self.code.append(["CONST", tokens.take() + tokens.take()])
+                        if self.dynamic_name(tokens, self.code, self.locals):
+                            if qualified:
+                                self.code.append(["ADD"])
+                            self.code.append(["RELEASE_DYNAMIC"])
+                        elif qualified:
+                            self.code.extend((["CONST", tokens.take("name")], ["ADD"], ["RELEASE_DYNAMIC"]))
+                        else:
+                            self.code.append(["RELEASE", tokens.take("name")])
+                        if not tokens.accept(","):
+                            break
             elif keyword in CONTROL_KEYWORDS or (
                 keyword == "END" and self.controls and self.controls[-1].kind in ("WHILE", "CASE", "IF")
             ):
@@ -259,12 +280,6 @@ class RoutineCompiler:
                 self.code.extend((["CALL", "BREAK", 1], ["POP"]))
             elif tokens.accept("RETURN"):
                 self.return_statement(tokens)
-            elif tokens.accept("&"):
-                self.macro_source(tokens, self.code, self.locals)
-                if not tokens.accept(":="):
-                    tokens.expect("=")
-                self.expression(tokens, self.code, self.locals)
-                self.code.append(["MACRO_STORE"])
             elif (tokens.peek().kind == "name" and tokens.offset + 1 < len(tokens.items)
                   and tokens.items[tokens.offset + 1].value in (":=", "=")):
                 name = tokens.take("name")
@@ -730,13 +745,15 @@ class RoutineCompiler:
         else:
             tokens.expect("GET")
 
-        self.warn_getlist(tokens.location, reads=4)
+        self.warn_getlist(tokens.location, reads=1 if self.dio_dialect else 4)
         binding_name = self.get_binding(tokens)
         if tokens.peek().value in ("CHECKBOX", "PUSHBUTTON"):
             kind = tokens.take()
             self.gui_get(tokens, kind, binding_name, 2)
             return
         clauses = self.get_clauses(tokens, ("PICTURE", "VALID", "WHEN", "COLOR", "RANGE"))
+        if self.dio_dialect:
+            self.warn_getlist(tokens.location, reads=1)
         for clause in ("PICTURE", "VALID", "WHEN"):
             self.code.extend(clauses.get(clause, [["CONST", None]]))
         instruction = ["MAKE_BOUND_GET", binding_name]
@@ -982,6 +999,19 @@ class RoutineCompiler:
             code = "C2052" if kind == "MEMVAR" else "R2001"
             raise CompileError(location, f"{kind} declaration follows executable statement", code)
         while True:
+            if kind in ("PUBLIC", "PRIVATE") and self.dynamic_name(tokens, self.code, self.locals):
+                initialized = tokens.peek().value in ("[", ":=", "=")
+                if tokens.accept("["):
+                    count = self.arguments(tokens, self.code, self.locals, "]")
+                    self.code.append(["CALL", "ARRAY", count])
+                elif tokens.accept(":=") or tokens.accept("="):
+                    self.expression(tokens, self.code, self.locals)
+                else:
+                    self.code.append(["CONST", False if kind == "PUBLIC" else None])
+                self.code.append(["DECLARE_DYNAMIC", kind, initialized])
+                if tokens.accept(","):
+                    continue
+                break
             name = tokens.take("name")
             if (name in self.locals or name in self.fields
                     or (kind in ("LOCAL", "STATIC") and name in self.declared_memvars)
@@ -1202,6 +1232,9 @@ class RoutineCompiler:
         else:
             if self.kind == "FUNCTION":
                 self.warn(tokens.location, "C1001", "RETURN statement with no value in function")
+            if self.dio_dialect:
+                self.code.append(["RETURN_LAST"])
+                return
             self.code.append(["CONST", None])
         self.code.append(["RETURN"])
 
@@ -1290,9 +1323,11 @@ class RoutineCompiler:
             name = tokens.take("name")
             count = self.arguments(tokens, code, lexical, ")") if tokens.accept("(") else 0
             code.append(["CALL_METHOD", f"@METHOD:{self.method}:{name}", count])
-        elif tokens.accept("&"):
-            self.macro_source(tokens, code, lexical)
-            code.append(["MACRO_EVAL"])
+        elif self.dynamic_name(tokens, code, lexical):
+            if tokens.accept("("):
+                code.append(["CALL_DYNAMIC", self.arguments(tokens, code, lexical, ")")])
+            else:
+                code.append(["MACRO_EVAL"])
         elif tokens.accept("("):
             self.expression_list(tokens, code, lexical, ")")
             if tokens.accept("->"):
@@ -1315,7 +1350,7 @@ class RoutineCompiler:
             elif token.kind == "string":
                 constant = token.value[1:-1]
             elif token.kind == "logical":
-                constant = token.value == ".T."
+                constant = token.value in (".T.", ".Y.")
             else:
                 constant = None
             code.append(["CONST", constant])
@@ -1355,6 +1390,20 @@ class RoutineCompiler:
                 tokens.expect(end)
                 return
             code.append(["POP"])
+
+    def dynamic_name(self, tokens, code, lexical):
+        prefix = None
+        if not tokens.accept("&"):
+            following = tokens.items[tokens.offset + 1:tokens.offset + 2]
+            if tokens.peek().kind != "name" or not following or following[0].value != "&":
+                return False
+            prefix = tokens.take()
+            tokens.expect("&")
+            code.append(["CONST", prefix])
+        self.macro_source(tokens, code, lexical)
+        if prefix is not None:
+            code.append(["ADD"])
+        return True
 
     def macro_source(self, tokens, code, lexical):
         if tokens.accept("("):
@@ -1442,7 +1491,7 @@ class RoutineCompiler:
         if self.controls:
             raise CompileError(self.controls[-1].location)
         # A control block can jump past an explicit RETURN at the end.
-        self.code.extend((["CONST", None], ["RETURN"]))
+        self.code.extend([["RETURN_LAST"]] if self.dio_dialect else [["CONST", None], ["RETURN"]])
         return self.routine
 
 
@@ -1578,7 +1627,7 @@ class ClassCompiler:
             raise CompileError(self.location, message, "R2002")
 
 
-def compile_module(path, include_dirs, diagnostics, warnings):
+def compile_module(path, include_dirs, diagnostics, warnings, *, headers=(), short_locals=False, dio_dialect=False):
     current = None
     initializer = None
     routines = []
@@ -1594,7 +1643,12 @@ def compile_module(path, include_dirs, diagnostics, warnings):
         for source in procedure_files:
             yield from preprocessor.read(source)
 
-    for line in chain(preprocessor.read(STANDARD_HEADER), sources()):
+    for line in chain(preprocessor.read(STANDARD_HEADER), *(preprocessor.read(h) for h in headers), sources()):
+        if short_locals and current and not any(t.value in ("PROCEDURE", "FUNCTION") for t in line.items[:2]):
+            names = {name[:10]: name for name in current.locals if len(name) >= 10}
+            for index, token in enumerate(line.items):
+                if token.kind == "name" and token.value[:10] in names:
+                    line.items[index] = replace(token, value=names[token.value[:10]])
         if tuple(token.value for token in line.items[:3]) == ("SET", "PROCEDURE", "TO"):
             line.offset = 3
             if line.peek().kind != "end":
@@ -1675,10 +1729,12 @@ def compile_module(path, include_dirs, diagnostics, warnings):
             current = RoutineCompiler(kind, name, parameters, module, static, diagnostics, warnings, module_statics)
             current.routine.lifecycle = lifecycle
         elif current is not None:
+            current.dio_dialect = dio_dialect
             current.statement(line)
         else:
             current = RoutineCompiler("PROCEDURE", path.stem.upper(), [], module, False,
                                       diagnostics, warnings, module_statics)
+            current.dio_dialect = dio_dialect
             current.statement(line)
     if current is not None:
         routines.append(current.finish())
@@ -1713,6 +1769,16 @@ def compile_macro(text, parameters=()):
     return compiler.code
 
 
+def called_names(code):
+    for op, *args in code:
+        if op == "CALL":
+            yield args[0]
+        elif op in ("CLOSURE", "EVAL_AREA"):
+            yield from called_names(args[1])
+        elif op == "READ_GETS":
+            yield "READMODAL"
+
+
 def linked_code(code, symbols, known, missing, module_id):
     result = []
     for opcode, *operands in code:
@@ -1742,7 +1808,7 @@ def linked_code(code, symbols, known, missing, module_id):
     return result
 
 
-def link(routines, builtins, *, debug=False):
+def link(routines, builtins, *, debug=False, link_names=None):
     entry = next((routine for routine in routines if not routine.initializer and routine.lifecycle is None), None)
     if entry is None:
         raise LinkError("No entry procedure or function")
@@ -1780,11 +1846,16 @@ def link(routines, builtins, *, debug=False):
     uses_classy = any(routine.classy for routine in routines)
     version = FORMAT_VERSION if uses_classy else 1
     # RCOOP's error log includes Clipper procedure names and source line numbers.
-    error_installers = {"ERRORSYS", "REITCOMSYS", "REITCOMSYSTEM"}
+    error_installers = {"ERRORSYS", "REITCOMSYS", "REITCOMSYSTEM", "PROCNAME", "PROCLINE"}
     report_error_lines = any(ins[0] == "CALL" and ins[1] in error_installers
                              for routine in routines for ins in routine.code)
     for routine, name in zip(routines, routine_names):
         symbols = module_symbols[routine.module]
+        if link_names:
+            symbols = {**link_names, **symbols}
+            for target in chain(routine.dependencies, called_names(routine.code)):
+                if target[:10] in link_names:
+                    symbols.setdefault(target, link_names[target[:10]])
         missing = {dependency for dependency in routine.dependencies
                    if symbols.get(dependency, dependency) not in dependencies}
         definition = definitions[name]

@@ -12,6 +12,7 @@ Neu bei Plypper? [Kompiliere und starte das Einstiegsprojekt](../README.de.md#er
 | OOP.LIB | [OOP-Profil und 62 Exporte](referenz/oop.de.md) | [Eingabe im Lagerfilter von Plischka prüfen](../referenz/dos/fall148/README.de.md) |
 | RCOOP.LIB | [RCOOP-Profil und 174 Exporte](referenz/rcoop.de.md) | [DBF und NTX mit DOS austauschen](../referenz/dos/fall155/README.de.md) |
 | REICOM.LIB | [REICOM-Profil und 44 Exporte](referenz/reicom.de.md) | [PopUp mit beiden DOS-Bibliotheken vergleichen](../referenz/dos/fall160/README.de.md) |
+| DIO4CL53.LIB | [DIO-Profil und 153 Einstiegspunkte](referenz/dio4cl53.de.md) | [Benannte Fenster mit DOS vergleichen](../referenz/dos/fall164/README.de.md) |
 | Flipper 5.0 | [VGA-Grafik, Palette und Eingabe](referenz/flipper.de.md) | [Ein VGA-Muster zeichnen und mit Esc beenden](howtos/flipper-vga.de.md) |
 | Class(y) 2.4b | [Klassen, Mitglieder und Nachrichten](referenz/classy.de.md) | [Einen Zähler mit Unterklasse schreiben](howtos/classy-zaehler.de.md) |
 | SuperClass | [Headerbefehle und Laufzeitfunktionen](referenz/superclass.de.md) | [Ein Konto mit schreibgeschütztem Stand und Bonusklasse bauen](howtos/superclass-konto.de.md) |

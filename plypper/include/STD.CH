@@ -90,6 +90,7 @@
 #command CLEAR => CLS ; CLEAR GETS
 #command SET KEY <key> TO => SetKey(<key>, NIL)
 #command SET KEY <key> TO <procedure> => SetKey(<key>, {|_caller, _line, _variable| <procedure>(_caller, _line, _variable)})
+#command SET KEY <key> TO <procedure>() => SetKey(<key>, {|_caller, _line, _variable| <procedure>(_caller, _line, _variable)})
 #command SET TYPEAHEAD TO <size> => Set(14, <size>)
 #command SET TYPEAHEAD TO => Set(14, 50)
 #command SET BELL <state:ON,OFF> => Set(26, <(state)>)
@@ -140,3 +141,5 @@
 #command WAIT TO <target> => <target> := _Plypper_Wait()
 #command WAIT <prompt> => _Plypper_Wait(<prompt>)
 #command WAIT <prompt> TO <target> => <target> := _Plypper_Wait(<prompt>)
+
+#command SAVE ALL LIKE <pattern> TO <file> => SAVE TO <file> ALL LIKE <pattern>

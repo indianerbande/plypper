@@ -13,12 +13,14 @@ if TYPE_CHECKING:
 
 
 PROPERTIES = {
+    "CARGO": "cargo",
     "NTOP": "top",
     "NLEFT": "left",
     "NBOTTOM": "bottom",
     "NRIGHT": "right",
     "COLSEP": "column_separator",
     "HEADSEP": "heading_separator",
+    "FOOTSEP": "footing_separator",
     "COLORSPEC": "color_spec",
     "FREEZE": "freeze",
     "COLPOS": "col_pos",
@@ -101,9 +103,11 @@ class TBrowse:
         self.right_visible = 0
         self.column_separator = " "
         self.heading_separator = ""
+        self.footing_separator = ""
         self.first_record = bisect_left(self.record_order(), database.position)
         self.displayed_row = None
         self.refresh_requested = False
+        self.cargo = None
         self.col_pos = 1
         self.hit_top = self.hit_bottom = False
         self.stable = False
@@ -123,7 +127,7 @@ class TBrowse:
 
     @property
     def last_row(self):
-        return self.bottom - any(column.footing for column in self.columns)
+        return self.bottom - any(column.footing for column in self.columns) - bool(self.footing_separator)
 
     @property
     def column_count(self):
@@ -148,15 +152,17 @@ class TBrowse:
         return getattr(self, PROPERTIES[name])
 
     def set(self, name, value):
-        if name == "COLORSPEC" and isinstance(value, str):
+        if name == "CARGO":
+            self.cargo = value
+        elif name == "COLORSPEC" and isinstance(value, str):
             self.colors = tuple(color_attribute(part) for part in value.split(","))
             self.color_spec = value
         elif name == "FREEZE" and type(value) is int:
             self.freeze = min(max(value, 0), len(self.columns))
             self.left_visible = self.freeze + 1
-        elif name in ("COLSEP", "HEADSEP") and isinstance(value, str):
-            if name == "HEADSEP" and len(value) > 1:
-                raise ValueError("TBrowse HEADSEP requires at most one character")
+        elif name in ("HITTOP", "HITBOTTOM") and isinstance(value, bool):
+            setattr(self, PROPERTIES[name], value)
+        elif name in ("COLSEP", "HEADSEP", "FOOTSEP") and isinstance(value, str):
             setattr(self, PROPERTIES[name], value)
         else:
             raise ValueError(f"Unsupported TBrowse property assignment: {name}")
@@ -179,7 +185,7 @@ class TBrowse:
         if name in ("FORCESTABLE", "STABILIZE"):
             return self.force_stable()
         self.stable = False
-        if name in ("REFRESHALL", "REFRESHCURRENT"):
+        if name in ("REFRESHALL", "REFRESHCURRENT", "INVALIDATE"):
             self.widths = None
             self.refresh_requested = True
         elif name in VERTICAL_MOVES:
@@ -251,6 +257,8 @@ class TBrowse:
         match column.block.code:
             case [["GET_NAME" | "GET_SELECTED_FIELD", name], ["RETURN"]]:
                 position = self.database.field_pos(name)
+            case [["GET_FIELD", None, name], ["RETURN"]]:
+                position = self.database.field_pos(name)
             case _:
                 return None
         if position:
@@ -297,9 +305,12 @@ class TBrowse:
 
         self.left_visible = first + 1
         self.right_visible = visible[-1] + 1
-        start = self.left + (available - used) // 2
+        margin = (available - used) // 2
+        start = self.left if frozen else self.left + margin
         layout = []
         for index in visible:
+            if frozen and index == first:
+                start += margin
             layout.append((index, start, self.widths[index]))
             start += self.widths[index] + gap
         return layout
@@ -354,6 +365,16 @@ class TBrowse:
         width = self.right - self.left + 1
         cursor_col = next(start for index, start, _ in layout if index == self.col_pos - 1)
 
+        gaps = []
+        for previous, following in zip(layout, layout[1:]):
+            index, start, size = previous
+            gaps.append(start + size if index + 1 == self.freeze else following[1] - len(self.column_separator))
+
+        def separator(row, pattern):
+            self.terminal.write(row, self.left, pattern[-1] * width, colors[0])
+            for gap in gaps:
+                self.terminal.write(row, gap, pattern, colors[0])
+
         if self.has_headings:
             self.terminal.write(self.top, self.left, " " * width, colors[0])
             for index, start, size in layout:
@@ -361,16 +382,18 @@ class TBrowse:
                 normal = self.column_color(colors, column.default_colors[0])
                 self.terminal.write(self.top, start, column.heading.ljust(size), normal)
             if self.heading_separator:
-                self.terminal.write(self.top + 1, self.left, self.heading_separator * width, colors[0])
+                separator(self.top + 1, self.heading_separator)
 
         rows = iter(rows)
         for offset in range(self.row_count):
             row = self.first_row + offset
             self.terminal.write(row, self.left, " " * width, colors[0])
-            fields = next(rows, ())
+            fields = next(rows, None)
+            if fields is None:
+                fields = [" " * size for _, _, size in layout]
             for column, ((index, start, size), value) in enumerate(zip(layout, fields)):
                 if column:
-                    self.terminal.write(row, start - len(self.column_separator), self.column_separator, colors[0])
+                    self.terminal.write(row, gaps[column - 1], self.column_separator, colors[0])
                 cell = value[:size]
                 col = start + max(0, size - len(cell)) if self.numeric_fields[index] is not None else start
                 focused = offset == focus_row and index == self.col_pos - 1
@@ -378,7 +401,9 @@ class TBrowse:
                 self.terminal.write(row, col, cell, self.column_color(colors, color_index))
                 if focused:
                     cursor_col = col
-        if self.last_row < self.bottom:
+        if self.footing_separator:
+            separator(self.last_row + 1, self.footing_separator)
+        if any(column.footing for column in self.columns):
             self.terminal.write(self.bottom, self.left, " " * width, colors[0])
             for index, start, size in layout:
                 self.terminal.write(self.bottom, start, self.columns[index].footing[:size], colors[0])
@@ -394,12 +419,15 @@ class TBrowse:
 class CallbackBrowse(TBrowse):
     callbacks = {"SKIPBLOCK": "skip_block", "GOTOPBLOCK": "go_top_block", "GOBOTTOMBLOCK": "go_bottom_block"}
 
-    def __init__(self, *args):
+    def __init__(self, *args, database_navigation=False):
         super().__init__(*args)
+        self.database_navigation = database_navigation
         self.skip_block = self.go_top_block = self.go_bottom_block = None
 
     @property
     def row_pos(self):
+        if self.database_navigation and self.skip_block is None:
+            return super().row_pos
         return (self.displayed_row or 0) + 1
 
     def get(self, name):
@@ -422,7 +450,7 @@ class CallbackBrowse(TBrowse):
                 self.set(name, args[0])
             return self.get(name)
         result = super().send(name, args)
-        return self if name == "FORCESTABLE" else result
+        return self if name == "FORCESTABLE" and not self.database_navigation else result
 
     def skip(self, count):
         if not count or self.skip_block is None:
@@ -434,6 +462,8 @@ class CallbackBrowse(TBrowse):
         return int(moved)
 
     def move_vertical(self, name):
+        if self.database_navigation and self.skip_block is None:
+            return super().move_vertical(name)
         self.hit_top = self.hit_bottom = False
         if name in ("GOTOP", "GOBOTTOM"):
             top = name == "GOTOP"
@@ -450,6 +480,8 @@ class CallbackBrowse(TBrowse):
         self.hit_bottom = direction > 0 and moved != count
 
     def force_stable(self):
+        if self.database_navigation and self.skip_block is None:
+            return super().force_stable()
         if not self.columns or self.row_count < 1:
             raise ValueError("TBrowse requires a column and at least one data row")
         layout = self.prepare_layout()

@@ -33,6 +33,8 @@ from .memoedit import memoedit
 from .memfile import decode_mem, encode_mem
 from .numeric import FormattedNumber, NUMERIC_TYPES, number_text, parse_number, picture_number, rounded_number
 from .oop import Decision, Desktop, Message, OopObject, OopSystem, PromptMenu, Window, input_box, yes_no
+from .dio import DIO_FUNCTIONS
+from .dio_support import DIO_RUNTIME
 from .reicom import REICOM_FUNCTIONS, REICOM_REFERENCES
 from .rcoop import RCOOP_FUNCTIONS, RCOOP_LINK_NAMES, RCOOP_REFERENCES
 from .rcoop_errors import handle_error as rcoop_error_handler
@@ -254,11 +256,18 @@ class Runtime:
         self.inspection_steps = None
         self.entry = program["entry"]
         self.program_path = Path(program_path or self.entry)
-        self.library_profile = os.environ.get("PLYPPER_LIBRARY_PROFILE", "").casefold()
+        self.library_profile = (program.get("library_profile") or os.environ.get("PLYPPER_LIBRARY_PROFILE", "")).casefold()
+        self.dio_colors = {}
         self.library_overrides = {
             profile: {name[:10]: name for name in self.routines if name[:10] in link_names}
-            for profile, link_names in (("rcoop", RCOOP_LINK_NAMES), ("reicom", REICOM_FUNCTIONS))
+            for profile, link_names in (
+                ("rcoop", RCOOP_LINK_NAMES), ("reicom", REICOM_FUNCTIONS),
+                ("dio4cl53", DIO_FUNCTIONS.keys() | REICOM_FUNCTIONS.keys() | {"SWITCHCOLO"}),
+            )
         }
+        if program.get("library_profile") == "dio4cl53":
+            self.library_overrides["dio4cl53"].update(
+                (name[:10], name) for name in self.routines if not name.startswith("@"))
         self.oop_installed_desktop = os.environ.get("PLYPPER_OOP_DESKTOP", "").casefold() == "installed"
         self.program_arguments = program_arguments
         self.cancel_enabled = True
@@ -452,7 +461,11 @@ class Runtime:
             return TPC_FUNCTIONS[name](self, *values, reference=args[0])
         if self.library_profile == "oop" and name == "SET":
             return system_option(self, *values)
-        if self.library_profile == "reicom" and name in REICOM_FUNCTIONS:
+        if self.library_profile == "dio4cl53" and name in DIO_RUNTIME:
+            return DIO_RUNTIME[name](self, *values)
+        if self.library_profile == "dio4cl53" and name in DIO_FUNCTIONS:
+            return DIO_FUNCTIONS[name](self, *(args if name in ("OPENWIN", "ZEROTRIM") else values))
+        if self.library_profile in ("reicom", "dio4cl53") and name in REICOM_FUNCTIONS:
             return REICOM_FUNCTIONS[name](self, *(args if name in REICOM_REFERENCES else values))
         if self.library_profile == "rcoop" and name in RCOOP_FUNCTIONS:
             return RCOOP_FUNCTIONS[name](self, *(args if name in RCOOP_REFERENCES else values))
@@ -674,7 +687,9 @@ class Runtime:
                 self.debugger.leave(frame)
             self.private.pop()
 
-    def execute_frame(self, code, locals_, private, args, *, begin=0, limit=None, stack=None):
+    def execute_frame(self, code, locals_, private, args, *, begin=0, limit=None, stack=None, last_call=None):
+        if last_call is None and self.library_profile == "dio4cl53":
+            last_call = Cell()
         if stack is None:
             stack = []
         pc = begin
@@ -732,6 +747,27 @@ class Runtime:
                         private[name] = argument if isinstance(argument, Cell) else Cell(argument)
                 case "RELEASE":
                     self.release_memvar(operands[0])
+                case "RELEASE_PATTERN":
+                    pattern = stack.pop().upper()
+                    names = set(self.public).union(*self.private)
+                    for name in names:
+                        if not name.startswith("@static:") and fnmatchcase(name, pattern) != operands[0]:
+                            self.release_memvar(name)
+                case "RELEASE_DYNAMIC":
+                    self.release_memvar(stack.pop().upper())
+                case "DECLARE_DYNAMIC":
+                    value = stack.pop()
+                    name = stack.pop().upper()
+                    frame = self.public if operands[0] == "PUBLIC" else private
+                    if operands[0] == "PUBLIC" and name in frame:
+                        if len(operands) == 1 or operands[1]:
+                            frame[name].value = value
+                    else:
+                        frame[name] = Cell(value)
+                case "REF_MACRO":
+                    name = stack.pop()
+                    stack.append(Accessor(lambda n=name: self.evaluate_macro(n),
+                                          lambda value, n=name: self.assign_macro(n, value)))
                 case "GET_MEMVAR" | "REF_MEMVAR":
                     cell = self.memvar(operands[0])
                     stack.append(cell.value if opcode == "GET_MEMVAR" else cell)
@@ -844,6 +880,9 @@ class Runtime:
                         if input_lines:
                             self.input_site = (caller, input_lines.get(str(pc - 1), 0), previous_call_line)
                         stack.append(self.get_member(stack.pop(), operands[0], arguments, locals_.get("@CLASS")))
+                    # INKEY is a DOS Clipper intrinsic. It preserves the previous function result.
+                    if last_call is not None and opcode not in ("ARRAY", "CALL_SUPER") and operands[0] != "INKEY":
+                        last_call.value = stack[-1]
                 case "GET_MEMBER":
                     stack.append(self.get_member(stack.pop(), operands[0], scope=locals_.get("@CLASS")))
                 case "REF_MEMBER":
@@ -871,7 +910,8 @@ class Runtime:
                     recover_at, after = operands
                     depth = len(stack)
                     try:
-                        self.execute_frame(code, locals_, private, args, begin=pc, limit=recover_at, stack=stack)
+                        self.execute_frame(code, locals_, private, args, begin=pc, limit=recover_at, stack=stack,
+                                           last_call=last_call)
                     except SequenceBreak as signal:
                         del stack[depth:]
                         if recover_at < after:
@@ -951,7 +991,14 @@ class Runtime:
                 case "READ_GETS":
                     if self.format_procedure is not None:
                         self.eval(self.format_procedure)
-                    self.read_get_fields(self.get_list(locals_), save=bool(operands and operands[0]))
+                    fields = self.get_list(locals_)
+                    save = bool(operands and operands[0])
+                    if self.library_profile == "dio4cl53" and "READMODAL" in self.routines:
+                        self.invoke("READMODAL", [fields])
+                        if not save:
+                            fields.clear()
+                    else:
+                        self.read_get_fields(fields, save=save)
                 case "JUMP_FALSE" | "JUMP_TRUE":
                     value = stack.pop()
                     if type(value) is not bool:
@@ -966,6 +1013,8 @@ class Runtime:
                     stack.append(target.assign(value))
                 case "POP":
                     stack.pop()
+                case "RETURN_LAST":
+                    return last_call.value if last_call is not None else None
                 case "RETURN":
                     return stack.pop()
                 case _:
@@ -1167,6 +1216,7 @@ class Runtime:
             27: (self.form.confirm, lambda flag: setattr(self.form, "confirm", flag)),
             28: (self.form.escape, lambda flag: setattr(self.form, "escape", flag)),
             29: (self.form.insert, lambda flag: setattr(self.form, "insert", flag)),
+            30: (self.form.exit_at_ends, lambda flag: setattr(self.form, "exit_at_ends", flag)),
             31: (self.form.intensity, lambda flag: setattr(self.form, "intensity", flag)),
             32: (self.form.scoreboard, lambda flag: setattr(self.form, "scoreboard", flag)),
             33: (self.form.delimiters, lambda flag: setattr(self.form, "delimiters", flag)),
@@ -1797,8 +1847,8 @@ class Runtime:
         area = self.work_areas.current
         number = self.work_areas.selected
         area.area()
-        return TBrowse(area, self.terminal, lambda block: self.eval_in_area(number, block),
-                       top, left, bottom, right, self.dates.render)
+        return CallbackBrowse(area, self.terminal, lambda block, *args: self.eval_in_area(number, block, *args),
+                              top, left, bottom, right, self.dates.render, database_navigation=True)
 
     def dbedit(self, *args):
         area = self.work_areas.current
@@ -1806,11 +1856,11 @@ class Runtime:
             return self.invoke("DBGOBOTTOM", [])
         return dbedit(area, self.terminal, self.evaluate_macro, self.dates, self.invoke, *args)
 
-    def eval_in_area(self, number, block):
+    def eval_in_area(self, number, block, *args):
         current = self.work_areas.selected
         self.work_areas.selected = number
         try:
-            return self.eval(block)
+            return self.eval(block, *args)
         finally:
             self.work_areas.selected = current
 
@@ -2500,6 +2550,8 @@ class Runtime:
         return instance if result is native else result
 
     def member_reference(self, owner, name, scope):
+        if isinstance(owner, Get):
+            return Accessor(lambda: owner.get(name), lambda value: owner.set(name, value))
         if isinstance(owner, SuperObject):
             definition = owner.definition
             name = definition.setter_names.get(name[:9], definition.message_names.get(name, name))
@@ -2565,6 +2617,8 @@ class Runtime:
         return Accessor(lambda: owner.get(name), lambda value: owner.set(name, value))
 
     def get_member(self, owner, name, args=None, scope=None):
+        if isinstance(owner, Get):
+            return owner.get(name) if args is None else owner.send(name, args, self.terminal)
         if isinstance(owner, (ClassDefinition, ClassInstance, SuperReceiver)):
             try:
                 return self.class_member(owner, name, args, scope.value if scope is not None else None)
@@ -3005,6 +3059,6 @@ BUILTINS = {
     "TOKENEND": lambda vm: vm.tokens.ended(),
 }
 
-BUILTIN_NAMES = (REICOM_FUNCTIONS.keys() | RCOOP_FUNCTIONS.keys() | BUILTINS.keys() | {"FREAD", "STRSWAP", "TOKENINIT", "DATATYPE"} | DATABASE_FUNCTIONS.keys() | WORK_AREA_FUNCTIONS.keys()
+BUILTIN_NAMES = (DIO_RUNTIME.keys() | DIO_FUNCTIONS.keys() | REICOM_FUNCTIONS.keys() | RCOOP_FUNCTIONS.keys() | BUILTINS.keys() | {"FREAD", "STRSWAP", "TOKENINIT", "DATATYPE"} | DATABASE_FUNCTIONS.keys() | WORK_AREA_FUNCTIONS.keys()
                  | TOOLS_FUNCTIONS.keys() | SEARCH_FUNCTIONS.keys() | SCREEN_FUNCTIONS.keys() | TRIGONOMETRY.keys()
                  | SUPERCLASS_FUNCTIONS.keys() | FLIPPER_FUNCTIONS.keys() | {"SUPERBLOCK"})

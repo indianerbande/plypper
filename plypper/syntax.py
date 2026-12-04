@@ -43,7 +43,7 @@ class Token:
 LEXEME = re.compile(
     r"""(?P<space>[ \t]+)|(?P<comment>//.*|&&.*)|"""
     r"""(?P<string>"[^"]*"|'[^']*')|(?P<decimal>[0-9]+\.[0-9]+|\.[0-9]+)|(?P<integer>[0-9]+)|"""
-    r"""(?P<logical>\.[TF]\.)|(?P<operator>\.(?:AND|OR|NOT)\.)|(?P<name>[A-Z_][A-Z_0-9]*)|"""
+    r"""(?P<logical>\.[TFYN]\.)|(?P<operator>\.(?:AND|OR|NOT)\.)|(?P<name>[A-Z_][A-Z_0-9]*)|"""
     r"""(?P<symbol>:=|==|=>|=<|>=|<=|<>|!=|->|\?\?|\*\*=|\*\*|\+\+|--|[+*/%^\-]=|[(),{}\[\]|+<>!\-#@:;.=*/%^$?&\\])""",
     re.IGNORECASE | re.ASCII,
 )

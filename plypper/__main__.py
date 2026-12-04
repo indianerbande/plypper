@@ -68,10 +68,15 @@ def compile_command(args):
             warnings = build.warnings or warnings
             output = output.resolve() if output is not None else build.output
             directory = build.working_directory
+        dio_sources = args.dio_sources.resolve() if args.dio_sources else None
         with working_directory(directory):
             for source in sources:
-                routines.extend(compile_module(source, include, diagnostics, warnings))
-            program = link(routines, BUILTIN_NAMES)
+                routines.extend(compile_module(source, include, diagnostics, warnings, dio_dialect=bool(dio_sources)))
+            if dio_sources:
+                from .dio_link import link_sources
+                program = link_sources(routines, BUILTIN_NAMES, dio_sources, include)
+            else:
+                program = link(routines, BUILTIN_NAMES)
             if directory is not None:
                 output.parent.mkdir(parents=True, exist_ok=True)
             write_program(output, program)
@@ -129,6 +134,7 @@ def main():
     compiler = commands.add_parser("compile", help="compile and link Clipper sources")
     compiler.add_argument("-o", "--output", type=Path, help="output bytecode file (.ply)")
     compiler.add_argument("-I", "--include", action="append", default=[], type=Path)
+    compiler.add_argument("--dio-sources", type=Path, help="link the original DIO4CL53 PRC source directory")
     compiler.add_argument("-w", "--warnings", action="store_true")
     compiler.add_argument("sources", metavar="PRG", type=Path, nargs="*")
     compiler_target = compiler.add_mutually_exclusive_group()
