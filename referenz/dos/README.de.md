@@ -185,6 +185,7 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - [Fall 219 · EXTEND · Zeit, Zeichenketten, Memos und Lesetasten](fall219/README.de.md)
 - [Fall 220 · CLIPPER · Arrays, DBF-Metadaten und Datensatzsperren](fall220/README.de.md)
 - [Fall 221 · EXTEND · Verzeichnis-Arrays und DOS-Pfade](fall221/README.de.md)
+- [Fall 222 · CA-Clipper · Memo-Positionen](fall222/README.de.md)
 - [ObjectDB · DOS-Referenz](objectdb/README.de.md)
 
 ## Originalbeispiele der Tools
