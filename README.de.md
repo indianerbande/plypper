@@ -44,6 +44,7 @@ Das Programm berechnet den Bestellwert von drei Artikeln zu je 12,50. Im Termina
 | DBFMEMO.LIB | [Treiber und Kompatibilitätsstand](docs/referenz/dbfmemo.de.md) | [DOS-Vergleich](referenz/dos/fall213/README.de.md) |
 | DBFBLOB.LIB | [BLOB-Funktionen und Dateiaustausch](docs/referenz/dbfblob.de.md) | [DOS-Vergleich](referenz/dos/fall215/README.de.md) |
 | DBXSTORE.LIB | [DBX-Dateien und Kompatibilitätsstand](docs/referenz/dbxstore.de.md) | [DOS-Vergleich](referenz/dos/fall217/README.de.md) |
+| CLIPPER.LIB / EXTEND.LIB | [Bibliotheksfunktionen und DOS-Abdeckung](docs/referenz/ca-clipper.de.md) | [DOS-Vergleich](referenz/dos/fall219/README.de.md) |
 | OBJECTDB.LIB | [Profil und Kompatibilitätsstand](referenz/dos/objectdb/README.de.md) | [DOS-Vergleich](referenz/dos/objectdb/TRANSACT.PRG) |
 
 ## Toolchain installieren und verwenden

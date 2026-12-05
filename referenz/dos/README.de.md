@@ -182,6 +182,9 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - [Fall 216 · DBFBLOB · Eigenständiger FlexFile-Speicher](fall216/README.de.md)
 - [Fall 217 · DBXStore · Typisierte Werte und Binärdaten](fall217/README.de.md)
 - [Fall 218 · DBXStore · Änderungen und Verzeichnisblöcke](fall218/README.de.md)
+- [Fall 219 · EXTEND · Zeit, Zeichenketten, Memos und Lesetasten](fall219/README.de.md)
+- [Fall 220 · CLIPPER · Arrays, DBF-Metadaten und Datensatzsperren](fall220/README.de.md)
+- [Fall 221 · EXTEND · Verzeichnis-Arrays und DOS-Pfade](fall221/README.de.md)
 - [ObjectDB · DOS-Referenz](objectdb/README.de.md)
 
 ## Originalbeispiele der Tools

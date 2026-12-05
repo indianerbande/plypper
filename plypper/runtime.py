@@ -23,6 +23,7 @@ from .compiler import FORMAT, FORMAT_VERSION, compile_macro, macro_tokens
 from .database import DATABASE_FUNCTIONS, RDD_DRIVERS, WORK_AREA_FUNCTIONS, Database, TransferFileError, WorkAreas
 from .dbf import FieldTypeError, is_dbf
 from .dbxstore import DBX_FUNCTIONS, DbxStores
+from .extend import EXTEND_FUNCTIONS
 from .dbedit import dbedit
 from .dates import ClipperDate, DateSettings, date_name, date_part, weekday
 from .file_io import (
@@ -2768,6 +2769,7 @@ class Runtime:
 
 # The linker and VM use the same names.
 BUILTINS = {
+    **EXTEND_FUNCTIONS,
     **BLOB_FUNCTIONS,
     **DBX_FUNCTIONS,
     **TOOLS_SETTINGS,

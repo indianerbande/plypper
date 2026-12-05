@@ -1,0 +1,16 @@
+DEFPATH initial|
+makedir|0
+makedir existing|5
+makedir missing parent|3
+FOPEN path|abc
+ADIR count|1
+ADIR fill|1
+name and tail|ONE.DAT/untouched 2
+size and tail|3/-2
+date and time|D/8
+attr|A
+ADIR empty array|1
+empty target length|0
+DEFPATH default|DATA\
+ADIR default|1
+DEFPATH reset|

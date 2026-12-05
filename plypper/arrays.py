@@ -131,6 +131,7 @@ def sort(vm, array, start=None, count=None, block=None):
 
 
 ARRAY_FUNCTIONS = {
+    "ATAIL": lambda vm, value=None: value[-1] if isinstance(value, list) and value else None,
     "ARRAY": new_array,
     "ACLONE": clone_array,
     "AADD": add,

@@ -9,6 +9,7 @@ import struct
 
 from .cdx import CdxKey, CdxTag, encode_cdx, read_cdx
 from .dbf import FIELD_NAME, BlobTable, Table
+from .dates import ClipperDate, EMPTY_DATE
 from .dbf_text import export_line, import_record
 from .locking import TableLockedError, TableLocks, acquire
 from .mdx import MdxKey, MdxTag, encode_mdx, read_mdx
@@ -327,6 +328,23 @@ class Database:
     def unlock(self):
         if self.locks is not None:
             self.locks.unlock()
+
+    def unlock_record(self, record=None):
+        if record is None:
+            self.unlock()
+        elif self.locks is not None and type(record) in NUMERIC_TYPES:
+            self.locks.unlock_record(int(record))
+
+    def record_locks(self):
+        return list(self.locks.record_leases) if self.locks is not None else []
+
+    def last_update(self):
+        if self.table is None or self.driver == "DBFBLOB":
+            return EMPTY_DATE
+        self.refresh()
+        year, month, day = self.table.header[1:4]
+        # CA-Clipper 5.3 interprets the DBF header year relative to 1900.
+        return ClipperDate.from_parts(1900 + year, month, day)
 
     def require_record_lock(self, record):
         if self.shared and not self.locks.can_write(record):
@@ -1542,6 +1560,11 @@ DATABASE_FUNCTIONS = {
     "DBAPPEND": Database.append,
     "RLOCK": Database.lock_record,
     "DBRLOCK": lambda area, record=None: area.lock_record(record, keep=record is not None),
+    "DBRLOCKLIST": Database.record_locks,
+    "DBRUNLOCK": Database.unlock_record,
+    "HEADER": lambda area: len(area.table.header) if area.table is not None else 0,
+    "RECSIZE": lambda area: area.table.record_size if area.table is not None else 0,
+    "LUPDATE": Database.last_update,
     "FLOCK": Database.lock_table,
     "DBUNLOCK": Database.unlock,
     "FIELDPOS": Database.field_pos,
@@ -1581,6 +1604,7 @@ DATABASE_FUNCTIONS = {
 }
 
 WORK_AREA_FUNCTIONS = {
+    "DBTABLEEXT": lambda areas: ".DBF",
     "DBCREATE": WorkAreas.create,
     "__DBCREATE": WorkAreas.create_from_structure,
     "__DBCOPYSTRUCT": WorkAreas.copy_structure,

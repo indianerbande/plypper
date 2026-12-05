@@ -1,0 +1,21 @@
+empty ATAIL|U/
+numeric ATAIL|N/9
+wrong ATAIL|U/
+DBTABLEEXT closed|C/.DBF
+HEADER closed|N/0
+RECSIZE closed|N/0
+LUPDATE closed|L/T
+DBTABLEEXT open|C/.DBF
+HEADER open|N/130
+RECSIZE open|N/24
+LUPDATE century|N/-100
+LUPDATE month and day|L/T
+locked initial|N/0
+lock three|L/T
+lock one|L/T
+locked order|A/{N/3}{N/1}
+unlock three|U/
+locked remaining|A/{N/1}
+after DBUNLOCK|A/
+lock all|L/T
+locked with FLOCK|A/

@@ -12,7 +12,7 @@ import stat
 
 from .dates import ClipperDate, EMPTY_DATE
 from .numeric import NUMERIC_TYPES
-from .storage import data_path
+from .storage import FilePaths, data_path
 from .tool_fat import find_label, mapped_image
 
 
@@ -67,7 +67,7 @@ class FileHandles:
         return self.open_descriptor(name, access)
 
     def open_descriptor(self, name, flags, mode=0o666):
-        path = data_path(name, "")
+        path = FilePaths.native(os.fspath(name))
         try:
             if path.is_dir():
                 self.error = 5

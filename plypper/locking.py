@@ -112,6 +112,13 @@ class TableLocks:
             self.file_lease.close()
             self.file_lease = None
 
+    def unlock_record(self, record):
+        lease = self.record_leases.pop(record, None)
+        if lease is not None:
+            lease.close()
+            if not self.record_leases:
+                self.unlock()
+
     def close(self):
         self.unlock()
         self.open_lease.close()
