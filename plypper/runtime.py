@@ -16,6 +16,7 @@ from .basecls_mouse import BaseMouse, enable_driver, mouse_record_pointer
 from .blob import BLOB_FUNCTIONS
 from .browse import CallbackBrowse, TBColumn, TBrowse
 from .choice import achoice
+from .clipper_output import alert, device_output, device_picture, device_position, standard_output
 from .clipper_tools import SEARCH_FUNCTIONS, TOOLS_FUNCTIONS, TOOLS_REFERENCE_ARGUMENTS, Search, TokenEnvironment, char_arg, ct53_hex_bytes
 from .classy import (SCALAR_CLASSES, ClassDefinition, ClassInstance, ClassScopeError, ClassSymbol, SuperReceiver,
                      UnknownMessage, check_visibility, class_receiver, has_visibility, variable_slot, variable_storage)
@@ -1660,6 +1661,19 @@ class Runtime:
 
     def transform(self, value, picture):
         if isinstance(picture, str):
+            flags, _, template = picture.partition(" ")
+            if isinstance(value, str) and flags == "@!":
+                value = value.upper()
+                picture = template.strip()
+                if not picture:
+                    return value
+            if type(value) is bool:
+                marker = (template.lstrip() if flags.startswith("@") else picture)[:1]
+                if marker.upper() == "Y":
+                    return "Y" if value else "N"
+                if not marker or marker.upper() == "L":
+                    return "T" if value else "F"
+                return marker
             if isinstance(value, ClipperDate) and set(picture) <= set("9.,/- "):
                 return self.dates.render(value)
             if type(value) in NUMERIC_TYPES:
@@ -2904,8 +2918,14 @@ BUILTINS = {
     "GETSCRMODE": lambda vm: vm.terminal.get_dos_mode(),
     "SETSCRMODE": lambda vm, mode=None: vm.terminal.set_dos_mode(mode),
     "SHOWTIME": lambda vm, *args: vm.terminal.show_time(*args),
-    "DEVPOS": lambda vm, row, col: (vm.printer.position(row, col) if vm.printer.device == "PRINTER"
-                                    else vm.terminal.cursor(int(row), int(col))),
+    "DEVPOS": device_position,
+    "DEVOUT": device_output,
+    "DEVOUTPICT": device_picture,
+    "OUTSTD": standard_output,
+    "OUTERR": lambda vm, *args: standard_output(vm, *args, error=True),
+    "ALERT": alert,
+    "PROW": lambda vm, *_: vm.printer.row,
+    "PCOL": lambda vm, *_: vm.printer.col,
     "SETPRC": lambda vm, row, col: vm.printer.position(row, col),
     "SCROLL": lambda vm, *args: vm.terminal.scroll_rectangle(*map(int, args)),
     # The DOS NetWare detection path always reports a local, offline session.

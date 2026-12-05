@@ -51,7 +51,7 @@ SOURCES = {
     "fall228": (), "fall229": (), "fall230": (), "fall231": (), "fall232": (), "fall233": (),
     "fall234": (), "fall235": (), "fall236": (), "fall237": (),
     "fall238": (), "fall239": (), "fall240": (), "fall241": (), "fall242": (),
-    "fall243": (), "fall244": (), "fall245": (),
+    "fall243": (), "fall244": (), "fall245": (), "fall246": (), "fall247": (), "fall248": (),
 }
 DIO_SOURCE_CASES = ("fall166", "fall167", "fall170", "fall172", "fall173", "fall176", "fall177",
                     "fall181", "fall183", "fall184", "fall185", "fall186", "fall187")
@@ -82,6 +82,8 @@ BASECLS_TIMED_KEYS = {
 }
 OOP_CASES = {"fall148", "fall149", "fall150", "fall151", "fall152", "fall153", "fall154"}
 RDD_ABORT_CASES = {"fall230", "fall232", "fall233"}
+ALERT_KEYS = ("enter", "right", "enter", "left", "enter", "tab", "enter", "g", "esc", " ",
+              "enter", "enter", "enter", "b", "left", "enter")
 TEXT_PANEL_CASES = {"fall125", "fall126", "fall127", "fall128", "fall129", "fall131", "fall133", "fall134", "fall135"}
 TABLES = {
     "fall199": ("SAMPLE.DBF",), "fall200": ("SAMPLE.DBF",), "fall203": ("SAMPLE.DBF", "CHILD.DBF"),
@@ -108,6 +110,7 @@ INPUT_FILES = {
     "fall131": ("FROMDOS.CAD", "FROMHOST.CAD"),
 }
 OUTPUT_FILES = {
+    "fall246": ("OTHER.TXT",), "fall247": ("PRINT.PRN",),
     "fall231": ("FIXED.TXT",),
     "fall190": ("OUTPUT.TXT",), "fall193": ("SCREEN.BIN",), "fall194": ("PAGE.TXT",),
     "fall195": ("SCREEN.BIN",), "fall196": ("SCREEN.BIN",), "fall204": ("SCREEN.BIN",), "fall206": ("SCREEN.BIN",),
@@ -322,6 +325,19 @@ def run_original(case, emulator, *, read_from=None, compare_rcoop=False):
             raise SystemExit(f"Clipper-5.3-Fenstertreiber fehlt unter {driver}")
         copyfile(driver, work / "CTUS.OBJ")
     copy_sources(ROOT, work, ("programm.bat",))
+    if case.name == "fall246":
+        from dos.redirect import stderr_launcher
+
+        (work / "RUNERR.COM").write_bytes(stderr_launcher("CHECK.EXE", "STDERR.LOG"))
+        batch = work / "programm.bat"
+        batch.write_bytes(batch.read_bytes().replace(b"CHECK.EXE > RUN.LOG", b"RUNERR.COM > RUN.LOG"))
+    if case.name == "fall248":
+        from tastenlauf import key_bytes, timer_program
+
+        keys = tuple(key_bytes(key)[0] for key in ALERT_KEYS)
+        (work / "KEYS.COM").write_bytes(timer_program(keys, first_key_ticks=36))
+        batch = work / "programm.bat"
+        batch.write_bytes(batch.read_bytes().replace(b"CHECK.EXE > RUN.LOG", b"KEYS.COM\r\nCHECK.EXE > RUN.LOG"))
     if case.name in RDD_ABORT_CASES:
         batch = work / "programm.bat"
         batch.write_bytes(batch.read_bytes().replace(b"IF ERRORLEVEL 8", b"IF ERRORLEVEL 2")
@@ -537,7 +553,11 @@ def check_program(work, case, reference, emulator=None):
         environment["PLYPPER_LIBRARY_PROFILE"] = "extend"
         environment["PLYPPER_FAT_B"] = str(work / "ABSENT.IMG")
     input_bytes = None
-    if case.name == "fall136":
+    if case.name == "fall248":
+        from tastenlauf import key_bytes
+
+        input_bytes = b"".join(key_bytes(key)[1] for key in ALERT_KEYS)
+    elif case.name == "fall136":
         input_bytes = b"".join(data for _, data in window_input())
     elif case.name == "fall154":
         input_bytes = b"xy\r"
@@ -549,7 +569,11 @@ def check_program(work, case, reference, emulator=None):
         from tastenlauf import key_bytes
 
         input_bytes = b"".join(key_bytes(key)[1] for key in BASECLS_TIMED_KEYS[case.name])
-    stderr = (case / "erwartet" / "PLYPPER.ERR").read_bytes() if case.name in RDD_ABORT_CASES else b""
+    stderr = b""
+    if case.name in RDD_ABORT_CASES:
+        stderr = (case / "erwartet" / "PLYPPER.ERR").read_bytes()
+    elif case.name == "fall246":
+        stderr = (reference / "STDERR.LOG").read_bytes()
     result = check_execution(work, bytecode, reference, case.name, environment=environment,
                              expected_stderr=stderr,
                              expected_result=expected if known_difference else None,

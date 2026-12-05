@@ -207,6 +207,9 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - [Case 243 · CLIPPER · Field and memory variable blocks](fall243/README.md)
 - [Case 244 · CLIPPER · Symbols and work areas in field blocks](fall244/README.md)
 - [Case 245 · CLIPPER · Display contexts and palette functions](fall245/README.md)
+- [Case 246 · CLIPPER · Standard output and diagnostics](fall246/README.md)
+- [Case 247 · CLIPPER · Screen and printer output](fall247/README.md)
+- [Case 248 · CLIPPER · Alert dialog and keyboard selection](fall248/README.md)
 - [ObjectDB · DOS reference](objectdb/README.md)
 
 ## Original Tools examples

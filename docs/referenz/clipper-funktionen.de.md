@@ -143,7 +143,11 @@ Die Signaturen zeigen die in Plypper verfügbaren Aufrufe im dokumentierten Prof
 | --- | --- |
 | `ROW()`, `COL()`, `MAXROW()`, `MAXCOL()` | Position des Cursors bzw. höchste gültige Zeilen- und Spaltennummer. |
 | `QOUT([Werte])`, `QQOUT([Werte])` | Schreiben Werte mit bzw. ohne vorherigen Zeilenumbruch. |
-| `SETPOS(nZeile, nSpalte)`, `DEVPOS(nZeile, nSpalte)`, `SETPRC(nZeile, nSpalte)` | Positionieren den Cursor auf Textschirm, gewähltem Gerät bzw. in der Druckausgabe. |
+| `OUTSTD([Werte])`, `OUTERR([Werte])` | Schreiben ohne zusätzlichen Zeilenumbruch auf die Standardausgabe bzw. den Diagnosekanal. [DOS-Vergleich](../../referenz/dos/fall246/README.de.md) |
+| `SETPOS(nZeile, nSpalte)`, `DEVPOS(nZeile, nSpalte)`, `SETPRC(nZeile, nSpalte)` | Positionieren den Cursor auf Textschirm, gewähltem Gerät bzw. in der Druckausgabe. [DOS-Vergleich für DEVPOS](../../referenz/dos/fall247/README.de.md) |
+| `DEVOUT(xWert [, cFarbe])`, `DEVOUTPICT(xWert, cPicture [, cFarbe])` | Schreiben einen Wert an der Cursorposition auf das aktive Gerät. `DEVOUTPICT()` formatiert ihn gemäß Picture. [DOS-Vergleich](../../referenz/dos/fall247/README.de.md) |
+| `PROW()`, `PCOL()` | Geben die aktuelle Druckerzeile und -spalte zurück. Die Spalte enthält den Druckrand. [DOS-Vergleich](../../referenz/dos/fall247/README.de.md) |
+| `ALERT(cMeldung [, aOptionen [, cFarbe]])` | Zeigt einen Textdialog und gibt die bei 1 beginnende Optionsnummer zurück. Esc ergibt 0. Für leere Meldungen oder Werte ohne Zeichentyp lautet die Rückgabe `NIL`. [DOS-Vergleich](../../referenz/dos/fall248/README.de.md) |
 | `SETMODE(nZeilen, nSpalten)`, `GMODE([nModus])` | Setzen das Textformat bzw. lesen oder wechseln den logischen Videomodus im Hostprofil. |
 | `SETCOLOR([cFarbe])`, `SETCURSOR([nForm])` | Lesen die bisherige Farbe bzw. Cursorform und setzen bei Übergabe den neuen Wert. |
 | `COLORSELECT(nIndex)`, `ISDEFCOLOR()`, `SETBLINK([lBlinken])` | Wählen einen Farbeintrag, prüfen die Startpalette und schalten zwischen Blinken und heller Hintergrundfarbe um. [DOS-Vergleich](../../referenz/dos/fall245/README.de.md) |

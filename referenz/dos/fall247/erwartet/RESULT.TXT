@@ -1,0 +1,23 @@
+plain|A/{U/}{U/}{U/}{U/}{U/}{U/}{N/1.00}{N/19.00}
+plain cells|A/{C/abc        42TNIL            }{A/{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}}
+picture|A/{U/}{U/}{N/2.00}{N/11.00}
+picture cells|A/{C/ 23.40WORD }{A/{N/66.00}{N/66.00}{N/66.00}{N/66.00}{N/66.00}{N/66.00}{N/31.00}{N/31.00}{N/31.00}{N/31.00}{N/7.00}}
+nil picture|A/{U/}{U/}{N/4.00}{N/4.00}
+nil cells|A/{C/       }{A/{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}}
+console disabled|A/{U/}{U/}{U/}{N/5.00}{N/6.00}
+console cells|A/{C/EFG  }{A/{N/20.00}{N/97.00}{N/7.00}{N/7.00}{N/7.00}}
+screen edge|A/{N/6.00}{N/82.00}{A/{C/ X}{A/{N/7.00}{N/7.00}}}{A/{C/   }{A/{N/7.00}{N/7.00}{N/7.00}}}
+screen position returns|A/{N/8.00}{N/8.70}{N/8.00}{N/0.00}
+empty picture|A/{U/}{U/}{U/}{U/}{U/}{N/8.00}{N/17.00}
+empty picture cells|A/{C/23.4TWord  }{A/{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}}
+logical pictures|A/{U/}{U/}{U/}{U/}{U/}{N/9.00}{N/3.00}
+logical picture cells|A/{C/NXF   }{A/{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}}
+invalid position|A/{U/}{N/10.00}{N/10.00}{N/2.00}{N/10.00}{N/10.00}{C/x}{N/10.00}{N/10.00}
+negative left|A/{N/10.00}{N/1.00}{A/{C/      }{A/{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}}}
+negative top|A/{N/-1.00}{N/8.00}{A/{C/      }{A/{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}{N/7.00}}}
+printer position returns|N/2.00
+printer positioned|A/{N/2.00}{N/5.00}
+printer wrote|A/{N/2.00}{N/9.00}{N/6.00}{N/82.00}
+printer next|A/{N/3.00}{N/14.00}
+printer backed up|A/{N/1.00}{N/3.00}
+printer raw controls|A/{N/1.00}{N/12.00}

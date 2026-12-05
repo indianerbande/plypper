@@ -207,6 +207,9 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - [Fall 243 · CLIPPER · Blöcke für Felder und Speichervariablen](fall243/README.de.md)
 - [Fall 244 · CLIPPER · Symbole und Arbeitsbereiche bei Feldblöcken](fall244/README.de.md)
 - [Fall 245 · CLIPPER · Anzeigepuffer und Palettenfunktionen](fall245/README.de.md)
+- [Fall 246 · CLIPPER · Standardausgabe und Diagnosekanal](fall246/README.de.md)
+- [Fall 247 · CLIPPER · Bildschirm- und Druckerausgabe](fall247/README.de.md)
+- [Fall 248 · CLIPPER · Alert-Dialog und Tastenauswahl](fall248/README.de.md)
 - [ObjectDB · DOS-Referenz](objectdb/README.de.md)
 
 ## Originalbeispiele der Tools

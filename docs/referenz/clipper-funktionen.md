@@ -143,7 +143,11 @@ The signatures show the calls available in Plypper's documented profiles. Databa
 | --- | --- |
 | `ROW()`, `COL()`, `MAXROW()`, `MAXCOL()` | Return the cursor position or the highest valid row and column numbers. |
 | `QOUT([Values])`, `QQOUT([Values])` | Write values with or without a preceding line break, respectively. |
-| `SETPOS(nRow, nColumn)`, `DEVPOS(nRow, nColumn)`, `SETPRC(nRow, nColumn)` | Position the cursor on the text display, current output device, or printer output, respectively. |
+| `OUTSTD([Values])`, `OUTERR([Values])` | Write to standard output or standard error without adding a line break. [DOS comparison](../../referenz/dos/fall246/README.md) |
+| `SETPOS(nRow, nColumn)`, `DEVPOS(nRow, nColumn)`, `SETPRC(nRow, nColumn)` | Position the cursor on the text display, current output device, or printer output, respectively. [DOS comparison for DEVPOS](../../referenz/dos/fall247/README.md) |
+| `DEVOUT(xValue [, cColor])`, `DEVOUTPICT(xValue, cPicture [, cColor])` | Write a value at the cursor on the active device, with picture formatting for `DEVOUTPICT()`. [DOS comparison](../../referenz/dos/fall247/README.md) |
+| `PROW()`, `PCOL()` | Return the current printer row and column. The column includes the margin. [DOS comparison](../../referenz/dos/fall247/README.md) |
+| `ALERT(cMessage [, aChoices [, cColor]])` | Shows a text dialog and returns the one-based choice, 0 on Esc, or `NIL` for an empty or non-character message. [DOS comparison](../../referenz/dos/fall248/README.md) |
 | `SETMODE(nRows, nColumns)`, `GMODE([nMode])` | Set the text grid or read or change the logical video mode in the host profile, respectively. |
 | `SETCOLOR([cColor])`, `SETCURSOR([nShape])` | Return the previous color or cursor shape and set the new value if supplied. |
 | `COLORSELECT(nIndex)`, `ISDEFCOLOR()`, `SETBLINK([lBlink])` | Select a palette entry, check the startup palette, and switch between blinking and bright backgrounds. [DOS comparison](../../referenz/dos/fall245/README.md) |

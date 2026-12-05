@@ -1,0 +1,14 @@
+default enter|N/1.00
+state after alert|A/{L/T}{N/3.00}{N/12.00}{N/0.00}{C/W/B,G/R,N/N,N/N,R/B}
+right enter|N/2.00
+left wrap|N/3.00
+tab enter|N/2.00
+hotkey|N/3.00
+escape|N/0.00
+space|N/1.00
+nonarray options|N/1.00
+empty array|N/1.00
+optional color|N/1.00
+mixed choices|N/2.00
+four option limit|N/4.00
+invalid messages|A/{U/}{U/}{U/}{U/}

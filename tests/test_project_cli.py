@@ -286,6 +286,25 @@ class ProjectCliTest(unittest.TestCase):
         self.assertEqual(attributes[0], 0x1e)
         self.assertIsNone(screen["cursor"])
 
+    def test_standard_output_preserves_the_text_panel_protocol(self):
+        with TemporaryDirectory() as directory:
+            work = Path(directory)
+            (work / "main.prg").write_bytes(
+                ('PROCEDURE Main\n'
+                 'SET CONSOLE OFF\n'
+                 'OutStd("Grüße", "vom Panel")\n'
+                 'OutErr("Grüße", "von stderr")\n'
+                 'RETURN\n').encode("cp437"),
+            )
+            build = self.plypper(work, "compile", "-o", "main.ply", "main.prg")
+            self.assertEqual(build.returncode, 0, build.stderr)
+            result = self.plypper(work, "run", "main.ply", "--text-panel")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        frames = [json.loads(line) for line in result.stdout.splitlines()]
+        self.assertTrue(frames[-1]["lines"][0].startswith("Grüße vom Panel"))
+        self.assertEqual(result.stderr.decode("utf-8"), "Grüße von stderr")
+
     def test_screen_pictures_format_say_and_get_values(self):
         with TemporaryDirectory() as directory:
             work = Path(directory)
