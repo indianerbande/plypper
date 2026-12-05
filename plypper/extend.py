@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 
 from .dates import ClipperDate
+from .extend_colors import EXTEND_COLOR_FUNCTIONS
 from .memo_positions import column_position, line_position, position_coordinates
 from .memoedit import HARD_BREAK, SOFT_BREAK
 from .numeric import NUMERIC_TYPES, number_text, parse_number
@@ -204,6 +205,7 @@ def array_directory(vm, mask=None, names=None, sizes=None, dates=None, times=Non
 
 
 EXTEND_FUNCTIONS = {
+    **EXTEND_COLOR_FUNCTIONS,
     "ADIR": array_directory,
     "AMPM": ampm,
     "DAYS": lambda vm, value: int(Decimal(value) / 86400),

@@ -47,7 +47,7 @@ SOURCES = {
     "fall179": (), "fall180": (), "fall182": (),
     "fall188": (), "fall189": (), "fall190": (), "fall191": (), "fall192": (), "fall193": (), "fall194": (),
     "fall195": (), "fall196": (), "fall197": (), "fall198": (), "fall199": (), "fall200": (), "fall201": (), "fall202": (), "fall203": (), "fall204": (), "fall205": (), "fall206": (),
-    "fall219": (), "fall220": (), "fall221": (), "fall222": (), "fall223": (),
+    "fall219": (), "fall220": (), "fall221": (), "fall222": (), "fall223": (), "fall224": (),
 }
 DIO_SOURCE_CASES = ("fall166", "fall167", "fall170", "fall172", "fall173", "fall176", "fall177",
                     "fall181", "fall183", "fall184", "fall185", "fall186", "fall187")
@@ -453,6 +453,12 @@ def check_program(work, case, reference, emulator=None):
         library = LOCAL / "c/CLIP53/LIB/EXTEND.LIB"
         compare("EXTEND.LIB exports", exports(library),
                 (case / "erwartet" / "EXPORTS.TXT").read_text().splitlines())
+    if case.name == "fall224" and emulator is not None:
+        inventory = (ROOT / "fall219/erwartet/EXPORTS.TXT").read_text().splitlines()
+        expected = [line.split()[1] for line in inventory if line.startswith("_COLOR ")]
+        link_map = (reference / "CHECK.MAP").read_text(encoding="cp437")
+        symbols = re.findall(r"^\s*[0-9A-F]+H\s+1\s+\d+\s+(\w+)\s+_COLOR\s*$", link_map, re.MULTILINE)
+        compare("EXTEND.LIB _COLOR linker exports", sorted(symbols), expected)
     if case.name in ("fall166", "fall170", "fall176", "fall181") and emulator is not None:
         profile = DIO_CASES[case.name]
         native_modules = {"DIODATES"} if profile == "dio4cl53" else {"DIODATES", "DIORTNS"}

@@ -187,6 +187,7 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - [Fall 221 · EXTEND · Verzeichnis-Arrays und DOS-Pfade](fall221/README.de.md)
 - [Fall 222 · CA-Clipper · Memo-Positionen](fall222/README.de.md)
 - [Fall 223 · EXTEND · Verzeichnisse und Laufwerke](fall223/README.de.md)
+- [Fall 224 · EXTEND · Farbpaare und Standardpaletten](fall224/README.de.md)
 - [ObjectDB · DOS-Referenz](objectdb/README.de.md)
 
 ## Originalbeispiele der Tools

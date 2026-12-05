@@ -24,8 +24,8 @@ TEXT_MODES = {
 DEFAULT_TEXT_MODE = "80x25"
 NORMAL = 0x07
 REVERSE = 0x70
-COLOR_NAMES = ("N", "B", "G", "BG", "R", "RB", "GR", "W")
-COLOR_ALIASES = {"RG": "GR", "GB": "BG", "BR": "RB"}
+COLOR_NAMES = ("N", "B", "G", "BG", "R", "BR", "GR", "W")
+COLOR_ALIASES = {"RG": "GR", "GB": "BG", "RB": "BR"}
 VGA_PALETTE = ("#000000", "#0000aa", "#00aa00", "#00aaaa", "#aa0000", "#aa00aa", "#aa5500", "#aaaaaa",
                "#555555", "#5555ff", "#55ff55", "#55ffff", "#ff5555", "#ff55ff", "#ffff55", "#ffffff")
 DEFAULT_COLORS = (NORMAL, REVERSE, 0, 0, REVERSE)
@@ -106,7 +106,7 @@ def color_attribute(text):
 def color_text(attribute):
     foreground = COLOR_NAMES[attribute & 7]
     background = COLOR_NAMES[(attribute >> 4) & 7]
-    return foreground + ("+" if attribute & 8 else "") + ("*" if attribute & 128 else "") + "/" + background
+    return foreground + ("*" if attribute & 128 else "") + ("+" if attribute & 8 else "") + "/" + background
 
 
 def ansi_color(attribute):
@@ -210,14 +210,13 @@ class Terminal:
         previous = ",".join(map(color_text, self.colors))
         if value:
             entries = value.strip().strip("'\"").split(",")
-            if len(entries) > len(self.colors):
-                raise ValueError("Too many Clipper color settings")
             revised = self.colors.copy()
+            revised.extend([0] * max(0, len(entries) - len(revised)))
             for index, entry in enumerate(entries):
                 if entry.strip():
                     revised[index] = color_attribute(entry)
-            if len(entries) < len(revised) or not entries[-1].strip():
-                revised[-1] = revised[1]
+            if len(entries) < 5 or not entries[4].strip():
+                revised[4] = revised[1]
             self.colors = revised
         return previous
 

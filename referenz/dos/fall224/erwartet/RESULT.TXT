@@ -1,0 +1,91 @@
+foreground keeps spaces|C/ W 
+background keeps suffix|C/ G / B 
+foreground without separator|C/
+background without separator|C/
+empty sides|A/{C/}{C/}
+embedded NUL|A/{N/2}{N/0}
+position length and pair 0|A/{N/1}{N/7}{C/ W+/B* }
+position length and pair 1|A/{N/1}{N/7}{C/ W+/B* }
+position length and pair 2|A/{N/9}{N/5}{C/ R/G }
+position length and pair 3|A/{N/15}{N/1}{C/ }
+position length and pair 4|A/{N/17}{N/6}{C/ BG/BR}
+position length and pair 5|A/{N/24}{N/0}{C/}
+position length and pair 6|A/{N/0}{N/0}{C/}
+leading and trailing empty pairs|A/{N/2}{N/7}{N/0}
+fractional and negative indices|A/{C/ R/G }{C/ W+/B* }{N/1}
+replace middle|C/ W+/B* ,N/W, , BG/BR,
+replace with empty string|C/ W+/B* , R/G , ,,
+replace last empty pair|C/ W+/B* , R/G , , BG/BR,R+*/B
+replace outside string|C/
+replace with embedded comma|C/W/N,B/G,,R/B
+replace empty spec|C/W/N
+pair wrong index|ERROR/BASE/1075/>
+pair wrong string|ERROR/BASE/1110/SUBSTR
+side wrong string|ERROR/BASE/1108/AT
+replacement wrong type|C/
+merge defaults|C/W/G,R/W,BG/RB,N/W,X/Y
+merge whitespace and extra slash|C/ /R,G/ ,X/B/N
+merge default without slash|C/R/,/B,/
+merge default with comma|C/R/G,B/W,N/N,
+merge empty spec|C/W/N
+merge too few pairs|C/
+merge absent defaults|A/{C/}{U/}{N/27}
+merge invalid numeric default|ERROR/BASE/1132/array access
+merge too many defaults|ERROR/BASE/1132/array access
+merge invalid fallback|ERROR/BASE/1108/AT
+startup button|C/W/N,N/W,W+/N,W+/N,,,,
+startup checkbox|C/W/N,W+/N,W/N,W+/N,,,,
+startup combo|C/W/N,W+/N,W+/N,N/W,W/N,W/N,W+/N,W/N
+startup listbox|C/W/N,W+/N,W+/N,N/W,W/N,W/N,W+/N,
+startup menu|C/N/W,W/N,W+/W,W+/N,N+/W,W/N,,
+startup radio group|C/W/N,W/N,W+/N,,,,,
+startup radio button|C/W/N,W+/N,W+/N,N/W,W/N,W/N,W+/N,
+short button|C/
+short checkbox|C/
+short combo|C/
+short listbox|C/
+short menu|C/
+short radio group|C/
+short radio button|C/
+partial button|C/X/Z,N/B,R/N, / , ,N/W, R+*/B,BR+*/W,
+partial checkbox|C/X/Z,W+/B,R/N, / , ,N/W, R+*/B,BR+*/W,
+partial combo|C/X/Z,W+/B,R/N, / ,W/N,N/W, R+*/B,BR+*/W,
+partial listbox|C/X/Z,W+/B,R/N, / ,W/N,N/W, R+*/B,BR+*/W,
+partial menu|C/X/Z,W/B,R/W, / ,N+/W,N/W, R+*/B,BR+*/W,
+partial radio group|C/X/Z,W/B,R/N, / , ,N/W, R+*/B,BR+*/W,
+partial radio button|C/X/Z,W+/B,R/N, / ,W/N,N/W, R+*/B,BR+*/W,
+custom button|C/W/N,G/R,R/B,W+/N,,,,
+custom checkbox|C/W/N,G/R,R/B,W+/N,,,,
+custom combo|C/W/N,W/N,W/N,G/R,B/G,R/B,W+/N,R/B
+custom listbox|C/W/N,W/N,W/N,G/R,B/G,R/B,W+/N,
+custom menu|C/W/N,G/R,W+/N,G/R,R/B,B/G,,
+custom radio group|C/B/G,R/B,W+/N,,,,,
+custom radio button|C/W/N,W/N,G/R,G/R,R/B,R/B,W+/N,
+custom numeric defaults|C/R/B,G/R,B/G,W+/N,W/N
+bright and blinking button|C/BR+/G,N+/B,G*+/BR,W/BR,,,,
+bright and blinking checkbox|C/BR+/G,N+/B,G*+/BR,W/BR,,,,
+bright and blinking combo|C/BR+/G,BR+/G,BR+/G,N+/B,GR+/R,G*+/BR,W/BR,G*+/BR
+bright and blinking listbox|C/BR+/G,BR+/G,BR+/G,N+/B,GR+/R,G*+/BR,W/BR,
+bright and blinking menu|C/BR+/G,N+/B,W/BR,N+/B,G*+/BR,GR+/R,,
+bright and blinking radio group|C/GR+/R,G*+/BR,W/BR,,,,,
+bright and blinking radio button|C/BR+/G,BR+/G,N+/B,N+/B,G*+/BR,G*+/BR,W/BR,
+canonical system color spelling|C/G*+/BR
+custom mixed|C/BR+/G,N+/G,R/BR,N+/B,W/N,GR+/R,B/R,
+screen glyph and attribute bytes|A/{N/80}{N/45}{N/81}{N/218}
+reset button|C/W/N,N/W,W+/N,W+/N,,,,
+reset checkbox|C/W/N,W+/N,W/N,W+/N,,,,
+reset combo|C/W/N,W+/N,W+/N,N/W,W/N,W/N,W+/N,W/N
+reset listbox|C/W/N,W+/N,W+/N,N/W,W/N,W/N,W+/N,
+reset menu|C/N/W,W/N,W+/W,W+/N,N+/W,W/N,,
+reset radio group|C/W/N,W/N,W+/N,,,,,
+reset radio button|C/W/N,W+/N,W+/N,N/W,W/N,W/N,W+/N,
+extra palette pair button|C/N/W,N/W,W/N,N/N,,,,
+extra palette pair checkbox|C/N/W,N/W,W/N,N/N,,,,
+extra palette pair combo|C/N/W,N/W,N/W,N/W,N/N,W/N,N/N,W/N
+extra palette pair listbox|C/N/W,N/W,N/W,N/W,N/N,W/N,N/N,
+extra palette pair menu|C/N/W,N/W,N/N,N/W,W/N,N/N,,
+extra palette pair radio group|C/N/N,W/N,N/N,,,,,
+extra palette pair radio button|C/N/W,N/W,N/W,N/W,W/N,W/N,N/N,
+extra pair is outside numeric defaults|ERROR/BASE/1132/array access
+extra pair retained after shorter palette|C/R/B
+fifth defaults independently of extra pair|C/B/R
