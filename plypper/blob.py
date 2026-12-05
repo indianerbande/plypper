@@ -260,6 +260,4 @@ BLOB_FUNCTIONS = {
     "BLOBROOTDELETE": lambda vm: root_put(vm, ""),
     "BLOBROOTLOCK": DB_INFO[207],
     "BLOBROOTUNLOCK": DB_INFO[208],
-    "DBINFO": db_info,
-    "DBFIELDINFO": db_field_info,
 }

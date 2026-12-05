@@ -1,0 +1,18 @@
+invalid relation without code|A/{C/}{N/0.00}
+invalid relation with string|A/{C/}{N/0.00}
+relation index -1|A/{C/}{N/0.00}{C/PARENT}
+relation index  0|A/{C/FIELD->CODE}{N/2.00}{C/CHILD1}
+relation index  1|A/{C/FIELD->CODE}{N/2.00}{C/CHILD1}
+relation index  2|A/{C/FIELD->CODE}{N/3.00}{C/CHILD2}
+relation index  3|A/{C/}{N/0.00}{C/PARENT}
+relation count|N/2.00
+with decimals|A/{C/FIELD->CODE}{N/3.00}
+at first parent|A/{N/2.00}{N/1.00}{C/first 2 }{C/second 2}
+aliased relation|A/{C/FIELD->CODE}{N/3.00}{N/2.00}{N/0.00}{N/2.00}
+at next parent|A/{N/1.00}{N/2.00}{C/first 1 }{C/second 1}
+remove when child closes|A/{N/1.00}{C/FIELD->CODE}{N/3.00}{C/}{N/0.00}
+clear|A/{N/0.00}{C/}{N/0.00}
+explicit expression|A/{C/custom display}{N/3.00}{N/1.00}
+relation source spacing|A/{C/FIELD -> CODE  +  0}{N/3.00}
+filter source spacing|C/FIELD -> CODE>=0 .AND. (CODE+1)>0
+aliased field info|A/{C/CODE}{N/8.00}

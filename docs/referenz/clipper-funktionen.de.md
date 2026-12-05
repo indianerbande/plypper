@@ -95,6 +95,9 @@ Die Signaturen zeigen die in Plypper verfügbaren Aufrufe im dokumentierten Prof
 | `BOF()`, `EOF()`, `FOUND()`, `DELETED()` | Melden Anfangsgrenze, Endgrenze, Treffer der Suche und Löschmarkierung als logische Werte. |
 | `RECNO()`, `LASTREC()`, `RECCOUNT()` | Liefern die aktuelle Datensatznummer bzw. die physische Datensatzanzahl. |
 | `DBSTRUCT()` | Liefert ein Array von Feldbeschreibungen mit Name, Typ, Länge und Dezimalstellen. |
+| `FCOUNT()`, `DBFIELDINFO(nTyp, nFeld)` | Geben die Feldanzahl bzw. Name, Typ, Länge oder Dezimalstellen eines Feldes zurück. |
+| `DBINFO(nTyp)`, `DBRECORDINFO(nTyp [, nSatz])` | Fragen Tabellen- und Datensatzdaten ab, darunter Pufferstatus, Sperren und die Position im aktiven Index. [DBFNTX-Vergleich](../../referenz/dos/fall225/README.de.md) |
+| `DBRELATION(nRelation)`, `DBRSELECT(nRelation)` | Liefern den Ausdruck bzw. die Nummer des Zielarbeitsbereichs einer Relation. [DOS-Vergleich](../../referenz/dos/fall226/README.de.md) |
 | `FIELDNAME(nFeld)`, `FIELDPOS(cName)` | Lesen den Feldnamen bzw. die einsbasierte Feldposition. |
 | `FIELDGET(nFeld)`, `FIELDPUT(nFeld, xWert)` | Lesen bzw. schreiben das Feld des aktuellen Datensatzes. |
 | `DBSETFILTER(bBedingung [, cText])`, `DBCLEARFILTER()`, `DBFILTER()` | Setzen bzw. löschen den Filter oder geben dessen gespeicherten Ausdruckstext zurück. |
@@ -118,6 +121,7 @@ Die Signaturen zeigen die in Plypper verfügbaren Aufrufe im dokumentierten Prof
 | `DBREINDEX()` | Baut die geöffneten Indizes neu. |
 | `DBSEEK(xSchluessel [, lSoft [, lLast]])` | Sucht im aktiven Index und liefert den Trefferstatus. Mit `lLast` wird der letzte gleiche Schlüssel gesucht. |
 | `ORDSCOPE(nSeite [, xGrenze])` | Liest oder setzt die Schlüsselgrenze. Seite 0 steht für oben, Seite 1 für unten. `NIL` als zweites Argument löscht die Grenze. |
+| `DBORDERINFO(nTyp [, cDatei [, xOrdnung]])` | Liest Ordnungsdaten wie Namen, Ausdrücke, Position und Anzahl. [NTX- und CDX-Vergleich](../../referenz/dos/fall227/README.de.md) |
 | `ORDDESCEND([xTag [, cDatei [, lAbsteigend]]])` | Fragt die Richtung der aktiven Ordnung ab oder setzt sie. Die aktuelle Implementierung bezieht sich auf den aktiven Index. |
 | `ORDDESTROY(cTag [, cDatei])` | Entfernt einen CDX-Tag. |
 

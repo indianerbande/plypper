@@ -1,0 +1,43 @@
+DbInfo no work area|C/ERROR/DBCMD/2001/DBINFO/35/D--
+DbFieldInfo no work area|C/ERROR/DBCMD/2001/DBFIELDINF/35/D--
+DbRecordInfo no work area|C/ERROR/DBCMD/2001/DBRECORDIN/35/D--
+empty area state|A/{L/T}{L/T}{L/T}{N/1.00}
+updated after replace|A/{L/T}{L/T}{L/T}
+updated after explicit commit|A/{L/F}{L/T}
+buffer after goto|A/{L/F}{L/F}{L/F}
+buffer after reading field|A/{C/M   }{L/T}
+updated after delete|L/T
+updated after unlock|L/F
+DBF capabilities|A/{L/T}{L/T}{C/.DBF}
+sizes and date|A/{N/194.00}{N/32.00}{L/T}
+file name and memo|A/{C/CATALOG.DBF}{C/.DBT}{N/512.00}
+alias and field count|A/{C/CAT}{N/5.00}{L/T}
+no delimiter for DBF|A/{U/}{U/}
+driver versions|A/{C/3.19}{C/3.19}
+field 1|A/{C/KEY}{C/C}{N/4.00}{N/0.00}
+field 2|A/{C/AMOUNT}{C/N}{N/8.00}{N/2.00}
+field 3|A/{C/ACTIVE}{C/L}{N/1.00}{N/0.00}
+field 4|A/{C/STAMP}{C/D}{N/8.00}{N/0.00}
+field 5|A/{C/NOTE}{C/M}{N/10.00}{N/0.00}
+field outside structure|A/{U/}{U/}
+field invalid argument|C/ERROR/DBCMD/1031/DBFIELDINF/1/---
+field setting ignored|C/KEY
+table info invalid argument|C/ERROR/DBCMD/1034/DBINFO/1/---
+table unsupported code|U/
+physical record -1|A/{L/F}{L/F}{N/32.00}{N/-1.00}{N/1.00}
+physical record  0|A/{L/F}{L/F}{N/32.00}{N/0.00}{N/1.00}
+physical record  1|A/{L/F}{L/F}{N/32.00}{N/1.00}{N/1.00}
+physical record  2|A/{L/T}{L/F}{N/32.00}{N/2.00}{N/1.00}
+physical record  3|A/{L/F}{L/F}{N/32.00}{N/3.00}{N/1.00}
+physical record  4|A/{L/F}{L/F}{N/32.00}{N/4.00}{N/1.00}
+physical record  5|A/{L/F}{L/F}{N/32.00}{N/5.00}{N/1.00}
+record invalid argument|C/ERROR/DBCMD/1032/DBRECORDIN/1/---
+record unsupported code|N/93.00
+individual lock|A/{L/F}{L/T}{A/{N/2.00}}{L/F}{N/1.00}
+file lock|A/{L/F}{L/F}{A/}{L/T}{N/0.00}
+filter text|C/FIELD->AMOUNT >= 0
+indexed ordinal and unchanged physical cursor|A/{N/2.00}{N/1.00}{N/2.00}{N/1.00}{N/3.00}{N/2.00}
+found state|A/{L/T}{L/F}
+end state|A/{L/T}{L/T}{L/T}{N/2.00}{N/2.00}{N/0.00}
+exclusive with explicit path|A/{L/F}{L/T}{L/F}{C/.\CATALOG.DBF}
+readonly still reports driver capability|A/{L/T}{L/F}

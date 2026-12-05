@@ -25,6 +25,15 @@ def spell(token):
     return token.spelling or token.value
 
 
+def source_text(tokens):
+    parts = [spell(tokens[0])]
+    for previous, token in zip(tokens, tokens[1:]):
+        gap = token.column - previous.column - len(spell(previous))
+        parts.append(" " * gap if gap >= 0 and previous.spelling and token.spelling else " ")
+        parts.append(spell(token))
+    return "".join(parts)
+
+
 def expansion_key(items):
     return tuple((item.kind, item.value, spell(item)) for item in items)
 
@@ -212,7 +221,7 @@ class Rule:
                     elif item.mode == "smart":
                         yield from smart_strings(value)
                     elif item.mode == "quote" and value:
-                        text = " ".join(map(spell, value))
+                        text = source_text(value)
                         yield Token("string", f'"{text}"')
                     elif item.mode == "dump":
                         text = " ".join(map(spell, value))

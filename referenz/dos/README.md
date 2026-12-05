@@ -188,6 +188,9 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - [Case 222 · CA-Clipper · Memo positions](fall222/README.md)
 - [Case 223 · EXTEND · Directories and drives](fall223/README.md)
 - [Case 224 · EXTEND · Color pairs and default palettes](fall224/README.md)
+- [Case 225 · CLIPPER · Table, field and record information](fall225/README.md)
+- [Case 226 · CLIPPER · Relations and target work areas](fall226/README.md)
+- [Case 227 · CLIPPER · Order information for NTX and CDX](fall227/README.md)
 - [ObjectDB · DOS reference](objectdb/README.md)
 
 ## Original Tools examples

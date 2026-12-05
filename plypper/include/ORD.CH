@@ -1,0 +1,20 @@
+#ifndef _ORD_CH
+#define _ORD_CH
+
+#define DBOI_CONDITION 1
+#define DBOI_EXPRESSION 2
+#define DBOI_POSITION 3
+#define DBOI_RECNO 4
+#define DBOI_NAME 5
+#define DBOI_NUMBER 6
+#define DBOI_BAGNAME 7
+#define DBOI_BAGEXT 8
+#define DBOI_INDEXNAME DBOI_BAGNAME
+#define DBOI_INDEXEXT DBOI_BAGEXT
+#define DBOI_ORDERCOUNT 9
+#define DBOI_FILEHANDLE 10
+#define DBOI_ISCOND 11
+#define DBOI_ISDESC 12
+#define DBOI_UNIQUE 13
+
+#endif

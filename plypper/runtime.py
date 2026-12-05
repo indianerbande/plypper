@@ -41,6 +41,7 @@ from .oop import Decision, Desktop, Message, OopObject, OopSystem, PromptMenu, W
 from .dio52 import DIO_PRG_PROFILES, DIO_PROFILES, show_scoreboard
 from .dio_support import DIO_RUNTIME, descend
 from .reicom import REICOM_FUNCTIONS, REICOM_REFERENCES
+from .rdd_info import RDD_INFO_FUNCTIONS
 from .rcoop import RCOOP_FUNCTIONS, RCOOP_LINK_NAMES, RCOOP_REFERENCES
 from .rcoop_errors import handle_error as rcoop_error_handler
 from .oop_library import OOP_FUNCTIONS, OOP_REFERENCE_FUNCTIONS
@@ -1930,7 +1931,7 @@ class Runtime:
     def dbsetrelation(self, child, block, text="", additive=True):
         if block is None:
             raise RuntimeFault("A DBF relation requires a codeblock")
-        self.work_areas.set_relation(child, self.area_action(block), additive=additive)
+        self.work_areas.set_relation(child, self.area_action(block), text, additive=additive)
 
     def db_eval(self, block, where=None, stop=None, count=None, record=None, rest=False):
         if block is None:
@@ -2773,6 +2774,7 @@ class Runtime:
 BUILTINS = {
     **EXTEND_FUNCTIONS,
     **BLOB_FUNCTIONS,
+    **RDD_INFO_FUNCTIONS,
     **DBX_FUNCTIONS,
     **TOOLS_SETTINGS,
     **PRINTER_FUNCTIONS,

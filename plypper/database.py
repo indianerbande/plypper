@@ -1,10 +1,13 @@
 """DBF work areas with physical and indexed record navigation."""
 
+from collections.abc import Callable
 from contextlib import contextmanager, nullcontext
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from functools import partial, wraps
 from itertools import groupby
 from operator import attrgetter
+import os
+from pathlib import PureWindowsPath
 import struct
 
 from .cdx import CdxKey, CdxTag, encode_cdx, read_cdx
@@ -31,6 +34,13 @@ EXTENDED_STRUCTURE = (
 )
 
 
+@dataclass(frozen=True)
+class Relation:
+    child: int
+    key: Callable
+    text: str
+
+
 class TransferFileError(OSError):
     def __init__(self, path):
         super().__init__(str(path))
@@ -44,7 +54,7 @@ def database_write(action):
             result = action(area, *args, **kwargs)
             if area.shared:
                 try:
-                    area.flush()
+                    area.flush(preserve_buffer=True)
                 except OSError:
                     area.reload_shared(force=True)
                     raise
@@ -87,6 +97,9 @@ class Database:
         self.dirty = False
         self.dirty_indexes = set()
         self.alias = ""
+        self.open_name = ""
+        self.buffer_valid = False
+        self.record_updated = False
         self.on_move = on_move
         self.key_compiler = key_compiler
         self.key_record = None
@@ -119,7 +132,7 @@ class Database:
         finally:
             lease.close()
 
-    def use(self, driver, name, alias, read_only, shared=False):
+    def use(self, driver, name, alias, read_only, shared=False, *, source_name=None):
         requested = self.check_driver(driver)
         driver, memo_extension = self.driver_configuration(requested)
         self.close()
@@ -144,6 +157,9 @@ class Database:
         self.driver, self.indexes = driver, indexes
         self.requested_driver, self.open_memo_extension = requested, memo_extension
         self.alias = alias
+        self.open_name = os.fspath(name if source_name is None else source_name).replace("/", "\\")
+        if not PureWindowsPath(self.open_name).suffix:
+            self.open_name += path.suffix.upper()
         self.read_only = read_only
         self.shared = shared
         self.go_top()
@@ -207,15 +223,18 @@ class Database:
     def index(self):
         return self.indexes[self.order - 1] if self.order else None
 
-    def flush(self, *, force=False):
-        if not self.dirty or (self.defer_flush and not force):
+    def flush(self, *, force=False, preserve_buffer=False):
+        if self.defer_flush and not force:
             return
-        related = self.index_writes(self.indexes, self.dirty_indexes)
-        self.area().write(related)
-        self.dirty = False
-        self.dirty_indexes.clear()
-        if self.shared:
-            self.file_version = self.disk_version(self.table.path)
+        if self.dirty:
+            related = self.index_writes(self.indexes, self.dirty_indexes)
+            self.area().write(related)
+            self.dirty = False
+            self.dirty_indexes.clear()
+            if self.shared:
+                self.file_version = self.disk_version(self.table.path)
+        if not preserve_buffer:
+            self.record_updated = False
 
     def close(self, *, flush=True):
         if flush:
@@ -235,7 +254,8 @@ class Database:
         self.eof_override = None
         self.found = self.read_only = self.shared = self.dirty = False
         self.dirty_indexes.clear()
-        self.alias = ""
+        self.alias = self.open_name = ""
+        self.buffer_valid = self.record_updated = False
         self.filter = self.locator = None
         self.filter_text = ""
         self.read_guard = nullcontext
@@ -299,6 +319,8 @@ class Database:
             self.order = next((order for order, tag in enumerate(indexes, 1)
                                if (tag.path, tag.name) == previous_tag), 0)
         self.position, self.off_order_record = self.record_position(recno)
+        self.buffer_valid = not self.has_record()
+        self.record_updated = False
         self.file_version = self.disk_version(path)
         self.dirty = False
         self.dirty_indexes.clear()
@@ -326,6 +348,7 @@ class Database:
             return self.locks.lock_table()
 
     def unlock(self):
+        self.record_updated = False
         if self.locks is not None:
             self.locks.unlock()
 
@@ -386,6 +409,7 @@ class Database:
         record = bytearray(b" " * table.record_size)
         position, off_order = self.insert_record(table, record, unlock_all)
         self.move_to(position, off_order=off_order)
+        self.buffer_valid = self.record_updated = True
 
     @database_write
     def append_transfer_record(self, source, original, fields):
@@ -394,6 +418,7 @@ class Database:
             record = table.transfer_record(source, original, fields)
             position, off_order = self.insert_record(table, record, unlock_all=True)
         self.move_to(position, off_order=off_order)
+        self.buffer_valid = self.record_updated = True
 
     def insert_record(self, table, record, unlock_all):
         position = len(table.records)
@@ -417,6 +442,7 @@ class Database:
         self.refresh()
         table = self.area()
         field = table.field(number)
+        self.buffer_valid = True
         if not self.has_record():
             return table.field_value(field, b" " * field.length)
         return table.field_value(field, table.records[self.recno() - 1][field.span])
@@ -462,6 +488,7 @@ class Database:
                 else:
                     self.position, self.off_order_record = new_position, None
         self.dirty = True
+        self.buffer_valid = self.record_updated = True
         self.notify_moved()
 
     def insert_key(self, index, key, recno):
@@ -493,6 +520,7 @@ class Database:
                 else:
                     record[0] = marker
                     self.dirty = True
+                    self.buffer_valid = self.record_updated = True
 
     def delete(self):
         self.set_deleted(True)
@@ -536,6 +564,7 @@ class Database:
         if self.key_record is not None:
             return self.key_record[1][0] == ord("*")
         self.refresh()
+        self.buffer_valid = True
         return self.has_record() and self.area().records[self.recno() - 1][0] == ord("*")
 
     def is_deleted(self, position):
@@ -559,11 +588,13 @@ class Database:
 
     def evaluate_at(self, position, evaluator):
         saved = self.position, self.off_order_record, self.bof_hit, self.eof_override, self.found
+        buffer = self.buffer_valid, self.record_updated
         self.position, self.off_order_record, self.bof_hit, self.eof_override = position, None, False, None
         try:
             return evaluator()
         finally:
             self.position, self.off_order_record, self.bof_hit, self.eof_override, self.found = saved
+            self.buffer_valid, self.record_updated = buffer
 
     def set_filter(self, condition=None, text=""):
         self.area()
@@ -980,6 +1011,8 @@ class Database:
         self.position, self.bof_hit, self.eof_override = position, bof, eof
         self.off_order_record = off_order
         self.found = False
+        self.buffer_valid = not self.has_record()
+        self.record_updated = False
         self.notify_moved()
 
     def notify_moved(self):
@@ -1003,8 +1036,9 @@ class Database:
 
     def go_to(self, record):
         self.refresh()
-        position, off_order = self.record_position(int(record))
-        self.move_to(position, off_order=off_order)
+        record = int(record)
+        position, off_order = self.record_position(record)
+        self.move_to(position, bof=not 1 <= record <= self.lastrec(), off_order=off_order)
 
     def record_position(self, record):
         count = self.record_count()
@@ -1140,7 +1174,7 @@ class WorkAreas:
         self.selected = area or self.next_free()
 
     def alias(self, number=None):
-        area = self.current if number is None else self.areas.get(number)
+        area = self.current if number is None or number == 0 else self.areas.get(number)
         return area.alias if area is not None else ""
 
     def create(self, name, definitions, driver=None):
@@ -1457,13 +1491,13 @@ class WorkAreas:
                 if area.alias == alias or (area.table.path.resolve() == path and not (shared and area.shared)):
                     raise ValueError(f"DBF table or alias is already open: {alias}")
         self.close_area()
-        self.current.use(driver, path, alias, read_only, shared)
+        self.current.use(driver, path, alias, read_only, shared, source_name=name)
 
     def close_area(self):
         self.current.close()
         self.clear_relations()
         for parent, children in tuple(self.relations.items()):
-            self.relations[parent] = [item for item in children if item[0] != self.selected]
+            self.relations[parent] = [relation for relation in children if relation.child != self.selected]
 
     def close_alias(self, alias):
         previous = self.selected
@@ -1511,7 +1545,25 @@ class WorkAreas:
     def clear_relations(self):
         self.relations.pop(self.selected, None)
 
-    def set_relation(self, child, key, *, additive=True):
+    def relation_at(self, ordinal):
+        if type(ordinal) not in NUMERIC_TYPES:
+            return None
+        ordinal = int(ordinal)
+        if ordinal < 0:
+            return None
+        relations = self.relations.get(self.selected, ())
+        index = max(1, ordinal) - 1
+        return relations[index] if index < len(relations) else None
+
+    def relation_text(self, ordinal=None):
+        relation = self.relation_at(ordinal)
+        return relation.text if relation is not None else ""
+
+    def relation_target(self, ordinal=None):
+        relation = self.relation_at(ordinal)
+        return relation.child if relation is not None else 0
+
+    def set_relation(self, child, key, text="", *, additive=True):
         parent = self.selected
         child = self.area_number(child)
         pending = [child]
@@ -1519,10 +1571,10 @@ class WorkAreas:
             candidate = pending.pop()
             if candidate == parent:
                 raise ValueError("Circular DBF relation")
-            pending.extend(number for number, _ in self.relations.get(candidate, ()))
+            pending.extend(relation.child for relation in self.relations.get(candidate, ()))
         previous = self.relations.get(parent, ())
         relations = list(previous) if additive else []
-        relations.append((child, key))
+        relations.append(Relation(child, key, text if isinstance(text, str) else ""))
         self.relations[parent] = relations
         try:
             self.refresh_relations(parent)
@@ -1531,13 +1583,13 @@ class WorkAreas:
             raise
 
     def refresh_relations(self, parent):
-        for number, key in self.relations.get(parent, ()):
+        for relation in self.relations.get(parent, ()):
             source = self.areas[parent]
-            target = self.areas[number]
+            target = self.areas[relation.child]
             if not source.has_record():
                 target.go_to(target.lastrec() + 1)
             else:
-                value = key()
+                value = relation.key()
                 if target.index is not None:
                     target.seek(value, soft=False)
                 elif type(value) in NUMERIC_TYPES:
@@ -1553,6 +1605,7 @@ DATABASE_FUNCTIONS = {
     "ORDDESCEND": Database.order_descending,
     "ORDDESTROY": Database.destroy_order,
     "FIELDNUM": Database.tools_field_number,
+    "FCOUNT": lambda area: len(area.table.fields) if area.table is not None else 0,
     "FIELDTYPE": lambda area, number=None: area.tools_field_info(number, "kind", ""),
     "FIELDSIZE": lambda area, number=None: area.tools_field_info(number, "length", 0),
     "FIELDDECI": lambda area, number=None: area.tools_field_info(number, "decimals", 0),
@@ -1621,6 +1674,8 @@ WORK_AREA_FUNCTIONS = {
     "ALIAS": WorkAreas.alias,
     "DBSEEK": WorkAreas.seek,
     "DBCLEARRELATION": WorkAreas.clear_relations,
+    "DBRELATION": WorkAreas.relation_text,
+    "DBRSELECT": WorkAreas.relation_target,
     "_PLYPPER_SET_DELETED": WorkAreas.set_deleted,
     "_PLYPPER_SET_EXCLUSIVE": WorkAreas.set_exclusive,
     "_PLYPPER_SET_UNIQUE": WorkAreas.set_unique,

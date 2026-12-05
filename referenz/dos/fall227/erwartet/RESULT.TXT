@@ -1,0 +1,33 @@
+no work area|C/ERROR/DBCMD/2001/DBORDERINF/35/D--
+no order metadata|A/{N/0.00}{N/3.00}{C/}{C/.NTX}{N/0.00}
+invalid operation|C/ERROR/DBCMD/1033/DBORDERINF/1/---
+NTX  1|C/
+NTX  2|C/FIELD->CODE
+NTX  3|N/1.00
+NTX  4|N/2.00
+NTX  5|C/BYCODE
+NTX  6|N/1.00
+NTX  7|C/BYCODE.NTX
+NTX  8|C/.NTX
+NTX  9|N/2.00
+NTX 11|L/F
+NTX 12|L/F
+NTX 13|L/F
+NTX named other order|A/{C/FIELD->NAME}{N/2.00}{N/2.00}{C/BYCODE}
+NTX other order by number|A/{C/BYNAME}{C/FIELD->NAME}{N/1.00}
+NTX order count per bag|A/{N/1.00}{N/1.00}
+NTX position setting ignored|A/{N/1.00}{N/2.00}{N/1.00}
+NTX after last|A/{N/0.00}{N/4.00}
+CDX  1|C/
+CDX  2|C/FIELD->CODE
+CDX  3|N/1.00
+CDX  4|L/F
+CDX  5|C/BYCODE
+CDX  6|N/1.00
+CDX  7|C/FOX
+CDX  8|C/.CDX
+CDX  9|N/2.00
+CDX 11|L/F
+CDX 12|L/F
+CDX 13|L/F
+CDX conditional active tag|A/{C/FIELD->CODE>1}{C/FIELD->NAME}{C/BYNAME}{N/2.00}{L/T}{N/1.00}

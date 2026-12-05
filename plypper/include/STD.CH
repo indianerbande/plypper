@@ -76,6 +76,7 @@
 #command SET FILTER TO <condition> => DbSetFilter(<{condition}>, <"condition">)
 #command SET FILTER TO => DbClearFilter()
 #command CONTINUE => _Plypper_Continue()
+#command SET RELATION ADDITIVE TO <key> INTO <alias> => DbSetRelation(<"alias">, <{key}>, <"key">, .T.)
 #command SET RELATION TO <key> INTO <alias> [<add:ADDITIVE>] => DbSetRelation(<"alias">, <{key}>, <"key">, <.add.>)
 #command SET RELATION TO => DbClearRelation()
 #command ? => QOut()

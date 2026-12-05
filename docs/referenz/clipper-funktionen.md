@@ -95,6 +95,9 @@ The signatures show the calls available in Plypper's documented profiles. Databa
 | `BOF()`, `EOF()`, `FOUND()`, `DELETED()` | Report the beginning or end boundary, a search match, or a deletion mark as logical values. |
 | `RECNO()`, `LASTREC()`, `RECCOUNT()` | Return the current record number or the physical record count. |
 | `DBSTRUCT()` | Returns field descriptions containing each field's name, type, width, and number of decimal places. |
+| `FCOUNT()`, `DBFIELDINFO(nType, nField)` | Return the field count or a field’s name, type, length or decimal places. |
+| `DBINFO(nType)`, `DBRECORDINFO(nType [, nRecord])` | Query table and record information, including buffer state, locks and the position in the active index. [DBFNTX comparison](../../referenz/dos/fall225/README.md) |
+| `DBRELATION(nRelation)`, `DBRSELECT(nRelation)` | Return a relation’s expression or target work area number. [DOS comparison](../../referenz/dos/fall226/README.md) |
 | `FIELDNAME(nField)`, `FIELDPOS(cName)` | Return a field name or its one-based position, respectively. |
 | `FIELDGET(nField)`, `FIELDPUT(nField, xValue)` | Read or write a field in the current record, respectively. |
 | `DBSETFILTER(bCondition [, cText])`, `DBCLEARFILTER()`, `DBFILTER()` | Set or clear a filter, or return the stored text of its expression. |
@@ -118,6 +121,7 @@ The signatures show the calls available in Plypper's documented profiles. Databa
 | `DBREINDEX()` | Rebuilds the open indexes. |
 | `DBSEEK(xKey [, lSoft [, lLast]])` | Looks up a key in the active index and reports whether it matched. With `lLast`, it looks for the last occurrence of an equal key. |
 | `ORDSCOPE(nSide [, xBoundary])` | Reads or sets the key boundary. Use 0 for the top and 1 for the bottom. Pass `NIL` as the second argument to clear it. |
+| `DBORDERINFO(nType [, cFile [, xOrder]])` | Reads order information such as names, expressions, position and count. [NTX and CDX comparison](../../referenz/dos/fall227/README.md) |
 | `ORDDESCEND([xTag [, cFile [, lDescending]]])` | Reads or sets the direction of the active order. The current implementation acts on the active index. |
 | `ORDDESTROY(cTag [, cFile])` | Removes a CDX tag. |
 
