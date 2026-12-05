@@ -102,7 +102,7 @@ class Table:
     memo: MemoFile | None
 
     @classmethod
-    def create(cls, path, definitions, *, cdx=False, mdx=False, memo_block=None):
+    def create(cls, path, definitions, *, cdx=False, mdx=False, memo_block=None, memo_extension=None):
         fields = []
         descriptors = bytearray()
         record_size = 1
@@ -123,18 +123,19 @@ class Table:
             raise ValueError("Duplicate DBF field name")
         memo = None
         if any(field.kind == "M" for field in fields):
-            if cdx:
-                memo = FptMemoFile.create(path, memo_block)
+            if cdx or memo_extension is not None:
+                memo = FptMemoFile.create(path, memo_block, extension=memo_extension)
             else:
                 memo = (MdxMemoFile if mdx else MemoFile).create(path)
         if mdx:
             header[0] = DBF_MDX_MEMO if memo is not None else DBF_MDX
         else:
-            header[0] = (DBF_FPT if cdx else DBF_MEMO) if memo is not None else DBF_OEM
+            memo_header = DBF_FPT if cdx and memo_extension is None else DBF_MEMO
+            header[0] = memo_header if memo is not None else DBF_OEM
         return cls(path, fields, header, record_size, [], memo)
 
     @classmethod
-    def read(cls, path, *, cdx=False, mdx=False, recover=True):
+    def read(cls, path, *, cdx=False, mdx=False, memo_extension=None, recover=True):
         if recover:
             recover_table(path)
         data = path.read_bytes()
@@ -143,6 +144,8 @@ class Table:
         if mdx:
             table_types.add(DBF_MDX)
             memo_types[DBF_MDX_MEMO] = MdxMemoFile
+        if memo_extension is not None:
+            memo_types[DBF_MEMO] = FptMemoFile
         if len(data) < HEADER_SIZE or data[0] not in table_types | memo_types.keys():
             raise ValueError(f"Unsupported DBF header in {path}")
         count, header_size, record_size = struct.unpack_from("<IHH", data, 4)
@@ -174,7 +177,10 @@ class Table:
         memo_type = memo_types.get(data[0])
         if has_memo != (memo_type is not None):
             raise ValueError(f"Inconsistent DBF memo declaration: {path}")
-        memo = memo_type.read(path) if memo_type is not None else None
+        if memo_type is FptMemoFile:
+            memo = memo_type.read(path, extension=memo_extension)
+        else:
+            memo = memo_type.read(path) if memo_type is not None else None
         return cls(path, fields, bytearray(data[:header_size]), record_size, records, memo)
 
     def pending_files(self):

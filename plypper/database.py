@@ -20,6 +20,7 @@ from .storage import FilePaths, atomic_write, data_path, journal_path, recover_t
 
 
 INDEX_EXTENSIONS = {"DBFCDX": ".CDX", "DBFMDX": ".MDX", "DBFNDX": ".NDX", "DBFNTX": ".NTX"}
+RDD_DRIVERS = INDEX_EXTENSIONS.keys() | {"_DBFCDX", "DBFMEMO"}
 COMPOUND_DRIVERS = {"DBFCDX", "DBFMDX"}
 
 
@@ -56,6 +57,10 @@ class Database:
         self.paths = paths if paths is not None else FilePaths()
         self.table = None
         self.driver = "DBFNTX"
+        self.requested_driver = self.driver
+        self.memo_super = "DBFNTX"
+        self.memo_extension = ""
+        self.open_memo_extension = None
         self.indexes = []
         self.order = 0
         self.order_scopes = {}
@@ -92,7 +97,7 @@ class Database:
 
     @contextmanager
     def creating_table(self, name, definitions, driver, *, protect_structural_index=False):
-        driver = self.check_driver(driver)
+        driver, memo_extension = self.driver_configuration(driver)
         cdx, mdx = driver == "DBFCDX", driver == "DBFMDX"
         path = self.paths.location(name, ".DBF")
         if self.table is not None and self.table.path.resolve() == path.resolve():
@@ -104,14 +109,16 @@ class Database:
                 raise ValueError("Cannot recreate a DBF while its structural CDX exists")
             if mdx and data_path(path.with_suffix(".MDX"), "").exists():
                 raise ValueError("Cannot recreate a DBF while its production MDX exists")
-            table = Table.create(path, definitions, cdx=cdx, mdx=mdx, memo_block=self.memo_block)
+            table = Table.create(path, definitions, cdx=cdx, mdx=mdx, memo_block=self.memo_block,
+                                 memo_extension=memo_extension)
             yield table
             table.write()
         finally:
             lease.close()
 
     def use(self, driver, name, alias, read_only, shared=False):
-        driver = self.check_driver(driver)
+        requested = self.check_driver(driver)
+        driver, memo_extension = self.driver_configuration(requested)
         self.close()
         path = self.paths.location(name, ".DBF", search=True)
         if not path.is_file():
@@ -119,7 +126,8 @@ class Database:
         lease = TableLocks(path, shared)
         try:
             with lease.serialize("write"):
-                table = Table.read(path, cdx=driver == "DBFCDX", mdx=driver == "DBFMDX")
+                table = Table.read(path, cdx=driver == "DBFCDX", mdx=driver == "DBFMDX",
+                                   memo_extension=memo_extension)
                 self.table, self.alias = table, alias
                 self.driver = driver
                 indexes = self.structural_indexes(table) if driver in COMPOUND_DRIVERS else []
@@ -130,6 +138,7 @@ class Database:
             raise
         self.table, self.locks, self.file_version = table, lease, version
         self.driver, self.indexes = driver, indexes
+        self.requested_driver, self.open_memo_extension = requested, memo_extension
         self.alias = alias
         self.read_only = read_only
         self.shared = shared
@@ -137,13 +146,18 @@ class Database:
 
     @staticmethod
     def check_driver(driver):
-        if isinstance(driver, str):
+        if isinstance(driver, str) and driver.upper() in RDD_DRIVERS:
             name = driver.upper()
-            if name in ("DBFCDX", "_DBFCDX"):
-                return "DBFCDX"
-            if name in ("DBFNTX", "DBFNDX", "DBFMDX"):
-                return name
+            return "DBFCDX" if name == "_DBFCDX" else name
         raise ValueError(f"Unsupported database driver: {driver}")
+
+    def driver_configuration(self, driver):
+        driver = self.check_driver(driver)
+        if driver == "DBFMEMO":
+            base = self.check_driver(self.memo_super)
+            # The original MDX driver retains its own dBASE IV memo storage.
+            return base, None if base == "DBFMDX" else (self.memo_extension or ".DBV")
+        return driver, None
 
     def structural_path(self, table):
         return data_path(table.path.with_suffix(self.index_extension()), "").resolve()
@@ -255,7 +269,7 @@ class Database:
         if not force and not journal_path(path).exists() and self.file_version == self.disk_version(path):
             return
         cdx, mdx = self.driver == "DBFCDX", self.driver == "DBFMDX"
-        table = Table.read(path, cdx=cdx, mdx=mdx)
+        table = Table.read(path, cdx=cdx, mdx=mdx, memo_extension=self.open_memo_extension)
         if cdx:
             paths = dict.fromkeys(index.path for index in self.indexes if index.path != self.structural_path(table))
             indexes = self.structural_indexes(table)
@@ -436,7 +450,7 @@ class Database:
         memo = None
         if table.memo is not None:
             if isinstance(table.memo, FptMemoFile):
-                memo = FptMemoFile.create(table.path, table.memo.block_size)
+                memo = table.memo.cleared()
             elif isinstance(table.memo, MdxMemoFile):
                 memo = MdxMemoFile.create(table.path)
             else:
@@ -1020,6 +1034,8 @@ class WorkAreas:
         self.unique = False
         self.default_driver = "DBFNTX"
         self.memo_block_size = None
+        self.memo_super = "DBFNTX"
+        self.memo_extension = ""
 
     @property
     def current(self):
@@ -1033,6 +1049,8 @@ class WorkAreas:
             self.areas[self.selected].hide_deleted = self.hide_deleted
             self.areas[self.selected].default_unique = self.unique
             self.areas[self.selected].memo_block = self.memo_block_size
+            self.areas[self.selected].memo_super = self.memo_super
+            self.areas[self.selected].memo_extension = self.memo_extension
         return self.areas[self.selected]
 
     def next_free(self):
@@ -1140,7 +1158,8 @@ class WorkAreas:
         return [by_name[field] for field in names if field in by_name]
 
     def copy_structure(self, name, fields):
-        self.create(name, self.selected_structure(self.current, fields), self.current.driver)
+        source = self.current
+        self.create(name, self.selected_structure(source, fields), self.transfer_driver())
 
     def copy_structure_extended(self, name):
         source = self.current
@@ -1303,12 +1322,38 @@ class WorkAreas:
 
     def index_extension(self):
         area = self.current
-        return area.index_extension() if area.table is not None else INDEX_EXTENSIONS[self.default_driver]
+        if area.table is not None:
+            return area.index_extension()
+        driver, _ = area.driver_configuration(self.default_driver)
+        return INDEX_EXTENSIONS[driver]
+
+    def transfer_driver(self, driver=None):
+        area = self.current
+        if driver is None:
+            driver = (self.default_driver if "DBFMEMO" in (self.default_driver, area.requested_driver)
+                      else area.driver)
+        return Database.check_driver(driver)
 
     def set_default_driver(self, driver=None):
         previous = "_DBFCDX" if self.default_driver == "DBFCDX" else self.default_driver
         if driver is not None:
             self.default_driver = Database.check_driver(driver)
+        return previous
+
+    def set_memo_super(self, driver=None):
+        previous = self.memo_super
+        if isinstance(driver, str) and driver.upper() in RDD_DRIVERS - {"DBFMEMO", "DBFCDX"}:
+            self.memo_super = driver.upper()
+            for area in self.areas.values():
+                area.memo_super = self.memo_super
+        return previous
+
+    def set_memo_extension(self, extension=None):
+        previous = self.memo_extension
+        if isinstance(extension, str):
+            self.memo_extension = extension
+            for area in self.areas.values():
+                area.memo_extension = extension
         return previous
 
     def area_number(self, selector):
@@ -1496,6 +1541,7 @@ WORK_AREA_FUNCTIONS = {
     "__DBCOPYSTRUCT": WorkAreas.copy_structure,
     "__DBCOPYSTRUCTEXT": WorkAreas.copy_structure_extended,
     "RDDSETDEFAULT": WorkAreas.set_default_driver,
+    "MEMOSETSUPER": WorkAreas.set_memo_super,
     "INDEXEXT": WorkAreas.index_extension,
     "DBCLOSEAREA": WorkAreas.close_area,
     "_PLYPPER_CLOSE_ALIAS": WorkAreas.close_alias,

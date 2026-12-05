@@ -39,7 +39,7 @@ class IndexedCommitTest(unittest.TestCase):
             self.assertEqual(read_index(ntx, Table.read(dbf)).entries, [(b"ZEBRA   ", 1)])
 
     def test_open_recovers_an_interrupted_memo_and_index_commit(self):
-        for driver in ("DBFNTX", "DBFCDX", "DBFNDX", "DBFMDX"):
+        for driver in ("DBFNTX", "DBFCDX", "DBFNDX", "DBFMDX", "DBFMEMO"):
             with self.subTest(driver=driver):
                 self.check_interrupted_commit(driver)
 
@@ -52,10 +52,11 @@ class IndexedCommitTest(unittest.TestCase):
             left.mkdir()
             right.mkdir()
             dbf = root / "items.dbf"
-            suffix = {"DBFCDX": ".CDX", "DBFNTX": ".ntx", "DBFNDX": ".ndx", "DBFMDX": ".MDX"}[driver]
+            suffix = {"DBFCDX": ".CDX", "DBFNTX": ".ntx", "DBFNDX": ".ndx",
+                      "DBFMDX": ".MDX", "DBFMEMO": ".ntx"}[driver]
             first = (root if compound else left) / ("items" + suffix)
             second = right / ("lookup" + suffix)
-            memo = dbf.with_suffix(".FPT" if cdx else ".DBT")
+            memo = dbf.with_suffix({"DBFCDX": ".FPT", "DBFMEMO": ".DBV"}.get(driver, ".DBT"))
             area = Database()
             area.create(dbf, [("KEY", "C", 8, 0), ("NOTE", "M", 10, 0)], driver)
             area.use(driver, dbf, "ITEMS", False)

@@ -41,6 +41,7 @@ The program calculates the total for three items at 12.50 each. The terminal dis
 | BASECLS.LIB | [Classes and compatibility coverage](docs/referenz/basecls.md) | [Compare points and containers with DOS](referenz/dos/fall188/README.md) |
 | DBFNDX.LIB | [Driver and compatibility coverage](docs/referenz/dbfndx.md) | [DOS comparison](referenz/dos/fall209/README.md) |
 | DBFMDX.LIB | [Driver and compatibility coverage](docs/referenz/dbfmdx.md) | [DOS comparison](referenz/dos/fall211/README.md) |
+| DBFMEMO.LIB | [Driver and compatibility coverage](docs/referenz/dbfmemo.md) | [DOS comparison](referenz/dos/fall213/README.md) |
 | OBJECTDB.LIB | [Profile and compatibility](referenz/dos/objectdb/README.md) | [DOS comparisons](referenz/dos/objectdb/TRANSACT.PRG) |
 
 ## Install and use the toolchain

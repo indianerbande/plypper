@@ -86,7 +86,7 @@ def journal_path(table):
 
 
 DOS_BACKUPS = (".~BF", ".~BT", ".~BR")
-SAME_STEM_COMPANIONS = (".DBT", ".FPT", *DOS_BACKUPS, ".IDX", *(f".NT{i}" for i in range(10)),
+SAME_STEM_COMPANIONS = (".DBT", ".DBV", ".FPT", *DOS_BACKUPS, ".IDX", *(f".NT{i}" for i in range(10)),
                         *(f".K{i:02}" for i in range(1, 100)))
 
 

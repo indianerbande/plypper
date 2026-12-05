@@ -4,7 +4,7 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
-from plypper.database import Database
+from plypper.database import Database, WorkAreas
 
 
 HOLD_RECORD = """
@@ -24,6 +24,41 @@ area.close()
 
 
 class SharedDatabaseTest(unittest.TestCase):
+    def test_dbfmemo_refresh_uses_the_memo_extension_selected_at_open(self):
+        with TemporaryDirectory() as directory:
+            dbf = Path(directory) / "items.dbf"
+            index = dbf.with_suffix(".ntx")
+            areas = WorkAreas()
+            areas.set_default_driver("DBFMEMO")
+            areas.set_memo_extension(".FPT")
+            areas.create(dbf, [("KEY", "C", 8, 0), ("NOTE", "M", 10, 0)])
+            areas.use(name=dbf)
+            area = areas.current
+            area.append()
+            area.field_put(1, "ALFA")
+            area.field_put(2, "Before")
+            area.create_index(index, "KEY")
+            areas.close_area()
+
+            try:
+                areas.use(name=dbf, alias="READER", shared=True, read_only=True)
+                reader = areas.current
+                reader.set_index(index)
+                reader.set_order(1)
+                areas.use(new_area=True, name=dbf, alias="WRITER", shared=True)
+                writer = areas.current
+                writer.set_index(index)
+                writer.set_order(1)
+                self.assertEqual(areas.set_memo_extension(""), ".FPT")
+                self.assertTrue(writer.lock_record())
+                writer.field_put(1, "ZEBRA")
+                writer.field_put(2, "After" * 250)
+                writer.unlock()
+                self.assertTrue(reader.seek("ZEBRA", soft=False))
+                self.assertEqual(reader.field_get(2), "After" * 250)
+            finally:
+                areas.close_all()
+
     def test_processes_respect_record_locks_and_see_index_updates(self):
         for driver, suffix in (("DBFNTX", ".ntx"), ("DBFNDX", ".ndx"), ("DBFMDX", ".mdx")):
             with self.subTest(driver=driver):

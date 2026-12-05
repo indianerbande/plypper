@@ -1854,7 +1854,7 @@ def link(routines, builtins, *, debug=False, link_names=None):
             initializers.append(name)
 
     known = definitions.keys() | builtins
-    dependencies = known | announcements | {"DBFNTX", "DBFNDX", "DBFMDX", "DBFCDX", "_DBFCDX"}
+    dependencies = known | announcements | {"DBFNTX", "DBFNDX", "DBFMDX", "DBFCDX", "_DBFCDX", "DBFMEMO"}
     uses_classy = any(routine.classy for routine in routines)
     version = FORMAT_VERSION if uses_classy else 1
     # RCOOP's error log includes Clipper procedure names and source line numbers.

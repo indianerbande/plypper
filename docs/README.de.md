@@ -22,6 +22,7 @@ Neu bei Plypper? [Kompiliere und starte das Einstiegsprojekt](../README.de.md#er
 | BASECLS.LIB | [Klassen und Kompatibilitätsstand](referenz/basecls.de.md) | [Punkte und Container gegen DOS vergleichen](../referenz/dos/fall188/README.de.md) |
 | DBFNDX.LIB | [Treiber und Kompatibilitätsstand](referenz/dbfndx.de.md) | [DOS-Vergleich](../referenz/dos/fall209/README.de.md) |
 | DBFMDX.LIB | [Treiber und Kompatibilitätsstand](referenz/dbfmdx.de.md) | [DOS-Vergleich](../referenz/dos/fall211/README.de.md) |
+| DBFMEMO.LIB | [Treiber und Kompatibilitätsstand](referenz/dbfmemo.de.md) | [DOS-Vergleich](../referenz/dos/fall213/README.de.md) |
 
 ## Bestehende Projekte
 

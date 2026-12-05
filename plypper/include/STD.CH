@@ -113,6 +113,7 @@
 #command SET VIDEOMODE TO <mode> => Set(40, <mode>)
 #command SET FUNCTION <key> TO <text> => _Plypper_Set_Function(<key>, <text>)
 #command SET MEMOBLOCK TO <size> => _Plypper_Memo_Block(<size>)
+#command SET MFILEEXT TO <extension> => Set(42, <extension>)
 #command SET WRAP ON => Set(35, .T.)
 #command SET WRAP OFF => Set(35, .F.)
 #command SET CURSOR ON => SetCursor(1)

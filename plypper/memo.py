@@ -1,4 +1,4 @@
-"""DBFNTX and DBFCDX memo storage."""
+"""DBT, FPT, and FlexFile memo storage."""
 
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -153,25 +153,51 @@ class MdxMemoFile(MemoFile):
 FPT_HEADER = 512
 FPT_BLOCK = 64
 FPT_TEXT = 1
+FLEX_MARKER = b"FlexFile3\x03"
+FLEX_HEADER = FPT_HEADER * 2
 
 
 class FptMemoFile(MemoFile):
     @classmethod
-    def create(cls, dbf, block_size=None):
-        header_size = FPT_HEADER if block_size is None else FPT_HEADER * 2
+    def create(cls, dbf, block_size=None, *, extension=None):
+        header_size = FPT_HEADER if block_size is None and extension is None else FLEX_HEADER
+        path = cls.memo_path(dbf, extension)
+        return cls.empty(path, header_size, block_size, flex=extension is not None)
+
+    @classmethod
+    def empty(cls, path, header_size, block_size, *, flex):
         block_size = FPT_BLOCK if block_size is None else block_size
         first_block = (header_size + block_size - 1) // block_size
         data = bytearray(first_block * block_size)
         struct.pack_into(">I2xH", data, 0, first_block, block_size)
-        return cls(data_path(dbf.with_suffix(".FPT"), ".FPT"), data, True)
+        if flex:
+            data[FPT_HEADER:FPT_HEADER + len(FLEX_MARKER)] = FLEX_MARKER
+        return cls(path, data, True)
 
     @classmethod
-    def read(cls, dbf):
-        path = data_path(dbf.with_suffix(".FPT"), ".FPT")
+    def read(cls, dbf, *, extension=None):
+        path = cls.memo_path(dbf, extension)
         data = bytearray(path.read_bytes())
         if len(data) < FPT_HEADER or struct.unpack_from(">H", data, 6)[0] < 8:
             raise ValueError(f"Invalid FPT memo header: {path}")
-        return cls(path, data, False)
+        memo = cls(path, data, False)
+        if memo.flex and len(data) < FLEX_HEADER:
+            raise ValueError(f"Truncated FlexFile memo header: {path}")
+        return memo
+
+    @staticmethod
+    def memo_path(dbf, extension):
+        extension = ".FPT" if extension is None else extension
+        if extension.upper() not in (".FPT", ".DBV"):
+            raise ValueError(f"Unsupported DBFMEMO extension: {extension}")
+        return data_path(dbf.with_suffix(extension), "")
+
+    @property
+    def flex(self):
+        return self.data[FPT_HEADER:FPT_HEADER + len(FLEX_MARKER)] == FLEX_MARKER
+
+    def cleared(self):
+        return self.empty(self.path, FLEX_HEADER, self.block_size, flex=self.flex)
 
     @property
     def block_size(self):
@@ -182,7 +208,7 @@ class FptMemoFile(MemoFile):
         if not pointer:
             return ""
         start = pointer * self.block_size
-        if start < FPT_HEADER or start + 8 > len(self.data):
+        if start < (FLEX_HEADER if self.flex else FPT_HEADER) or start + 8 > len(self.data):
             raise ValueError(f"Invalid FPT memo pointer {pointer}: {self.path}")
         kind, length = struct.unpack_from(">II", self.data, start)
         if kind != FPT_TEXT or start + 8 + length > len(self.data):

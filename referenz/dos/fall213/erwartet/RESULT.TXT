@@ -1,0 +1,19 @@
+startup super|DBFNTX
+default before|DBFNTX
+super result|DBFNTX
+super query|DBFNTX
+default after|DBFMEMO
+extension|.NTX
+driver|DBFNTX
+expression|CODE
+fpt/dbv|TF
+EMPTY|0||
+LONG|703|ABAB|END
+SHORT|4|Tiny|iny
+LONG|T|T|F|1|LONG|703
+LO|T|T|F|1|LONG|703
+MISSING|F|F|F|3|SHORT|4
+TOOLONG|F|F|T|4||0
+dbv|T|Default extension
+copy|Default extension
+legacy dbt|T

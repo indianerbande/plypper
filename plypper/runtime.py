@@ -19,7 +19,7 @@ from .clipper_tools import SEARCH_FUNCTIONS, TOOLS_FUNCTIONS, TOOLS_REFERENCE_AR
 from .classy import (SCALAR_CLASSES, ClassDefinition, ClassInstance, ClassScopeError, ClassSymbol, SuperReceiver,
                      UnknownMessage, check_visibility, class_receiver, has_visibility, variable_slot, variable_storage)
 from .compiler import FORMAT, FORMAT_VERSION, compile_macro, macro_tokens
-from .database import DATABASE_FUNCTIONS, WORK_AREA_FUNCTIONS, Database, TransferFileError, WorkAreas
+from .database import DATABASE_FUNCTIONS, RDD_DRIVERS, WORK_AREA_FUNCTIONS, Database, TransferFileError, WorkAreas
 from .dbf import FieldTypeError, is_dbf
 from .dbedit import dbedit
 from .dates import ClipperDate, DateSettings, date_name, date_part, weekday
@@ -1212,6 +1212,8 @@ class Runtime:
             return previous
         if option == 40:
             return self.video_mode(value)
+        if option == 42:
+            return self.work_areas.set_memo_extension(value)
         if option in (19, 22):
             return self.set_output_file(option, value, append)
         if option == 20:
@@ -1564,7 +1566,7 @@ class Runtime:
 
     def display_value(self, value):
         kind = type(value)
-        if kind is str:
+        if kind in (str, MemoText):
             return value
         if kind is bool:
             return ".T." if value else ".F."
@@ -2107,7 +2109,7 @@ class Runtime:
             operation = "APPEND FROM" if importing else "COPY TO"
             return self.signal_error(operation, 2001, description="Workarea not in use", gencode=35,
                                      subsystem="DBCMD", substitute=False, default=True)
-        driver = area.check_driver(area.driver if driver is None else driver)
+        driver = self.work_areas.transfer_driver(driver)
         while True:
             try:
                 if importing:
@@ -2243,7 +2245,7 @@ class Runtime:
     def db_use(self, *args):
         driver = args[1] if len(args) > 1 else None
         name = args[2] if len(args) > 2 else None
-        if driver not in (None, "") and (not isinstance(driver, str) or driver.upper() not in ("DBFNTX", "DBFNDX", "DBFMDX", "DBFCDX", "_DBFCDX")):
+        if driver not in (None, "") and (not isinstance(driver, str) or driver.upper() not in RDD_DRIVERS):
             return self.signal_error("DBUSEAREA", 1015, list(args), subsystem="DBCMD", substitute=False)
         while True:
             try:

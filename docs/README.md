@@ -22,6 +22,7 @@ New to Plypper? Start by compiling and running the [first project](../README.md#
 | BASECLS.LIB | [Classes and compatibility coverage](referenz/basecls.md) | [Compare points and containers with DOS](../referenz/dos/fall188/README.md) |
 | DBFNDX.LIB | [Driver and compatibility coverage](referenz/dbfndx.md) | [DOS comparison](../referenz/dos/fall209/README.md) |
 | DBFMDX.LIB | [Driver and compatibility coverage](referenz/dbfmdx.md) | [DOS comparison](../referenz/dos/fall211/README.md) |
+| DBFMEMO.LIB | [Driver and compatibility coverage](referenz/dbfmemo.md) | [DOS comparison](../referenz/dos/fall213/README.md) |
 
 ## Existing projects
 
