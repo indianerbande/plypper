@@ -74,9 +74,12 @@ The signatures show the calls available in Plypper's documented profiles. Databa
 | `MEMOREAD(cFile)` | Reads a text file into a string. |
 | `DIRCHANGE(cDirectory)`, `DIRMAKE(cDirectory)`, `DIRREMOVE(cDirectory)` | Change, create, or remove a directory. |
 | `DISKCHANGE([cDrive])`, `DISKNAME()` | Change or report the drive in the host profile, respectively. |
+| `CURDIR([cDrive])` | Returns the current directory without the drive letter or surrounding backslashes. |
+| `DISKSPACE([nDrive])`, `ISDISK(cDrive)` | Report free space in bytes or check whether a drive letter is available. |
+| `MAKEDIR(cDirectory)` | Creates a directory and returns 0 or the DOS error code. |
 | `GETENV(cName)` | Reads a host environment variable or returns an empty string. |
 
-[File modes](../../plypper/include/FILEIO.CH) · [File operations](../../referenz/dos/fall11) · [Directories and drives](clipper-tools.md#files-and-directories)
+[File modes](../../plypper/include/FILEIO.CH) · [File operations](../../referenz/dos/fall11) · [Directories and drives](clipper-tools.md#files-and-directories) · [EXTEND.LIB under DOS](../../referenz/dos/fall223/README.md)
 
 ## Databases, fields, and locks
 

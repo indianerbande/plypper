@@ -23,7 +23,7 @@ from .compiler import FORMAT, FORMAT_VERSION, compile_macro, macro_tokens
 from .database import DATABASE_FUNCTIONS, RDD_DRIVERS, WORK_AREA_FUNCTIONS, Database, TransferFileError, WorkAreas
 from .dbf import FieldTypeError, is_dbf
 from .dbxstore import DBX_FUNCTIONS, DbxStores
-from .extend import EXTEND_FUNCTIONS
+from .extend import EXTEND_FUNCTIONS, EXTEND_OVERRIDES
 from .dbedit import dbedit
 from .dates import ClipperDate, DateSettings, date_name, date_part, weekday
 from .file_io import (
@@ -499,6 +499,8 @@ class Runtime:
             function = OOP_FUNCTIONS[name]
         elif self.library_profile == "tpc" and name in TPC_FUNCTIONS:
             function = TPC_FUNCTIONS[name]
+        elif self.library_profile == "extend" and name in EXTEND_OVERRIDES:
+            function = EXTEND_OVERRIDES[name]
         else:
             function = BUILTINS.get(name)
         if function is not None:

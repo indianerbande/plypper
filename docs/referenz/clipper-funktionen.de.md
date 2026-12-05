@@ -74,9 +74,12 @@ Die Signaturen zeigen die in Plypper verfügbaren Aufrufe im dokumentierten Prof
 | `MEMOREAD(cDatei)` | Liest eine Textdatei als Zeichenkette. |
 | `DIRCHANGE(cOrdner)`, `DIRMAKE(cOrdner)`, `DIRREMOVE(cOrdner)` | Wechseln, erstellen oder entfernen ein Verzeichnis. |
 | `DISKCHANGE([cLaufwerk])`, `DISKNAME()` | Wechseln bzw. lesen das Laufwerk im Hostprofil. |
+| `CURDIR([cLaufwerk])` | Gibt das aktuelle Verzeichnis ohne Laufwerksbuchstaben und äußere Backslashes zurück. |
+| `DISKSPACE([nLaufwerk])`, `ISDISK(cLaufwerk)` | Lesen den freien Speicher in Bytes oder prüfen, ob der Laufwerksbuchstabe vorhanden ist. |
+| `MAKEDIR(cOrdner)` | Erstellt ein Verzeichnis und gibt 0 oder den DOS-Fehlercode zurück. |
 | `GETENV(cName)` | Liest den Wert einer Host-Umgebungsvariablen oder liefert eine leere Zeichenkette. |
 
-[Dateioperationen](../../referenz/dos/fall11) · [Verzeichnisse und Laufwerke](clipper-tools.de.md#dateien-und-verzeichnisse)
+[Dateioperationen](../../referenz/dos/fall11) · [Verzeichnisse und Laufwerke](clipper-tools.de.md#dateien-und-verzeichnisse) · [EXTEND.LIB unter DOS](../../referenz/dos/fall223/README.de.md)
 
 ## Datenbanken, Felder und Sperren
 

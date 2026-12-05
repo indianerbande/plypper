@@ -60,17 +60,17 @@ def change_disk(directories, value=None):
         return directories.change(letter + ":.") == 0
 
 
-def disk_capacity(value=None, *, free=False):
+def disk_capacity(value=None, *, free=False, missing=0):
     if mapped_image(value) is not None:
-        return image_query(value, "free" if free else "size")
+        return image_query(value, "free" if free else "size", missing=missing)
     path = disk_path(value, exact=True)
     if path is None:
-        return 0
+        return missing
     try:
         with disk_errors_as_return_values():
             space = disk_usage(path)
     except OSError:
-        return 0
+        return missing
     return space.free if free else space.total
 
 

@@ -1,0 +1,50 @@
+drive spelling|L/T
+cwd spelling|L/T
+IsDisk missing argument|L/F
+IsDisk invalid|L/F
+IsDisk mounted|L/T
+IsDisk without media|L/T
+drive unchanged after probes|L/T
+DiskChange missing argument|L/F
+DiskChange invalid|L/F
+drive unchanged after failure|L/T
+current drive accepts a name suffix|L/T
+current drive remains selected|L/T
+space current positive|L/T
+space default number|L/T
+space nonnumeric defaults|L/T
+space FAT12|N/1457664
+space low byte and truncation|N/1457664
+space drive without media|C/BASE/2018/21/D--
+space invalid byte|C/BASE/2018/21/D--
+MakeDir NIL|N/-1
+MakeDir empty|N/3
+DirChange NIL|N/-1
+DirChange empty|N/3
+DirRemove NIL|N/-1
+DirRemove empty|N/2
+make mixed case|N/0
+make existing directory|N/5
+make existing file|N/3
+make missing parent|N/3
+make nested directory|N/0
+change nested mixed case|N/0
+nested cwd|C/TREE\CHILD
+CurDir NIL|L/T
+CurDir numeric|L/T
+CurDir invalid|C/
+CurDir empty|C/
+CurDir independent of SET DEFAULT|C/TREE\CHILD
+remove current|N/16
+directory change affects file calls|L/T
+leave nested directory|N/0
+cwd restored|L/T
+file in its new directory|L/T
+change missing|N/3
+remove regular file|N/3
+remove nonempty directory|N/5
+erase using DOS path|N/0
+remove child|N/0
+remove parent|N/0
+remove missing|N/3
+space error default|N/0

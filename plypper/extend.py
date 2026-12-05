@@ -2,12 +2,16 @@
 
 from decimal import Decimal
 from functools import partial
+import os
+from pathlib import Path
 
 from .dates import ClipperDate
 from .memo_positions import column_position, line_position, position_coordinates
 from .memoedit import HARD_BREAK, SOFT_BREAK
 from .numeric import NUMERIC_TYPES, number_text, parse_number
-from .tool_system import get_environment
+from .storage import FilePaths
+from .tool_fat import mapped_image
+from .tool_system import change_disk, disk_capacity, disk_path, drive_letter, get_environment, host_drive_type
 
 
 SOUNDEX_DIGITS = {
@@ -139,6 +143,53 @@ def default_path(vm):
     return path if not path or path.endswith("\\") else path + "\\"
 
 
+def dos_drive(value):
+    return drive_letter(value[:1]) if isinstance(value, str) else ""
+
+
+def current_directory(vm, drive=None):
+    if not isinstance(drive, str):
+        name = vm.directories.name()
+    elif letter := dos_drive(drive):
+        name = vm.directories.name(letter)
+    else:
+        name = ""
+    return name.strip("\\")
+
+
+def disk_space(vm, drive=None):
+    number = int(drive) & 0xFF if type(drive) in NUMERIC_TYPES else 0
+    if number <= 26:
+        letter = chr(64 + number) if number else None
+        space = disk_capacity(letter, free=True, missing=None)
+        if space is not None:
+            return space
+    vm.signal_error("", 2018, description="Open error", gencode=21, substitute=False, default=True)
+    return 0
+
+
+def directory_command(vm, name=None, *, action):
+    if not isinstance(name, str):
+        return -1
+    if not name and action == "remove":
+        return 2
+    if ":" in name and (os.name != "nt" or len(name) <= 2):
+        return 3
+    previous = Path.cwd() if action == "change" else None
+    status = -vm.directories.modify(name, action)
+    if action == "change" and status == 0 and Path.cwd().drive != previous.drive:
+        # DOS changes the named drive's directory without selecting the drive.
+        os.chdir(previous)
+    if action == "make" and status == 5 and FilePaths.native(name).is_file():
+        return 3
+    return status
+
+
+def is_disk(vm, drive=None):
+    letter = dos_drive(drive)
+    return bool(letter) and (mapped_image(letter) is not None or host_drive_type(disk_path(letter)) > 1)
+
+
 def array_directory(vm, mask=None, names=None, sizes=None, dates=None, times=None, attributes=None):
     mask = mask if isinstance(mask, str) and mask else "*.*"
     if not any(char in mask for char in "\\/:"):
@@ -164,7 +215,10 @@ EXTEND_FUNCTIONS = {
     "FKLABEL": lambda vm, key: "F" + vm.str(key).lstrip(" ") if 0 < key <= 40 else "",
     "GETE": lambda vm, name=None: get_environment(name),
     "DEFPATH": default_path,
-    "MAKEDIR": lambda vm, name: -vm.directories.make(name),
+    "MAKEDIR": partial(directory_command, action="make"),
+    "CURDIR": current_directory,
+    "DISKSPACE": disk_space,
+    "ISDISK": is_disk,
     "HARDCR": lambda vm, text: text.replace(SOFT_BREAK, HARD_BREAK),
     "MEMOTRAN": memo_tran,
     "MEMOLINE": memo_line,
@@ -181,4 +235,12 @@ EXTEND_FUNCTIONS = {
     "RAT": lambda vm, search, text: text.rfind(search) + 1 if search else 0,
     "READKEY": read_key,
     "SOUNDEX": soundex,
+}
+
+
+# These names also exist in Clipper Tools. The selected library supplies them.
+EXTEND_OVERRIDES = {
+    "DIRCHANGE": partial(directory_command, action="change"),
+    "DIRREMOVE": partial(directory_command, action="remove"),
+    "DISKCHANGE": lambda vm, drive=None: change_disk(vm.directories, dos_drive(drive)),
 }

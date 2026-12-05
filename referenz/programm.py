@@ -47,7 +47,7 @@ SOURCES = {
     "fall179": (), "fall180": (), "fall182": (),
     "fall188": (), "fall189": (), "fall190": (), "fall191": (), "fall192": (), "fall193": (), "fall194": (),
     "fall195": (), "fall196": (), "fall197": (), "fall198": (), "fall199": (), "fall200": (), "fall201": (), "fall202": (), "fall203": (), "fall204": (), "fall205": (), "fall206": (),
-    "fall219": (), "fall220": (), "fall221": (), "fall222": (),
+    "fall219": (), "fall220": (), "fall221": (), "fall222": (), "fall223": (),
 }
 DIO_SOURCE_CASES = ("fall166", "fall167", "fall170", "fall172", "fall173", "fall176", "fall177",
                     "fall181", "fall183", "fall184", "fall185", "fall186", "fall187")
@@ -370,7 +370,9 @@ def run_original(case, emulator, *, read_from=None, compare_rcoop=False):
             create_diskette(image)
         run_dos(work, emulator, "FATPROG.BAT", timeout=60, fat_image=image)
     else:
-        fat_image = work / "WORK.IMG" if case.name == "fall80" else None
+        fat_image = work / "WORK.IMG" if case.name in ("fall80", "fall223") else None
+        if case.name == "fall223":
+            create_diskette(fat_image)
         run_dos(work, emulator, "PROGRAMM.BAT", timeout=30, fat_image=fat_image)
     require_dos_pass(work)
     link_log = (work / "LINK.LOG").read_bytes()
@@ -496,10 +498,13 @@ def check_program(work, case, reference, emulator=None):
     elif case.name in OOP_CASES:
         environment["PLYPPER_LIBRARY_PROFILE"] = "oop"
         environment["PLYPPER_OOP_DESKTOP"] = "installed"
-    if case.name == "fall143":
+    if case.name in ("fall143", "fall223"):
         image = work / "WORK.IMG"
         create_diskette(image)
         environment["PLYPPER_FAT_A"] = str(image)
+    if case.name == "fall223":
+        environment["PLYPPER_LIBRARY_PROFILE"] = "extend"
+        environment["PLYPPER_FAT_B"] = str(work / "ABSENT.IMG")
     input_bytes = None
     if case.name == "fall136":
         input_bytes = b"".join(data for _, data in window_input())

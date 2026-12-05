@@ -158,7 +158,7 @@ class FileHandles:
 
 
 def erase_file(name):
-    path = data_path(name, "")
+    path = FilePaths.native(os.fspath(name))
     try:
         path.unlink()
     except OSError as exc:
@@ -314,7 +314,7 @@ class DirectoryTools:
     def modify(self, name, action):
         if not isinstance(name, str) or not name or "*" in name or "?" in name:
             return -3
-        path = data_path(name.replace("\\", "/"), "")
+        path = FilePaths.native(name)
         try:
             if action == "change":
                 previous = Path.cwd()

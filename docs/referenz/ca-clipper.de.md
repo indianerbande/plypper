@@ -10,12 +10,13 @@ Die folgenden Vergleichsfälle verwenden die mit CA-Clipper 5.3 ausgelieferten B
 | `CLIPPER.LIB` | `ATAIL()`, `DBTABLEEXT()`, `HEADER()`, `RECSIZE()`, `LUPDATE()`, `DBRLOCKLIST()` und `DBRUNLOCK()` | [Fall 220](../../referenz/dos/fall220/README.de.md) |
 | `EXTEND.LIB` und `CLIPPER.LIB` | `ADIR()`, `DEFPATH()`, `MAKEDIR()` und DOS-Pfade in `FCREATE()` und `FOPEN()` | [Fall 221](../../referenz/dos/fall221/README.de.md) |
 | `EXTEND.LIB` und `CLIPPER.LIB` | `MLPos()`, `MLCToPos()` und `MPosToLC()` | [Fall 222](../../referenz/dos/fall222/README.de.md) |
+| `EXTEND.LIB` | `CurDir()`, `DirChange()`, `DirRemove()`, `DiskChange()`, `DiskName()`, `DiskSpace()`, `IsDisk()`, `MakeDir()` | [Fall 223](../../referenz/dos/fall223/README.de.md) |
 
 `DBRLOCKLIST()` gibt die einzeln gesperrten Datensätze in der Reihenfolge ihrer Sperrung zurück. `DBRUNLOCK(n)` gibt den einzelnen Datensatz frei. `LUPDATE()` liest das DBF-Kopfdatum wie CA-Clipper 5.3 mit der Jahresbasis 1900. `ADIR()` meldet die Zahl der gefundenen Einträge und füllt nur bereits vorhandene Plätze in den übergebenen Arrays. `MAKEDIR()` gibt positive DOS-Fehlercodes zurück.
 
 ```sh
-python3 referenz/programm.py fall219 fall220 fall221 fall222
-python3 referenz/programm.py --dos fall219 fall220 fall221 fall222
+python3 referenz/programm.py fall219 fall220 fall221 fall222 fall223
+python3 referenz/programm.py --dos fall219 fall220 fall221 fall222 fall223
 ```
 
-Offen sind weitere Laufwerks- und Farbfunktionen aus `EXTEND.LIB` sowie zusätzliche RDD- und Bildschirmfunktionen in `CLIPPER.LIB`. [CA-Clipper-5.3-Referenz](https://harbour.github.io/doc/clc53.html)
+Offen sind weitere Farbfunktionen aus `EXTEND.LIB` sowie zusätzliche RDD- und Bildschirmfunktionen in `CLIPPER.LIB`. [CA-Clipper-5.3-Referenz](https://harbour.github.io/doc/clc53.html)

@@ -171,12 +171,12 @@ def open_image(path, *, writable=False):
         yield FatImage(stream)
 
 
-def image_query(drive, name, *, writable=False):
+def image_query(drive, name, *, writable=False, missing=0):
     try:
         with open_image(mapped_image(drive), writable=writable) as image:
             return image.query(name)
     except (OSError, ValueError):
-        return {"ready": False, "serial": -1}.get(name, 0)
+        return {"ready": False, "serial": -1}.get(name, missing)
 
 
 def set_volume(value=None, *, report_error=None):
