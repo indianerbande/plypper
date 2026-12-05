@@ -11,14 +11,16 @@ from .cdx import CdxKey, CdxTag, encode_cdx, read_cdx
 from .dbf import FIELD_NAME, Table
 from .dbf_text import export_line, import_record
 from .locking import TableLockedError, TableLocks
-from .memo import FptMemoFile, MemoFile
+from .mdx import MdxKey, MdxTag, encode_mdx, read_mdx
+from .memo import FptMemoFile, MdxMemoFile, MemoFile
 from .ndx import NdxIndex, NdxKey, read_ndx
 from .ntx import Index, KeyExpression, read_index
 from .numeric import NUMERIC_TYPES
 from .storage import FilePaths, atomic_write, data_path, journal_path, recover_table
 
 
-INDEX_EXTENSIONS = {"DBFCDX": ".CDX", "DBFNDX": ".NDX", "DBFNTX": ".NTX"}
+INDEX_EXTENSIONS = {"DBFCDX": ".CDX", "DBFMDX": ".MDX", "DBFNDX": ".NDX", "DBFNTX": ".NTX"}
+COMPOUND_DRIVERS = {"DBFCDX", "DBFMDX"}
 
 
 EXTENDED_STRUCTURE = (
@@ -90,7 +92,8 @@ class Database:
 
     @contextmanager
     def creating_table(self, name, definitions, driver, *, protect_structural_index=False):
-        cdx = self.check_driver(driver) == "DBFCDX"
+        driver = self.check_driver(driver)
+        cdx, mdx = driver == "DBFCDX", driver == "DBFMDX"
         path = self.paths.location(name, ".DBF")
         if self.table is not None and self.table.path.resolve() == path.resolve():
             raise ValueError(f"DBF table is already open: {name}")
@@ -99,7 +102,9 @@ class Database:
             recover_table(path)
             if (cdx or protect_structural_index) and data_path(path.with_suffix(".CDX"), "").exists():
                 raise ValueError("Cannot recreate a DBF while its structural CDX exists")
-            table = Table.create(path, definitions, cdx=cdx, memo_block=self.memo_block)
+            if mdx and data_path(path.with_suffix(".MDX"), "").exists():
+                raise ValueError("Cannot recreate a DBF while its production MDX exists")
+            table = Table.create(path, definitions, cdx=cdx, mdx=mdx, memo_block=self.memo_block)
             yield table
             table.write()
         finally:
@@ -114,9 +119,10 @@ class Database:
         lease = TableLocks(path, shared)
         try:
             with lease.serialize("write"):
-                table = Table.read(path, cdx=driver == "DBFCDX")
+                table = Table.read(path, cdx=driver == "DBFCDX", mdx=driver == "DBFMDX")
                 self.table, self.alias = table, alias
-                indexes = self.structural_indexes(table) if driver == "DBFCDX" else []
+                self.driver = driver
+                indexes = self.structural_indexes(table) if driver in COMPOUND_DRIVERS else []
                 version = self.disk_version(path)
         except BaseException:
             self.table, self.alias = None, ""
@@ -135,22 +141,33 @@ class Database:
             name = driver.upper()
             if name in ("DBFCDX", "_DBFCDX"):
                 return "DBFCDX"
-            if name in ("DBFNTX", "DBFNDX"):
+            if name in ("DBFNTX", "DBFNDX", "DBFMDX"):
                 return name
         raise ValueError(f"Unsupported database driver: {driver}")
 
-    @staticmethod
-    def structural_path(table):
-        return data_path(table.path.with_suffix(".CDX"), "").resolve()
+    def structural_path(self, table):
+        return data_path(table.path.with_suffix(self.index_extension()), "").resolve()
+
+    def read_bag(self, path, table):
+        reader = read_mdx if self.driver == "DBFMDX" else read_cdx
+        return reader(path, table, self.compile_key)
 
     def structural_indexes(self, table):
         path = self.structural_path(table)
-        return read_cdx(path, table, self.compile_key) if path.is_file() else []
+        if self.driver == "DBFMDX":
+            return self.read_bag(path, table) if table.header[28] & 1 else []
+        return self.read_bag(path, table) if path.is_file() else []
+
+    def encode_bag(self, path, tags, table):
+        if self.driver == "DBFMDX":
+            return encode_mdx(table, tags, production=path == self.structural_path(table))
+        return encode_cdx(tags)
 
     def index_writes(self, indexes, dirty=None):
-        if self.driver == "DBFCDX":
-            return [(path, encode_cdx(list(tags))) for path, tags in groupby(indexes, key=attrgetter("path"))
-                    if dirty is None or path in dirty]
+        if self.driver in COMPOUND_DRIVERS:
+            table = self.area()
+            return [(path, self.encode_bag(path, list(tags), table))
+                    for path, tags in groupby(indexes, key=attrgetter("path")) if dirty is None or path in dirty]
         return [(index.path, index.serialize()) for index in indexes
                 if index.persistent and (dirty is None or index.path in dirty)]
 
@@ -237,19 +254,22 @@ class Database:
         path = self.area().path
         if not force and not journal_path(path).exists() and self.file_version == self.disk_version(path):
             return
-        cdx = self.driver == "DBFCDX"
-        table = Table.read(path, cdx=cdx)
+        cdx, mdx = self.driver == "DBFCDX", self.driver == "DBFMDX"
+        table = Table.read(path, cdx=cdx, mdx=mdx)
         if cdx:
             paths = dict.fromkeys(index.path for index in self.indexes if index.path != self.structural_path(table))
             indexes = self.structural_indexes(table)
             for bag in paths:
-                indexes.extend(read_cdx(bag, table, self.compile_key))
+                indexes.extend(self.read_bag(bag, table))
+        elif mdx:
+            paths = dict.fromkeys(index.path for index in self.indexes)
+            indexes = [tag for bag in paths for tag in self.read_bag(bag, table)]
         else:
             indexes = [index.reload(table, self.compile_key) for index in self.indexes]
         recno = self.recno() if self.has_record() else None
-        previous_tag = (self.index.path, self.index.name) if cdx and self.index is not None else None
+        previous_tag = self.order_identity(self.index) if self.driver in COMPOUND_DRIVERS and self.index is not None else None
         self.table, self.indexes = table, indexes
-        if cdx:
+        if self.driver in COMPOUND_DRIVERS:
             self.order = next((order for order, tag in enumerate(indexes, 1)
                                if (tag.path, tag.name) == previous_tag), 0)
         self.position, self.off_order_record = self.record_position(recno)
@@ -358,7 +378,7 @@ class Database:
         record[:] = updated
         table.memo = candidate.memo
         for index, old_key, key in changes:
-            old_position = index.find_entry(old_key, recno) if old_key is not None else None
+            old_position = index.find_entry(old_key, recno)
             if old_position is not None:
                 index.entries.pop(old_position)
                 self.dirty_indexes.add(index.path)
@@ -376,7 +396,7 @@ class Database:
             return None
         item = (key, recno)
         position = index.insertion_position(key, recno)
-        if index.unique and position < len(index.entries) and index.entries[position][0] == key:
+        if index.unique and position < len(index.entries) and index.same_key(index.entries[position][0], key):
             return None
         index.entries.insert(position, item)
         self.dirty_indexes.add(index.path)
@@ -390,7 +410,7 @@ class Database:
             record = table.records[self.recno() - 1]
             marker = ord("*") if value else ord(" ")
             if record[0] != marker:
-                indexes = self.indexes if self.driver == "DBFCDX" else [
+                indexes = self.indexes if self.driver in COMPOUND_DRIVERS else [
                     index for index in self.indexes if index.depends_on_deletion
                 ]
                 if indexes:
@@ -415,8 +435,12 @@ class Database:
         table = self.writable_table()
         memo = None
         if table.memo is not None:
-            memo = (FptMemoFile.create(table.path, table.memo.block_size) if self.driver == "DBFCDX"
-                    else MemoFile.create(table.path, first_block=2))
+            if isinstance(table.memo, FptMemoFile):
+                memo = FptMemoFile.create(table.path, table.memo.block_size)
+            elif isinstance(table.memo, MdxMemoFile):
+                memo = MdxMemoFile.create(table.path)
+            else:
+                memo = MemoFile.create(table.path, first_block=2)
         self.replace_records(table, [], memo)
 
     def reindex(self, progress=None, every=1):
@@ -578,8 +602,8 @@ class Database:
             raise ValueError("Cannot create an index in a read-only work area")
         if self.shared:
             raise ValueError("Creating an index requires exclusive DBF access")
-        if self.driver == "DBFCDX":
-            raise ValueError("Use INDEX ON ... TAG for a structural CDX")
+        if self.driver in COMPOUND_DRIVERS:
+            raise ValueError(f"Use INDEX ON ... TAG with {self.driver}")
         if self.driver == "DBFNDX" and descending:
             raise ValueError("DBFNDX does not create descending indexes")
         key_type, index_type = (NdxKey, NdxIndex) if self.driver == "DBFNDX" else (KeyExpression, Index)
@@ -597,35 +621,47 @@ class Database:
 
     def create_tag(self, name, expression, block=None, unique=None, descending=False, bag=None,
                    condition="", condition_block=None, progress=None, every=1):
-        if self.driver != "DBFCDX":
-            raise ValueError("INDEX ON ... TAG requires DBFCDX")
+        if self.driver not in COMPOUND_DRIVERS:
+            raise ValueError("INDEX ON ... TAG requires DBFCDX or DBFMDX")
         table = self.writable_table()
         if self.shared:
-            raise ValueError("Creating a CDX tag requires exclusive DBF access")
+            raise ValueError(f"Creating a {self.index_extension()[1:]} tag requires exclusive DBF access")
         name = name.upper()
         if not FIELD_NAME.fullmatch(name):
-            raise ValueError(f"Invalid CDX tag name: {name}")
-        key = CdxKey.bind(expression, table, lambda text: self.compile_key(text, block))
-        path = self.structural_path(table) if not bag else self.paths.location(bag, ".CDX", search=True)
-        if path.suffix.upper() != ".CDX":
-            raise ValueError("A CDX tag file must have the .CDX extension")
+            raise ValueError(f"Invalid {self.index_extension()[1:]} tag name: {name}")
+        key_type, tag_type = (MdxKey, MdxTag) if self.driver == "DBFMDX" else (CdxKey, CdxTag)
+        key = key_type.bind(expression, table, lambda text: self.compile_key(text, block))
+        extension = self.index_extension()
+        path = self.structural_path(table) if not bag else self.paths.location(bag, extension, search=True)
+        if path.suffix.upper() != extension:
+            raise ValueError(f"A {extension[1:]} tag file must have the {extension} extension")
         unique = self.default_unique if unique is None else bool(unique)
         predicate = self.compile_key(condition, condition_block) if condition else None
-        tag = CdxTag(path, key, [], unique, descending, name, condition, predicate).rebuild(
+        tag = tag_type(path, key, [], unique, descending, name, condition, predicate).rebuild(
             table, self.index_progress(progress, every),
         )
         self.flush()
         attached = [item for item in self.indexes if item.path == path]
-        existing = attached or (read_cdx(path, table, self.compile_key) if path.is_file() else [])
+        existing = attached or (self.read_bag(path, table) if path.is_file() else [])
         updated = [item for item in existing if item.name != name] + [tag]
         first = next((number for number, item in enumerate(self.indexes) if item.path == path), len(self.indexes))
         if path == self.structural_path(table):
             first = 0
         indexes = [item for item in self.indexes if item.path != path]
         indexes[first:first] = updated
-        atomic_write(path, encode_cdx(updated))
+        self.write_bag(path, updated, table)
         self.indexes, self.order = indexes, first + len(updated)
         self.go_top()
+
+    def write_bag(self, path, tags, table):
+        data = self.encode_bag(path, tags, table)
+        if self.driver == "DBFMDX" and path == self.structural_path(table):
+            replacement = replace(table, header=table.header.copy())
+            replacement.header[28] |= 1
+            replacement.write([(path, data)])
+            table.header[:] = replacement.header
+        else:
+            atomic_write(path, data)
 
     def index_extension(self):
         return INDEX_EXTENSIONS[self.driver]
@@ -635,6 +671,8 @@ class Database:
         return reader(path, table, self.compile_key)
 
     def set_index(self, name):
+        if self.driver == "DBFMDX":
+            return self.add_indexes(name)
         if self.driver == "DBFCDX":
             return self.set_indexes(name)
         with self.consistent_view():
@@ -649,6 +687,16 @@ class Database:
                 self.go_top()
 
     def set_indexes(self, *names):
+        if self.driver == "DBFMDX":
+            with self.consistent_view():
+                table = self.area()
+                self.flush()
+                paths = list(dict.fromkeys(self.paths.location(name, ".MDX", search=True) for name in names))
+                indexes = [tag for path in paths for tag in self.read_bag(path, table)]
+                record = self.recno()
+                self.indexes, self.order = indexes, 0
+                self.go_to(record)
+            return
         if self.driver == "DBFCDX":
             with self.consistent_view():
                 table = self.area()
@@ -683,6 +731,12 @@ class Database:
             self.go_top()
 
     def add_indexes(self, *names):
+        if self.driver == "DBFMDX":
+            attached = list(dict.fromkeys(str(tag.path) for tag in self.indexes))
+            order = self.order
+            self.set_indexes(*attached, *names)
+            self.set_order(order)
+            return
         if self.driver != "DBFCDX":
             for name in names:
                 self.set_index(name)
@@ -705,7 +759,7 @@ class Database:
                 order = next((i for i in matches if getattr(self.indexes[i - 1], "name", "") == order.upper()), 0)
             elif type(order) is int and order:
                 order = matches[order - 1] if 1 <= order <= len(matches) else 0
-        if self.driver == "DBFCDX" and isinstance(order, str):
+        if self.driver in COMPOUND_DRIVERS and isinstance(order, str):
             order = next((number for number, tag in enumerate(self.indexes, 1) if tag.name == order.upper()), 0)
         if type(order) is not int or not 0 <= order <= len(self.indexes):
             raise ValueError(f"Invalid index order: {order}")
@@ -732,6 +786,8 @@ class Database:
         return range(0 if after is None else after + 1, length)
 
     def order_scope(self, side, *args):
+        if self.driver == "DBFMDX":
+            return args[0] if args else None
         index = self.index
         if index is None or self.driver != "DBFCDX":
             return None
@@ -748,7 +804,7 @@ class Database:
         return previous[0] if previous is not None else None
 
     def order_descending(self, _tag=None, _bag=None, descending=None):
-        if self.driver == "DBFNDX":
+        if self.driver in ("DBFNDX", "DBFMDX"):
             return descending
         index = self.index
         if index is None:
@@ -760,12 +816,12 @@ class Database:
         return previous
 
     def destroy_order(self, name, bag=None):
-        if self.driver != "DBFCDX":
+        if self.driver not in COMPOUND_DRIVERS:
             return None
         if self.shared:
-            raise ValueError("Deleting a CDX tag requires exclusive DBF access")
-        self.writable_table()
-        path = self.paths.location(bag, ".CDX", search=True) if bag else None
+            raise ValueError(f"Deleting a {self.index_extension()[1:]} tag requires exclusive DBF access")
+        table = self.writable_table()
+        path = self.paths.location(bag, self.index_extension(), search=True) if bag else None
         identity = next((self.order_identity(tag) for tag in self.indexes
                          if tag.name == name.upper() and (path is None or path == tag.path)), None)
         if identity is None:
@@ -776,8 +832,8 @@ class Database:
         self.flush()
         remaining = [tag for tag in self.indexes if self.order_identity(tag) != identity]
         tags = [tag for tag in remaining if tag.path == path]
-        if tags:
-            atomic_write(path, encode_cdx(tags))
+        if tags or self.driver == "DBFMDX":
+            self.write_bag(path, tags, table)
         else:
             path.unlink()
         self.indexes = remaining
@@ -788,6 +844,9 @@ class Database:
 
     def index_order(self):
         return self.order
+
+    def index_ord(self):
+        return 0 if self.driver == "DBFMDX" else self.order
 
     def index_name(self, order=None):
         if self.driver == "DBFNTX":
@@ -807,13 +866,14 @@ class Database:
 
     def index_key(self, order=None):
         order = self.order if order is None else order
+        if self.driver == "DBFMDX":
+            return self.indexes[order].key.text if 0 <= order < len(self.indexes) else ""
         return self.indexes[order - 1].key.text if 1 <= order <= len(self.indexes) else ""
 
     def seek(self, key, soft, last=False):
         self.refresh()
         if self.index is None:
             raise ValueError("SEEK requires an active index")
-        layout = self.index.key.layout
         query = self.index.key.encode(key)
         entries = self.index.entries
         if self.reversed_order():
@@ -827,8 +887,7 @@ class Database:
         position = next(candidates, len(entries))
 
         def exact(index):
-            candidate = entries[index][0]
-            return candidate.startswith(query) if layout.kind == "C" else candidate == query
+            return self.index.seek_match(entries[index][0], query)
 
         found = position < len(entries) and exact(position)
         if last and found and self.driver == "DBFCDX":
@@ -1404,8 +1463,10 @@ DATABASE_FUNCTIONS = {
     "RDDNAME": Database.driver_name,
     "DBCLEARINDEX": Database.clear_index,
     "DBSETORDER": Database.set_order,
-    "INDEXORD": Database.index_order,
+    "INDEXORD": Database.index_ord,
+    "ORDNUMBER": Database.index_order,
     "INDEXKEY": Database.index_key,
+    "ORDKEY": Database.index_key,
     "_PLYPPER_SET_INDEXES": Database.set_indexes,
     "_PLYPPER_ADD_INDEXES": Database.add_indexes,
     "DBGOTOP": Database.go_top,

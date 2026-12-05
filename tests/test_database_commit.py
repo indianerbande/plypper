@@ -39,20 +39,21 @@ class IndexedCommitTest(unittest.TestCase):
             self.assertEqual(read_index(ntx, Table.read(dbf)).entries, [(b"ZEBRA   ", 1)])
 
     def test_open_recovers_an_interrupted_memo_and_index_commit(self):
-        for driver in ("DBFNTX", "DBFCDX", "DBFNDX"):
+        for driver in ("DBFNTX", "DBFCDX", "DBFNDX", "DBFMDX"):
             with self.subTest(driver=driver):
                 self.check_interrupted_commit(driver)
 
     def check_interrupted_commit(self, driver):
         cdx = driver == "DBFCDX"
+        compound = cdx or driver == "DBFMDX"
         with TemporaryDirectory() as directory:
             root = Path(directory).resolve()
             left, right = root / "keys", root / "lookup"
             left.mkdir()
             right.mkdir()
             dbf = root / "items.dbf"
-            suffix = {"DBFCDX": ".CDX", "DBFNTX": ".ntx", "DBFNDX": ".ndx"}[driver]
-            first = (root if cdx else left) / ("items" + suffix)
+            suffix = {"DBFCDX": ".CDX", "DBFNTX": ".ntx", "DBFNDX": ".ndx", "DBFMDX": ".MDX"}[driver]
+            first = (root if compound else left) / ("items" + suffix)
             second = right / ("lookup" + suffix)
             memo = dbf.with_suffix(".FPT" if cdx else ".DBT")
             area = Database()
@@ -61,7 +62,7 @@ class IndexedCommitTest(unittest.TestCase):
             area.append()
             area.field_put(1, "ALFA")
             area.field_put(2, "Before the interrupted commit")
-            if cdx:
+            if compound:
                 area.create_tag("BYKEY", "KEY")
                 area.create_tag("REVERSE", "KEY", descending=True, bag=second)
             else:

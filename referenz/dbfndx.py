@@ -25,10 +25,10 @@ def copy_files(source, target, names):
         copyfile(source / name, target / name)
 
 
-def original(library_dir, emulator, case, *, source="CHECK.PRG", inputs=None, files=FILES):
+def original(library_dir, emulator, case, *, source="CHECK.PRG", inputs=None, files=FILES, libraries=LIBRARIES):
     work = run_directory(case.name)
     print(f"DOS-Lauf {work}", flush=True)
-    copy_files(library_dir, work, LIBRARIES)
+    copy_files(library_dir, work, libraries)
     copy_sources(case, work, (source, "programm.lnk"))
     if source != "CHECK.PRG":
         (work / source).rename(work / "CHECK.PRG")

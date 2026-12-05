@@ -2243,7 +2243,7 @@ class Runtime:
     def db_use(self, *args):
         driver = args[1] if len(args) > 1 else None
         name = args[2] if len(args) > 2 else None
-        if driver not in (None, "") and (not isinstance(driver, str) or driver.upper() not in ("DBFNTX", "DBFNDX", "DBFCDX", "_DBFCDX")):
+        if driver not in (None, "") and (not isinstance(driver, str) or driver.upper() not in ("DBFNTX", "DBFNDX", "DBFMDX", "DBFCDX", "_DBFCDX")):
             return self.signal_error("DBUSEAREA", 1015, list(args), subsystem="DBCMD", substitute=False)
         while True:
             try:

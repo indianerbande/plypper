@@ -1,0 +1,3 @@
+EMPTY|0||
+LONG|703|ABAB|END
+SHORT|4|Tiny|iny

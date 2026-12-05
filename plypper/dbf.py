@@ -8,7 +8,7 @@ import re
 import struct
 
 from .dates import ClipperDate
-from .memo import FptMemoFile, MemoFile, MemoText
+from .memo import FptMemoFile, MdxMemoFile, MemoFile, MemoText
 from .numeric import NUMERIC_TYPES, rounded_number
 from .storage import atomic_write_group, data_path, recover_table
 
@@ -18,6 +18,8 @@ FIELD_SIZE = 32
 DBF_OEM = 0x03
 DBF_MEMO = 0x83
 DBF_FPT = 0xF5
+DBF_MDX = 0x0B
+DBF_MDX_MEMO = 0x8B
 FIELD_NAME = re.compile(r"[A-Z_][A-Z0-9_]{0,9}")
 
 
@@ -100,7 +102,7 @@ class Table:
     memo: MemoFile | None
 
     @classmethod
-    def create(cls, path, definitions, *, cdx=False, memo_block=None):
+    def create(cls, path, definitions, *, cdx=False, mdx=False, memo_block=None):
         fields = []
         descriptors = bytearray()
         record_size = 1
@@ -121,17 +123,27 @@ class Table:
             raise ValueError("Duplicate DBF field name")
         memo = None
         if any(field.kind == "M" for field in fields):
-            memo = FptMemoFile.create(path, memo_block) if cdx else MemoFile.create(path)
-        header[0] = (DBF_FPT if cdx else DBF_MEMO) if memo is not None else DBF_OEM
+            if cdx:
+                memo = FptMemoFile.create(path, memo_block)
+            else:
+                memo = (MdxMemoFile if mdx else MemoFile).create(path)
+        if mdx:
+            header[0] = DBF_MDX_MEMO if memo is not None else DBF_MDX
+        else:
+            header[0] = (DBF_FPT if cdx else DBF_MEMO) if memo is not None else DBF_OEM
         return cls(path, fields, header, record_size, [], memo)
 
     @classmethod
-    def read(cls, path, *, cdx=False, recover=True):
+    def read(cls, path, *, cdx=False, mdx=False, recover=True):
         if recover:
             recover_table(path)
         data = path.read_bytes()
-        memo_header = DBF_FPT if cdx else DBF_MEMO
-        if len(data) < HEADER_SIZE or data[0] not in (DBF_OEM, memo_header):
+        memo_types = {DBF_FPT: FptMemoFile} if cdx else {DBF_MEMO: MemoFile}
+        table_types = {DBF_OEM}
+        if mdx:
+            table_types.add(DBF_MDX)
+            memo_types[DBF_MDX_MEMO] = MdxMemoFile
+        if len(data) < HEADER_SIZE or data[0] not in table_types | memo_types.keys():
             raise ValueError(f"Unsupported DBF header in {path}")
         count, header_size, record_size = struct.unpack_from("<IHH", data, 4)
         end = header_size + count * record_size
@@ -159,10 +171,10 @@ class Table:
         if any(record[0] not in b" *" for record in records):
             raise ValueError(f"Invalid DBF record marker in {path}")
         has_memo = any(field.kind == "M" for field in fields)
-        if has_memo != (data[0] == memo_header):
+        memo_type = memo_types.get(data[0])
+        if has_memo != (memo_type is not None):
             raise ValueError(f"Inconsistent DBF memo declaration: {path}")
-        memo_type = FptMemoFile if cdx else MemoFile
-        memo = memo_type.read(path) if has_memo else None
+        memo = memo_type.read(path) if memo_type is not None else None
         return cls(path, fields, bytearray(data[:header_size]), record_size, records, memo)
 
     def pending_files(self):

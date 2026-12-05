@@ -131,6 +131,12 @@ class Index:
             entries = [next(group) for _, group in groupby(entries, key=itemgetter(0))]
         return cls(path, key, entries, unique, descending)
 
+    def same_key(self, left, right):
+        return left == right
+
+    def seek_match(self, candidate, query):
+        return candidate.startswith(query) if self.key.layout.kind == "C" else candidate == query
+
     def record_key(self, table, record, recno):
         return self.key.for_record(table, record, recno)
 
@@ -152,6 +158,8 @@ class Index:
         return bisect_right(self.entries, key.translate(REVERSE_BYTES), key=descending_key)
 
     def find_entry(self, key, recno):
+        if key is None:
+            return None
         start = self.lower_bound(key, recno)
         stop = self._upper_bound_descending(key) if self.descending else start + 1
         try:

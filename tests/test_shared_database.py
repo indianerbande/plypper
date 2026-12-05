@@ -14,6 +14,7 @@ from plypper.database import Database
 area = Database()
 area.use(sys.argv[1], sys.argv[2], 'ITEMS', False, shared=True)
 area.set_index(sys.argv[3])
+area.set_order(1)
 assert area.lock_record()
 print('locked', flush=True)
 sys.stdin.readline()
@@ -24,7 +25,7 @@ area.close()
 
 class SharedDatabaseTest(unittest.TestCase):
     def test_processes_respect_record_locks_and_see_index_updates(self):
-        for driver, suffix in (("DBFNTX", ".ntx"), ("DBFNDX", ".ndx")):
+        for driver, suffix in (("DBFNTX", ".ntx"), ("DBFNDX", ".ndx"), ("DBFMDX", ".mdx")):
             with self.subTest(driver=driver):
                 self.check_shared_index(driver, suffix)
 
@@ -39,7 +40,10 @@ class SharedDatabaseTest(unittest.TestCase):
             area.field_put(1, "ALFA")
             area.append()
             area.field_put(1, "BETA")
-            area.create_index(index, "KEY")
+            if driver == "DBFMDX":
+                area.create_tag("BYKEY", "KEY")
+            else:
+                area.create_index(index, "KEY")
             area.close()
 
             child = Popen([sys.executable, "-c", HOLD_RECORD, driver, dbf, index], stdin=PIPE, stdout=PIPE, stderr=PIPE,
@@ -50,6 +54,7 @@ class SharedDatabaseTest(unittest.TestCase):
                     area.use(driver, dbf, "ITEMS", False)
                 area.use(driver, dbf, "ITEMS", False, shared=True)
                 area.set_index(index)
+                area.set_order(1)
                 self.assertFalse(area.lock_record())
                 self.assertFalse(area.lock_table())
                 with self.assertRaisesRegex(ValueError, "record 1 must be locked"):

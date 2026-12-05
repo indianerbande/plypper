@@ -1,0 +1,8 @@
+desc|U|
+set|L|T
+now|U|
+top|C|ALFA
+scope|C|X050
+top|C|ALFA
+prod seek|L|F
+rebuilt seek|L|T

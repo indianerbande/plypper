@@ -174,6 +174,8 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - [Case 208 · BASECLS · Shared DBF in two sessions](fall208/README.md)
 - [Case 209 · DBFNDX · Sort and seek](fall209/README.md)
 - [Case 210 · DBFNDX · Updates, rebuilding, and memos](fall210/README.md)
+- [Case 211 · DBFMDX · Production tags, sort order, and seeks](fall211/README.md)
+- [Case 212 · DBFMDX · Updates, tag maintenance, and memos](fall212/README.md)
 - [ObjectDB · DOS reference](objectdb/README.md)
 
 ## Original Tools examples

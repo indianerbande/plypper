@@ -94,6 +94,62 @@ class MemoFile:
         return str(pointer).encode("ascii").rjust(len(raw_pointer))
 
 
+class MdxMemoFile(MemoFile):
+    """Length-prefixed dBASE IV DBT blocks used by DBFMDX."""
+
+    HEADER = struct.Struct("<HHI")
+
+    @classmethod
+    def create(cls, dbf):
+        data = bytearray(BLOCK_SIZE)
+        NEXT_BLOCK.pack_into(data, 0, 1)
+        name = dbf.stem.upper().encode("cp437")[:8]
+        data[8:8 + len(name)] = name
+        struct.pack_into("<H", data, 20, BLOCK_SIZE)
+        return cls(data_path(dbf.with_suffix(".DBT"), ".DBT"), data, True)
+
+    @property
+    def block_size(self):
+        size, = struct.unpack_from("<H", self.data, 20)
+        if size < 32 or size % 32:
+            raise ValueError(f"Invalid dBASE IV DBT block size: {self.path}")
+        return size
+
+    def bounds(self, pointer):
+        start = pointer * self.block_size
+        if pointer < 1 or start + self.HEADER.size > len(self.data):
+            raise ValueError(f"Invalid dBASE IV DBT memo pointer {pointer}: {self.path}")
+        kind, offset, length = self.HEADER.unpack_from(self.data, start)
+        if kind != 0xffff or not self.HEADER.size <= offset <= length <= len(self.data) - start:
+            raise ValueError(f"Invalid dBASE IV DBT memo: {self.path}")
+        return start + offset, start + length
+
+    def store(self, raw_pointer, value):
+        if not value:
+            return b" " * len(raw_pointer)
+        text = value.encode("cp437")
+        block = self.block_size
+        length = self.HEADER.size + len(text)
+        blocks = (length + block - 1) // block
+        pointer = int(raw_pointer.strip() or b"0")
+        if pointer:
+            begin, end = self.bounds(pointer)
+            if text == self.data[begin:end]:
+                return raw_pointer
+            if (end - 1) // block - pointer + 1 < blocks:
+                pointer = 0
+        if not pointer:
+            next_block, = NEXT_BLOCK.unpack_from(self.data)
+            pointer = max(next_block, (len(self.data) + block - 1) // block)
+            NEXT_BLOCK.pack_into(self.data, 0, pointer + blocks)
+        start = pointer * block
+        if len(self.data) < start:
+            self.data.extend(bytes(start - len(self.data)))
+        self.data[start:start + length] = self.HEADER.pack(0xffff, self.HEADER.size, length) + text
+        self.dirty = True
+        return str(pointer).encode("ascii").rjust(len(raw_pointer))
+
+
 FPT_HEADER = 512
 FPT_BLOCK = 64
 FPT_TEXT = 1

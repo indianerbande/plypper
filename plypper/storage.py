@@ -92,7 +92,7 @@ SAME_STEM_COMPANIONS = (".DBT", ".FPT", *DOS_BACKUPS, ".IDX", *(f".NT{i}" for i 
 
 def journal_member(table, name):
     return (Path(name).name == name and name not in ("", ".", "..")
-            and (name == table.name or Path(name).suffix.upper() in (".DBT", ".FPT", ".NTX", ".CDX", ".NDX")
+            and (name == table.name or Path(name).suffix.upper() in (".DBT", ".FPT", ".NTX", ".CDX", ".NDX", ".MDX")
                  or (Path(name).stem.casefold() == table.stem.casefold() and Path(name).suffix.upper() in SAME_STEM_COMPANIONS)))
 
 
@@ -100,7 +100,7 @@ def distributed_member(table, path):
     if not path.is_absolute() or path != path.resolve() or ":" in path.name:
         return False
     companion = path.parent == table.parent and path.stem.casefold() == table.stem.casefold()
-    return path == table or path.suffix.upper() in (".NTX", ".CDX", ".NDX") or (companion and path.suffix.upper() in SAME_STEM_COMPANIONS)
+    return path == table or path.suffix.upper() in (".NTX", ".CDX", ".NDX", ".MDX") or (companion and path.suffix.upper() in SAME_STEM_COMPANIONS)
 
 
 def recovery_marker(table, path):
