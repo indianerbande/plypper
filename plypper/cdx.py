@@ -120,9 +120,12 @@ class CdxTag(Index):
                 return None
         return self.key.for_record(table, record, recno)
 
-    def rebuild(self, table, progress=None):
+    def rebuild(self, table, progress=None, *, record_numbers=None):
         entries = []
-        for number, record in enumerate(table.records, 1):
+        if record_numbers is None:
+            record_numbers = range(1, len(table.records) + 1)
+        for number in record_numbers:
+            record = table.records[number - 1]
             if (key := self.indexed_key(table, record, number)) is None:
                 continue
             if progress is not None and not progress(table, record, number, len(entries)):
@@ -166,7 +169,7 @@ def expression_header(data, offset):
     return root, width, opts, bool(descending), expression, condition
 
 
-def read_tree(data, root, width, padding):
+def read_tree(data, root, width, padding, *, allow_duplicates=False):
     pending = [root]
     seen = set()
     entries = []
@@ -188,7 +191,7 @@ def read_tree(data, root, width, padding):
             children = [struct.unpack_from(">I", page, NODE.size + item * size + width + 4)[0]
                         for item in range(count)]
             pending.extend(reversed(children))
-    if any(left >= right for left, right in pairwise(entries)):
+    if any(left > right or (left == right and not allow_duplicates) for left, right in pairwise(entries)):
         raise ValueError("Invalid CDX key order or unsupported collation")
     return entries
 
@@ -231,7 +234,8 @@ def read_cdx(path, table, compile_expression=None):
         key = CdxKey.bind(expression, table, compile_expression, tag_width)
         if not FIELD_NAME.fullmatch(name) or tag_width != key.layout.length or options & 0x80:
             raise ValueError(f"Unsupported CDX tag: {name}")
-        entries = read_tree(data, tag_root, tag_width, b" " if key.layout.kind == "C" else b"\0")
+        entries = read_tree(data, tag_root, tag_width, b" " if key.layout.kind == "C" else b"\0",
+                            allow_duplicates=bool(options & 4))
         if any(not 1 <= recno <= len(table.records) for _, recno in entries):
             raise ValueError(f"Invalid CDX record reference: {name}")
         if descending:

@@ -108,6 +108,7 @@ The signatures show the calls available in Plypper's documented profiles. Databa
 | `RDDNAME()`, `RDDSETDEFAULT([cDriver])` | Return the work area's driver or read or set the default driver. |
 | `RDDLIST([nType])` | Returns an array of visible registered drivers. [DOS comparison](../../referenz/dos/fall228/README.md) |
 | `RDDREGISTER(cName [, nType])` | Registers an available driver and returns `NIL`. [DOS comparison](../../referenz/dos/fall229/README.md) |
+| `DBSETDRIVER([cDriver])`, `DBFONLY()` | Read or set the default driver and link the DBF-only driver, respectively. [DOS comparison](../../referenz/dos/fall242/README.md) |
 | `DBEDIT([nTop, nLeft, nBottom, nRight, aColumns, cCallback, …])` | Displays the DBF in a text browse. Columns can use expressions, masks, headers, and footers. [Parameters and return values in the test profile](../../referenz/dos/fall91/README.md) |
 
 [DBF how-to](../howtos/clipper-dbf.md) · [DBF formats and locks](../formate.md#dbf-indexes-and-memos) · [DBEVAL scope](../../referenz/dos/fall111)
@@ -124,8 +125,14 @@ The signatures show the calls available in Plypper's documented profiles. Databa
 | `DBSEEK(xKey [, lSoft [, lLast]])` | Looks up a key in the active index and reports whether it matched. With `lLast`, it looks for the last occurrence of an equal key. |
 | `ORDSCOPE(nSide [, xBoundary])` | Reads or sets the key boundary. Use 0 for the top and 1 for the bottom. Pass `NIL` as the second argument to clear it. |
 | `DBORDERINFO(nType [, cFile [, xOrder [, xNewSetting]]])` | Reads order information and changes supported settings such as CDX scopes and sort direction. [NTX and CDX comparison](../../referenz/dos/fall227/README.md) · [Extended CDX queries and settings](../../referenz/dos/fall235/README.md) |
-| `ORDDESCEND([xTag [, cFile [, lDescending]]])` | Reads or sets the direction of the active order. The current implementation acts on the active index. |
+| `ORDDESCEND([xTag [, cFile [, lDescending]]])` | Reads the sort direction and can change it on a selected CDX tag. [DOS comparison](../../referenz/dos/fall242/README.md) |
 | `ORDDESTROY(cTag [, cFile])` | Removes a CDX tag. |
+| `ORDBAGEXT()`, `ORDBAGNAME()`, `ORDFOR()`, `ORDISUNIQUE()`, `ORDSETFOCUS()` | Query the bag and order, or select the controlling order. [DOS comparison](../../referenz/dos/fall238/README.md) |
+| `ORDLISTADD()`, `ORDLISTCLEAR()`, `ORDLISTREBUILD()` | Attach, detach or rebuild orders. [DOS comparison](../../referenz/dos/fall239/README.md) |
+| `ORDCONDSET()`, `ORDCREATE()` | Specify conditions and a record scope, then create the order. [NTX comparison](../../referenz/dos/fall241/README.md) · [CDX comparison](../../referenz/dos/fall239/README.md) |
+| `ORDKEYCOUNT()`, `ORDKEYNO()`, `ORDKEYVAL()`, `ORDKEYGOTO()`, `ORDSKIPUNIQUE()` | Query keys or navigate the order. [DOS comparison](../../referenz/dos/fall238/README.md) |
+| `ORDKEYADD()`, `ORDKEYDEL()` | Insert and remove keys in custom CDX orders. [DOS comparison](../../referenz/dos/fall239/README.md) |
+| `ORDSETRELATION(xArea, bKey [, cExpression])` | Relate two work areas and set the scope of the child tag. [DOS comparison](../../referenz/dos/fall240/README.md) |
 
 [Indexes and search order](clipper-befehle.md#indexes-and-search-order)
 

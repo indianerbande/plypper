@@ -1,0 +1,10 @@
+partial|A/{N/3.00}
+partial reopened|A/{N/3.00}
+command for|A/{C/FIELD->CODE>2}{A/{N/3.00}{N/4.00}{N/5.00}}
+ntx direct desc|A/{L/F}{L/F}{L/F}{A/{N/3.00}{N/4.00}{N/5.00}}
+cdx direct desc|A/{L/F}{L/F}{L/F}{L/T}
+cdx focus and top|A/{C/FIRST}{A/{N/5.00}{N/4.00}{N/3.00}{N/2.00}{N/1.00}}
+destroy|A/{U/}{U/}{N/1.00}
+request DBF|U/
+select DBF|A/{C/DBFNTX}{C/DBF}{U/}
+base driver|A/{C/DBF}{C/.DBF}{U/}{U/}

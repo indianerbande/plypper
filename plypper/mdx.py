@@ -135,6 +135,18 @@ class MdxKey(KeyExpression):
     def token(self, value):
         return value[:-1] if self.layout.kind == "N" else value
 
+    def decode(self, key):
+        if self.layout.kind == "C":
+            return key.decode("cp437")
+        if self.layout.kind == "D":
+            return ClipperDate(int.from_bytes(key, "big"))
+        power, flags, *bcd = pack_number(key)
+        count = (flags & 0x7c) >> 2
+        digits = tuple(digit for pair in bcd for digit in (pair >> 4, pair & 15))[:count]
+        if not digits:
+            return Decimal(0)
+        return Decimal((int(bool(flags & 0x80)), digits, power - EXPONENT_BIAS - count))
+
     def from_disk(self, raw):
         if self.layout.kind == "N":
             return unpack_number(raw)

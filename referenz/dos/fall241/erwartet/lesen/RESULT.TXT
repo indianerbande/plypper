@@ -1,0 +1,4 @@
+for|C/FIELD->CODE>2
+key|A/{N/3.00}{N/3.00}
+key|A/{N/5.00}{N/5.00}
+key|A/{N/7.00}{N/1.00}

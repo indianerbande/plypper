@@ -140,15 +140,15 @@ def order_name(index):
 
 
 def find_order(area, selector, bag):
+    orders = area.selectable_indexes()
     if isinstance(selector, str) and selector:
-        return next((number for number, index in enumerate(area.indexes, 1)
+        return next((number for number, index in orders
                      if order_name(index) == selector.upper() and (bag is None or index.path == bag)), 0)
     if type(selector) in NUMERIC_TYPES and selector:
-        number = int(selector)
+        position = int(selector)
         if area.driver in ("DBFCDX", "DBFMDX") and bag is not None:
-            orders = [i for i, index in enumerate(area.indexes, 1) if index.path == bag]
-            return orders[number - 1] if 1 <= number <= len(orders) else 0
-        return number if 1 <= number <= len(area.indexes) else 0
+            orders = [(i, index) for i, index in orders if index.path == bag]
+        return orders[position - 1][0] if 1 <= position <= len(orders) else 0
     return area.order
 
 
@@ -266,11 +266,12 @@ def db_order_info(vm, operation=None, bag=None, selector=None, value=None):
                 # NTX bags contain one order. The driver uses its order selector
                 # for this query without looking up the supplied filename.
                 return int(bool(find_order(area, selector, None)))
-            return sum(path is None or index.path == path for index in area.indexes)
+            return sum(path is None or index.path == path for _, index in area.selectable_indexes())
         number = find_order(area, selector, path)
         index = area.indexes[number - 1] if number else None
         if code == 6:  # DBOI_NUMBER
-            return number
+            return next((position for position, (slot, _) in enumerate(area.selectable_indexes(), 1)
+                         if slot == number), 0)
         if area.driver == "DBFCDX":
             return cdx_order_info(vm, area, code, index, value)
         if area.driver not in ("DBFNDX", "DBFMDX"):

@@ -1,7 +1,8 @@
 """Clipper NTX 0x0006 and 0x0007 indexes."""
 
 from bisect import bisect_left, bisect_right
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from decimal import Decimal
 from itertools import groupby, pairwise
 from operator import itemgetter
 from pathlib import Path
@@ -16,13 +17,16 @@ from .storage import atomic_write
 
 BLOCK_SIZE = 1024
 SIGNATURE = 0x0006
-DESCENDING_SIGNATURE = 0x0007
+EXTENDED_SIGNATURE = 0x0007
+PARTIAL_SIGNATURE = 0x000f
 HEADER = struct.Struct("<HHIIHHHHH")
 KEY_EXPR_SIZE = 256
+CONDITION_OFFSET = HEADER.size + KEY_EXPR_SIZE + 4
 MAX_KEY_LENGTH = 256
 KEY_PREFIX = struct.Struct("<II")
 WORD = struct.Struct("<H")
 NEGATIVE_DIGITS = bytes.maketrans(b"0123456789", b",+*)('&%$#")
+POSITIVE_DIGITS = bytes.maketrans(b",+*)('&%$#", b"0123456789")
 REVERSE_BYTES = bytes(range(255, -1, -1))
 
 
@@ -95,6 +99,15 @@ class KeyExpression:
     def encode(self, value):
         return key_bytes(self.layout, value)
 
+    def decode(self, raw):
+        if self.layout.kind == "C":
+            return raw.decode("cp437")
+        if self.layout.kind == "D":
+            return ClipperDate.from_dbf(raw)
+        if raw[0] in b",+*)('&%$#":
+            return Decimal("-" + raw.translate(POSITIVE_DIGITS).decode("ascii"))
+        return Decimal(raw.decode("ascii"))
+
     def for_record(self, table, record, recno):
         if self.field is not None:
             raw = record[self.field.span]
@@ -113,23 +126,14 @@ class Index:
     entries: list[tuple[bytes, int]]
     unique: bool = False
     descending: bool = False
+    partial: bool = field(default=False, kw_only=True)
 
     persistent = True
     depends_on_deletion = False
 
     @classmethod
     def from_table(cls, path, table, key, unique=False, descending=False, progress=None):
-        entries = []
-        for recno, record in enumerate(table.records, 1):
-            encoded = key.for_record(table, record, recno)
-            if encoded is not None:
-                entries.append((encoded, recno))
-            if progress is not None and not progress(table, record, recno):
-                break
-        entries.sort(key=descending_key if descending else None)
-        if unique:
-            entries = [next(group) for _, group in groupby(entries, key=itemgetter(0))]
-        return cls(path, key, entries, unique, descending)
+        return fill_index(cls(path, key, [], unique, descending), table, progress=progress)
 
     def same_key(self, left, right):
         return left == right
@@ -180,6 +184,46 @@ class Index:
         atomic_write(self.path, self.serialize())
 
 
+
+@dataclass
+class ConditionalIndex(Index):
+    condition: str = ""
+    predicate: object = None
+
+    def record_key(self, table, record, recno):
+        included = self.predicate(table, record, recno)
+        if type(included) is not bool:
+            raise ValueError("NTX FOR expression must return a logical value")
+        if included:
+            return self.key.for_record(table, record, recno)
+        return None
+
+    def depends_on(self, field):
+        return True
+
+    def rebuild(self, table, progress=None):
+        return fill_index(type(self)(self.path, self.key, [], self.unique, self.descending,
+                                     self.condition, self.predicate), table, progress=progress)
+
+
+def fill_index(index, table, record_numbers=None, progress=None):
+    if record_numbers is None:
+        record_numbers = range(1, len(table.records) + 1)
+    entries = []
+    for recno in record_numbers:
+        record = table.records[recno - 1]
+        encoded = index.record_key(table, record, recno)
+        if encoded is not None:
+            entries.append((encoded, recno))
+        if progress is not None and not progress(table, record, recno):
+            break
+    entries.sort(key=descending_key if index.descending else None)
+    if index.unique:
+        entries = [next(group) for _, group in groupby(entries, key=itemgetter(0))]
+    index.entries = entries
+    return index
+
+
 def read_index(path, table, compile_expression=None):
     data = path.read_bytes()
     if len(data) < 2 * BLOCK_SIZE or len(data) % BLOCK_SIZE:
@@ -188,8 +232,12 @@ def read_index(path, table, compile_expression=None):
     # The expression is followed by the unique flag, one reserved byte, then descending.
     flags = HEADER.size + KEY_EXPR_SIZE
     descending = data[flags + 2]
-    if (data[flags] not in (0, 1) or descending not in (0, 1)
-            or signature != (DESCENDING_SIGNATURE if descending else SIGNATURE)):
+    partial = signature == PARTIAL_SIGNATURE
+    condition = ""
+    if signature in (EXTENDED_SIGNATURE, PARTIAL_SIGNATURE):
+        condition = data[CONDITION_OFFSET:CONDITION_OFFSET + KEY_EXPR_SIZE].partition(b"\0")[0].decode("cp437")
+    expected = PARTIAL_SIGNATURE if partial else EXTENDED_SIGNATURE if descending or condition else SIGNATURE
+    if data[flags] not in (0, 1) or descending not in (0, 1) or signature != expected:
         raise ValueError(f"Unsupported NTX index options: {path}")
     unique = bool(data[flags])
     if (not 1 <= key_length <= MAX_KEY_LENGTH or item_size != key_length + KEY_PREFIX.size
@@ -234,13 +282,18 @@ def read_index(path, table, compile_expression=None):
             yield key, recno
 
     entries = list(walk(root))
-    if not unique and len(entries) != len(table.records):
+    if not unique and not partial and not condition and len(entries) != len(table.records):
         raise ValueError(f"NTX entries are incomplete: {path}")
     for left, right in pairwise(entries):
         out_of_order = left[0] < right[0] if descending else left > right
         if out_of_order or (unique and left[0] == right[0]):
             raise ValueError(f"NTX entries are incomplete or out of order: {path}")
-    return Index(path, definition, entries, unique, bool(descending))
+    if condition:
+        if compile_expression is None:
+            raise ValueError("A conditional NTX requires a Clipper expression evaluator")
+        return ConditionalIndex(path, definition, entries, unique, bool(descending),
+                                condition, compile_expression(condition), partial=partial)
+    return Index(path, definition, entries, unique, bool(descending), partial=partial)
 
 
 def encode_index(index):
@@ -294,12 +347,19 @@ def encode_index(index):
         height += 1
     root = build(0, len(entries), height, is_root=True)
     header = blocks[0]
+    condition = getattr(index, "condition", "").encode("cp437")
+    if len(condition) >= KEY_EXPR_SIZE:
+        raise ValueError("NTX FOR condition exceeds the header")
+    signature = EXTENDED_SIGNATURE if index.descending or condition else SIGNATURE
+    if index.partial:
+        signature = PARTIAL_SIGNATURE
     HEADER.pack_into(
-        header, 0, DESCENDING_SIGNATURE if index.descending else SIGNATURE, 1, root, 0,
+        header, 0, signature, 1, root, 0,
         item_size, layout.length, layout.decimals, capacity, minimum,
     )
     expression = index.key.text.encode("cp437")
     header[HEADER.size:HEADER.size + len(expression)] = expression
     header[HEADER.size + KEY_EXPR_SIZE] = int(index.unique)
     header[HEADER.size + KEY_EXPR_SIZE + 2] = int(index.descending)
+    header[CONDITION_OFFSET:CONDITION_OFFSET + len(condition)] = condition
     return b"".join(blocks)

@@ -1,6 +1,7 @@
 """Read and write the 512-byte NDX pages used by Clipper's DBFNDX driver."""
 
 from dataclasses import dataclass
+from decimal import Decimal
 from itertools import pairwise
 import struct
 
@@ -85,6 +86,12 @@ class NdxKey(KeyExpression):
             return raw
         value, = DISK_DOUBLE.unpack(raw)
         return ordered_double(value)
+
+    def decode(self, key):
+        if self.layout.kind == "C":
+            return key.decode("cp437")
+        value, = DISK_DOUBLE.unpack(self.to_disk(key))
+        return ClipperDate(int(value)) if self.layout.kind == "D" else Decimal(str(value))
 
     def to_disk(self, key):
         if self.layout.kind == "C":

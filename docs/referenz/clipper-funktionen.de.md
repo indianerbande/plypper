@@ -108,6 +108,7 @@ Die Signaturen zeigen die in Plypper verfügbaren Aufrufe im dokumentierten Prof
 | `RDDNAME()`, `RDDSETDEFAULT([cTreiber])` | Liefern den Treiber des Arbeitsbereichs oder lesen bzw. setzen den Standardtreiber. |
 | `RDDLIST([nTyp])` | Liefert die sichtbaren registrierten Treiber als Array. [DOS-Vergleich](../../referenz/dos/fall228/README.de.md) |
 | `RDDREGISTER(cName [, nTyp])` | Registriert einen verfügbaren Treiber und liefert `NIL`. [DOS-Vergleich](../../referenz/dos/fall229/README.de.md) |
+| `DBSETDRIVER([cTreiber])`, `DBFONLY()` | Lesen oder setzen den Vorgabetreiber bzw. binden den DBF-Basistreiber ein. [DOS-Vergleich](../../referenz/dos/fall242/README.de.md) |
 | `DBEDIT([nOben, nLinks, nUnten, nRechts, aSpalten, cBenutzerfunktion, …])` | Zeigt die DBF in einem Text-Browse. Spalten können Ausdrücke, Masken sowie Kopf- und Fußzeilen verwenden. [Parameter und Rückgaben im Testprofil](../../referenz/dos/fall91/README.de.md) |
 
 [DBF-How-to](../howtos/clipper-dbf.de.md) · [DBF-Formate und Sperren](../formate.de.md#dbf-indizes-und-memos) · [DBEVAL-Auswahl](../../referenz/dos/fall111)
@@ -124,8 +125,14 @@ Die Signaturen zeigen die in Plypper verfügbaren Aufrufe im dokumentierten Prof
 | `DBSEEK(xSchluessel [, lSoft [, lLast]])` | Sucht im aktiven Index und liefert den Trefferstatus. Mit `lLast` wird der letzte gleiche Schlüssel gesucht. |
 | `ORDSCOPE(nSeite [, xGrenze])` | Liest oder setzt die Schlüsselgrenze. Seite 0 steht für oben, Seite 1 für unten. `NIL` als zweites Argument löscht die Grenze. |
 | `DBORDERINFO(nTyp [, cDatei [, xOrdnung [, xWert]]])` | Liest Ordnungsdaten und kann unterstützte Einstellungen wie CDX-Scopes und Sortierrichtung ändern. [NTX- und CDX-Vergleich](../../referenz/dos/fall227/README.de.md) · [Erweiterte CDX-Abfragen und Einstellungen](../../referenz/dos/fall235/README.de.md) |
-| `ORDDESCEND([xTag [, cDatei [, lAbsteigend]]])` | Fragt die Richtung der aktiven Ordnung ab oder setzt sie. Die aktuelle Implementierung bezieht sich auf den aktiven Index. |
+| `ORDDESCEND([xTag [, cDatei [, lAbsteigend]]])` | Fragt die Sortierrichtung ab und kann sie bei CDX für einen gewählten Tag ändern. [DOS-Vergleich](../../referenz/dos/fall242/README.de.md) |
 | `ORDDESTROY(cTag [, cDatei])` | Entfernt einen CDX-Tag. |
+| `ORDBAGEXT()`, `ORDBAGNAME()`, `ORDFOR()`, `ORDISUNIQUE()`, `ORDSETFOCUS()` | Fragen Index und Ordnung ab oder wählen die aktive Ordnung. [DOS-Vergleich](../../referenz/dos/fall238/README.de.md) |
+| `ORDLISTADD()`, `ORDLISTCLEAR()`, `ORDLISTREBUILD()` | Hängen Ordnungen an, schließen sie oder bauen sie neu auf. [DOS-Vergleich](../../referenz/dos/fall239/README.de.md) |
+| `ORDCONDSET()`, `ORDCREATE()` | Bereiten Bedingungen und Satzbereich vor und erstellen die Ordnung. [NTX-Vergleich](../../referenz/dos/fall241/README.de.md) · [CDX-Vergleich](../../referenz/dos/fall239/README.de.md) |
+| `ORDKEYCOUNT()`, `ORDKEYNO()`, `ORDKEYVAL()`, `ORDKEYGOTO()`, `ORDSKIPUNIQUE()` | Fragen Schlüssel ab oder navigieren in der Ordnung. [DOS-Vergleich](../../referenz/dos/fall238/README.de.md) |
+| `ORDKEYADD()`, `ORDKEYDEL()` | Fügen Schlüssel in benutzerdefinierten CDX-Ordnungen hinzu oder entfernen sie. [DOS-Vergleich](../../referenz/dos/fall239/README.de.md) |
+| `ORDSETRELATION(xBereich, bSchlüssel [, cAusdruck])` | Verknüpft zwei Arbeitsbereiche und setzt den Scope am Kind-Tag. [DOS-Vergleich](../../referenz/dos/fall240/README.de.md) |
 
 [Indizes und Suchreihenfolge](clipper-befehle.de.md#indizes-und-suchreihenfolge)
 

@@ -1,0 +1,15 @@
+cond closed|U/
+cond scoped|U/
+create scoped|N/4.00
+keys scoped|A/{N/3.00}{N/4.00}
+create full|C/A    
+keys full|A/{C/A    }{C/B    }{C/C    }{C/D    }{C/E    }
+cond custom|U/
+custom empty|A/{C/CUSTOM}{L/F}{N/5.00}{N/3.00}
+custom explicit|A/{L/T}{N/6.00}{L/T}{N/7.00}
+custom keys|A/{N/1.00}{N/2.00}{N/3.00}{N/3.00}{N/3.00}{N/4.00}{N/5.00}
+custom delete|A/{L/T}{N/6.00}
+custom remaining|A/{N/1.00}{N/2.00}{N/3.00}{N/3.00}{N/4.00}{N/5.00}
+external before clear|A/{C/EXTRA}{N/4.00}{N/5.00}
+clear structural|A/{C/}{N/2.00}{N/5.00}
+add side one|A/{C/EXTRA}{N/3.00}{C/EXTRA}{C/}{N/5.00}

@@ -42,6 +42,7 @@ from .dio52 import DIO_PRG_PROFILES, DIO_PROFILES, show_scoreboard
 from .dio_support import DIO_RUNTIME, descend
 from .reicom import REICOM_FUNCTIONS, REICOM_REFERENCES
 from .rdd_info import RDD_INFO_FUNCTIONS
+from .rdd_orders import ORDER_FUNCTIONS
 from .rcoop import RCOOP_FUNCTIONS, RCOOP_LINK_NAMES, RCOOP_REFERENCES
 from .rcoop_errors import handle_error as rcoop_error_handler
 from .oop_library import OOP_FUNCTIONS, OOP_REFERENCE_FUNCTIONS
@@ -636,12 +637,15 @@ class Runtime:
             raise RuntimeFault(f"Invalid runtime macro: {exc.diagnostic.message}") from exc
         return self.execute(code, [], [], {})
 
+    def index_expression_block(self, text):
+        try:
+            return Block([], compile_macro(text), {})
+        except CompileError as exc:
+            raise RuntimeFault(f"Invalid index key expression: {text}") from exc
+
     def compile_index_expression(self, area, text, block):
         if block is None:
-            try:
-                block = Block([], compile_macro(text), {})
-            except CompileError as exc:
-                raise RuntimeFault(f"Invalid index key expression: {text}") from exc
+            block = self.index_expression_block(text)
 
         def evaluate():
             previous, self.work_areas.selected = self.work_areas.selected, area
@@ -1936,6 +1940,13 @@ class Runtime:
             raise RuntimeFault("A DBF relation requires a codeblock")
         self.work_areas.set_relation(child, self.area_action(block), text, additive=additive)
 
+    def order_set_relation(self, child, block, text="", additive=True):
+        if block is None:
+            raise RuntimeFault("A DBF relation requires a codeblock")
+        number = self.work_areas.area_number(child)
+        scope = (block, lambda: self.eval_in_area(number, block))
+        self.work_areas.set_relation(number, self.area_action(block), text, additive=additive, scope=scope)
+
     def db_eval(self, block, where=None, stop=None, count=None, record=None, rest=False):
         if block is None:
             raise RuntimeFault("DBEVAL requires an action codeblock")
@@ -2778,6 +2789,7 @@ BUILTINS = {
     **EXTEND_FUNCTIONS,
     **BLOB_FUNCTIONS,
     **RDD_INFO_FUNCTIONS,
+    **ORDER_FUNCTIONS,
     **DBX_FUNCTIONS,
     **TOOLS_SETTINGS,
     **PRINTER_FUNCTIONS,
@@ -2989,6 +3001,8 @@ BUILTINS = {
     "TBCOLUMNNEW": Runtime.tbcolumn_new,
     "DBSETFILTER": Runtime.dbsetfilter,
     "DBSETRELATION": Runtime.dbsetrelation,
+    "ORDSETRELATION": Runtime.order_set_relation,
+    "ORDSETRELA": Runtime.order_set_relation,
     "DBEVAL": Runtime.db_eval,
     "_PLYPPER_DB_TRANSFER": Runtime.db_transfer,
     "_PLYPPER_DB_SORT": Runtime.db_sort,

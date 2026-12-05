@@ -1,0 +1,18 @@
+driver previous|C/DBFNTX
+driver unknown|C/ERROR/DBCMD/1015/DBSETDRIVE/1/---
+driver wrong type|C/DBFNTX
+driver lower|C/DBFNTX
+driver current|A/{C/DBFCDX}{C/DBFCDX}{C/.CDX}
+driver reset|A/{C/DBFCDX}{C/DBFNTX}
+rddname active|A/{C/DBFNTX}{C/DBFNTX}{C/DBFNTX}{C/DBFNTX}{C/DBFNTX}
+cond for|U/
+create for|N/5.00
+for trace|A/{C/BYCODE}{C/FIELD->CODE>2}{C/FIELD->CODE}{L/F}{N/3.00}{L/T}
+for next|A/{N/4.00}{L/F}
+for later|A/{N/5.00}{L/F}
+add|B/
+rebuild|N/5.00
+last key|A/{C/BYCODE}{C/FIELD->CODE>2}{C/BYCODE}{N/3.00}
+goto zero at bottom|A/{L/T}{N/3.00}{L/F}
+goto minus|A/{L/T}{N/3.00}{L/F}
+for maintained|A/{C/FIELD->CODE>2}{N/3.00}{N/3.00}

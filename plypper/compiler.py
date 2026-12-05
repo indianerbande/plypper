@@ -673,9 +673,9 @@ class RoutineCompiler:
         cdx = tokens.accept("TAG")
         if not cdx:
             tokens.expect("TO")
-        flags = {"UNIQUE", "ASCENDING", "DESCENDING", "EVAL", "EVERY", "NOOPTIMIZE"}
+        flags = {"UNIQUE", "ASCENDING", "DESCENDING", "EVAL", "EVERY", "NOOPTIMIZE", "FOR"}
         if cdx:
-            flags.update(("TO", "FOR"))
+            flags.add("TO")
         self.file_argument(tokens, self.code, flags)
         bag = [["CONST", None]]
         condition = [["CONST", ""], ["CONST", None]]
@@ -705,7 +705,10 @@ class RoutineCompiler:
             self.code.extend(condition)
         self.code.extend(progress)
         self.extend_expression(every)
-        self.code.extend((["CALL", "_PLYPPER_CREATE_TAG" if cdx else "DBCREATEINDEX", 10 if cdx else 7], ["POP"]))
+        if not cdx and "FOR" in options:
+            self.extend_expression(condition)
+        count = 10 if cdx else 9 if "FOR" in options else 7
+        self.code.extend((["CALL", "_PLYPPER_CREATE_TAG" if cdx else "DBCREATEINDEX", count], ["POP"]))
 
     def reindex_statement(self, tokens):
         clauses = self.get_clauses(tokens, ("EVAL", "EVERY"))
@@ -1867,6 +1870,8 @@ def link(routines, builtins, *, debug=False, link_names=None):
 
     known = definitions.keys() | builtins
     rdd_requests = {name for routine in routines for name in routine.dependencies if name in STARTUP_DRIVERS}
+    if any("DBFONLY" in chain(routine.dependencies, called_names(routine.code)) for routine in routines):
+        rdd_requests.add("DBF")
     dependencies = known | announcements | set(STARTUP_DRIVERS)
     uses_classy = any(routine.classy for routine in routines)
     version = FORMAT_VERSION if uses_classy else 1

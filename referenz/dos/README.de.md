@@ -199,6 +199,11 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - [Fall 235 · CLIPPER · CDX-Schlüssel, Reihenfolge und Scopes](fall235/README.de.md)
 - [Fall 236 · CLIPPER · Benutzerdefinierte CDX-Ordnungen](fall236/README.de.md)
 - [Fall 237 · CLIPPER · Ordnungsinformationen bei NDX und MDX](fall237/README.de.md)
+- [Fall 238 · CLIPPER · CDX-Ordnungsfunktionen](fall238/README.de.md)
+- [Fall 239 · CLIPPER · CDX-Ordnungen erstellen und pflegen](fall239/README.de.md)
+- [Fall 240 · CLIPPER · CDX-Relationen mit Scope](fall240/README.de.md)
+- [Fall 241 · CLIPPER · Vorgabetreiber und bedingte NTX-Indizes](fall241/README.de.md)
+- [Fall 242 · CLIPPER · NTX-Teilindizes und DBF-Basistreiber](fall242/README.de.md)
 - [ObjectDB · DOS-Referenz](objectdb/README.de.md)
 
 ## Originalbeispiele der Tools

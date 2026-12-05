@@ -199,6 +199,11 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - [Case 235 · CLIPPER · CDX keys, order and scopes](fall235/README.md)
 - [Case 236 · CLIPPER · Custom CDX orders](fall236/README.md)
 - [Case 237 · CLIPPER · NDX and MDX order information](fall237/README.md)
+- [Case 238 · CLIPPER · CDX order functions](fall238/README.md)
+- [Case 239 · CLIPPER · Creating and maintaining CDX orders](fall239/README.md)
+- [Case 240 · CLIPPER · Scoped CDX relations](fall240/README.md)
+- [Case 241 · CLIPPER · Default drivers and conditional NTX indexes](fall241/README.md)
+- [Case 242 · CLIPPER · Partial indexes and the DBF-only driver](fall242/README.md)
 - [ObjectDB · DOS reference](objectdb/README.md)
 
 ## Original Tools examples

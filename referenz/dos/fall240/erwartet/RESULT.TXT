@@ -1,0 +1,11 @@
+relate scoped|U/
+relation info|A/{C/PARENT->CODE}{L/T}
+child 1|A/{N/1.00}{L/F}{B/}{B/}{N/2.00}{C/A}{C/B}
+child 2|A/{N/3.00}{L/F}{B/}{B/}{N/2.00}{C/C}{C/D}
+child 3|A/{N/5.00}{L/F}{B/}{B/}{N/1.00}{C/E}
+child 4|A/{N/6.00}{L/T}{B/}{B/}{N/0.00}
+parent eof|A/{N/6.00}{L/T}{B/}{B/}{N/0.00}
+clear scope|A/{N/3.00}{L/F}{B/}{B/}{N/2.00}{C/C}{C/D}
+relate plain|U/
+plain|A/{N/1.00}{L/F}{B/}{B/}{N/2.00}{C/A}{C/B}
+scoped command|A/{N/1.00}{L/F}{B/}{B/}{N/2.00}{C/A}{C/B}

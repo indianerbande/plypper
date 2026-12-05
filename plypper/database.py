@@ -18,14 +18,14 @@ from .locking import TableLockedError, TableLocks, acquire
 from .mdx import MdxKey, MdxTag, encode_mdx, read_mdx
 from .memo import FPT_TEXT, FptMemoFile, MdxMemoFile, MemoFile
 from .ndx import NdxIndex, NdxKey, read_ndx
-from .ntx import Index, KeyExpression, read_index
+from .ntx import ConditionalIndex, Index, KeyExpression, fill_index, read_index
 from .numeric import NUMERIC_TYPES
 from .rdd_registry import RddRegistry
 from .storage import FilePaths, atomic_write, data_path, journal_path, recover_table
 
 
 INDEX_EXTENSIONS = {"DBFCDX": ".CDX", "DBFMDX": ".MDX", "DBFNDX": ".NDX", "DBFNTX": ".NTX"}
-RDD_DRIVERS = INDEX_EXTENSIONS.keys() | {"_DBFCDX", "DBFMEMO", "DBFBLOB"}
+RDD_DRIVERS = INDEX_EXTENSIONS.keys() | {"DBF", "_DBFCDX", "DBFMEMO", "DBFBLOB"}
 COMPOUND_DRIVERS = {"DBFCDX", "DBFMDX"}
 
 
@@ -40,6 +40,54 @@ class Relation:
     child: int
     key: Callable
     text: str
+
+
+@dataclass(frozen=True)
+class OrderCondition:
+    text: str = ""
+    predicate: object = None
+    all_records: bool = False
+    stop: object = None
+    progress: object = None
+    every: int = 1
+    start: int | None = None
+    count: int | None = None
+    record: int | None = None
+    rest: bool = False
+    descending: bool = False
+    additive: bool = False
+    current: bool = False
+
+    @property
+    def partial(self):
+        return not self.all_records and (self.rest or self.current or self.stop is not None
+                                         or any(value is not None for value in (self.start, self.count, self.record)))
+
+    def records(self, area, table):
+        if self.record is not None and not self.all_records:
+            candidates = (self.record,)
+        elif self.current:
+            candidates = (area.record_number(position) for position in area.visible_positions())
+        else:
+            candidates = range(1, len(table.records) + 1)
+        start = self.start
+        if start is None and (self.rest or self.stop is not None or self.count is not None):
+            start = area.recno()
+        started = self.all_records or start is None or self.record is not None
+        remaining = None if self.all_records else self.count
+        predicate = area.compile_key("", self.stop) if self.stop is not None else None
+        for number in candidates:
+            if not started:
+                started = number == start
+            if not started or not 1 <= number <= len(table.records):
+                continue
+            if remaining is not None and remaining <= 0:
+                return
+            if predicate is not None and not predicate(table, table.records[number - 1], number):
+                return
+            yield number
+            if remaining is not None:
+                remaining -= 1
 
 
 class TransferFileError(OSError):
@@ -75,6 +123,8 @@ class Database:
         self.memo_extension = ""
         self.open_memo_extension = None
         self.indexes = []
+        self.hidden_orders = set()
+        self.pending_order_condition = OrderCondition()
         self.order = 0
         self.order_scopes = {}
         self.order_directions = {}
@@ -249,6 +299,7 @@ class Database:
             self.locks = None
         self.table = None
         self.replace_indexes([])
+        self.pending_order_condition = OrderCondition()
         self.order = 0
         self.order_scopes.clear()
         self.order_directions.clear()
@@ -590,11 +641,12 @@ class Database:
         if bounds is None:
             yield from positions
             return
-        low, high = bounds
+        low, high = (None if bound is None else index.key.encode(bound[1]()) if callable(bound[1]) else bound[1]
+                     for bound in bounds)
         for position in positions:
             key = index.entries[position][0]
-            if ((low is None or key[:len(low[1])] >= low[1])
-                    and (high is None or key[:len(high[1])] <= high[1])):
+            if ((low is None or key[:len(low)] >= low)
+                    and (high is None or key[:len(high)] <= high)):
                 yield position
 
     def evaluate_at(self, position, evaluator, *, off_order=None):
@@ -723,10 +775,11 @@ class Database:
 
         return track
 
-    def create_index(self, name, expression, block=None, unique=None, descending=False, progress=None, every=1):
+    def create_index(self, name, expression, block=None, unique=None, descending=False, progress=None, every=1,
+                     condition="", condition_block=None, *, order_condition=None):
         table = self.area()
-        if self.driver == "DBFBLOB":
-            raise ValueError("DBFBLOB does not support indexes")
+        if self.driver in ("DBF", "DBFBLOB"):
+            raise ValueError(f"{self.driver} does not support indexes")
         if self.read_only:
             raise ValueError("Cannot create an index in a read-only work area")
         if self.shared:
@@ -742,14 +795,23 @@ class Database:
         if path == table.path.resolve() or (table.memo and path == table.memo.path.resolve()):
             raise ValueError(f"An {self.index_extension()[1:]} index cannot replace its DBF table or memo file")
         self.flush()
-        index = index_type.from_table(path, table, key, unique, descending, self.index_progress(progress, every))
+        state = order_condition or (OrderCondition(text=condition, predicate=condition_block) if condition else None)
+        if state is not None and state.text:
+            if self.driver != "DBFNTX":
+                raise ValueError(f"{self.driver} does not support conditional single-order indexes")
+            predicate = self.compile_key(state.text, state.predicate)
+            index = ConditionalIndex(path, key, [], unique, descending, state.text, predicate, partial=state.partial)
+        else:
+            index = index_type(path, key, [], unique, descending, partial=bool(state and state.partial))
+        fill_index(index, table, state.records(self, table) if state else None, self.index_progress(progress, every))
         index.write()
-        self.replace_indexes([index])
-        self.order = 1
+        indexes = [item for item in self.indexes if item.path != path] if state and state.additive else []
+        self.replace_indexes([*indexes, index])
+        self.order = len(self.indexes)
         self.go_top()
 
     def create_tag(self, name, expression, block=None, unique=None, descending=False, bag=None,
-                   condition="", condition_block=None, progress=None, every=1):
+                   condition="", condition_block=None, progress=None, every=1, *, order_condition=None):
         if self.driver not in COMPOUND_DRIVERS:
             raise ValueError("INDEX ON ... TAG requires DBFCDX or DBFMDX")
         table = self.writable_table()
@@ -766,9 +828,13 @@ class Database:
             raise ValueError(f"A {extension[1:]} tag file must have the {extension} extension")
         unique = self.default_unique if unique is None else bool(unique)
         predicate = self.compile_key(condition, condition_block) if condition else None
-        tag = tag_type(path, key, [], unique, descending, name, condition, predicate).rebuild(
-            table, self.index_progress(progress, every, counted=self.driver == "DBFCDX"),
-        )
+        tag = tag_type(path, key, [], unique, descending, name, condition, predicate)
+        callback = self.index_progress(progress, every, counted=self.driver == "DBFCDX")
+        if self.driver == "DBFCDX":
+            tag = tag.rebuild(table, callback, record_numbers=order_condition.records(self, table)
+                              if order_condition is not None else None)
+        else:
+            tag = tag.rebuild(table, callback)
         self.flush()
         attached = [item for item in self.indexes if item.path == path]
         existing = attached or (self.read_bag(path, table) if path.is_file() else [])
@@ -781,6 +847,7 @@ class Database:
         self.write_bag(path, updated, table)
         self.replace_indexes(indexes)
         self.order = first + len(updated)
+        self.hidden_orders.discard(self.order_identity(tag))
         self.go_top()
 
     def write_bag(self, path, tags, table):
@@ -797,6 +864,32 @@ class Database:
         if self.file_handles is not None:
             self.file_handles.release_indexes(self, {index.path for index in indexes})
         self.indexes = indexes
+        self.hidden_orders.intersection_update(self.order_identity(index) for index in indexes)
+
+    def selectable_indexes(self):
+        return [(number, index) for number, index in enumerate(self.indexes, 1)
+                if self.order_identity(index) not in self.hidden_orders]
+
+    def take_order_condition(self):
+        state, self.pending_order_condition = self.pending_order_condition, OrderCondition()
+        return state
+
+    @staticmethod
+    def last_order_value(index):
+        if index is not None and index.entries:
+            key, _ = max(index.entries, key=lambda entry: entry[1])
+            return index.key.decode(key)
+        return None
+
+    def create_order(self, bag, tag, expression, block, unique):
+        state = self.take_order_condition()
+        if self.driver in COMPOUND_DRIVERS:
+            self.create_tag(tag, expression, block, unique, state.descending, bag, state.text,
+                            state.predicate, state.progress, state.every, order_condition=state)
+        else:
+            self.create_index(bag or tag, expression, block, unique, state.descending,
+                              state.progress, state.every, order_condition=state)
+        return self.last_order_value(self.index)
 
     def index_extension(self):
         return INDEX_EXTENSIONS.get(self.driver, "")
@@ -854,6 +947,7 @@ class Database:
                     indexes.extend(bag)
                 record = self.recno()
                 self.replace_indexes(indexes)
+                self.hidden_orders.clear()
                 self.order = order
                 self.go_to(record)
             return
@@ -866,6 +960,30 @@ class Database:
             self.replace_indexes([self.read_single_index(path, table) for path in paths])
             self.order = 1 if self.indexes else 0
             self.go_top()
+
+    def add_order_bag(self, name, tag=None):
+        if self.driver not in COMPOUND_DRIVERS:
+            self.set_index(name)
+            path = self.paths.location(name, self.index_extension(), search=True)
+            return next((index for index in self.indexes if index.path == path), None)
+        with self.consistent_view():
+            path = self.paths.location(name, self.index_extension(), search=True)
+            self.flush()
+            attached = [index for index in self.indexes if index.path == path]
+            bag = attached or self.read_bag(path, self.area())
+            selected = [index for index in bag if not isinstance(tag, str) or index.name == tag.upper()]
+            if path == self.structural_path(self.area()) and attached:
+                selected = attached
+            if not selected:
+                return None
+            if not attached:
+                self.replace_indexes([*self.indexes, *bag])
+                self.hidden_orders.update(self.order_identity(index) for index in bag if index not in selected)
+            self.hidden_orders.difference_update(self.order_identity(index) for index in selected)
+            if not self.order:
+                self.order = self.indexes.index(selected[0]) + 1
+            self.go_top()
+        return None
 
     def add_indexes(self, *names):
         if self.driver == "DBFMDX":
@@ -885,23 +1003,27 @@ class Database:
         active = self.order_identity(self.index) if self.index else None
         self.set_indexes(*dict.fromkeys(existing + new))
         if active is not None:
-            self.set_order(next(i for i, index in enumerate(self.indexes, 1) if self.order_identity(index) == active))
+            self.focus_order(next(i for i, index in enumerate(self.indexes, 1) if self.order_identity(index) == active))
 
     def set_order(self, order, bag=None):
         self.refresh()
+        orders = self.selectable_indexes()
         if bag is not None:
             path = self.paths.location(bag, self.index_extension(), search=True)
-            matches = [i for i, index in enumerate(self.indexes, 1) if index.path == path]
-            if isinstance(order, str):
-                order = next((i for i in matches if getattr(self.indexes[i - 1], "name", "") == order.upper()), 0)
-            elif type(order) is int and order:
-                order = matches[order - 1] if 1 <= order <= len(matches) else 0
-        if self.driver in COMPOUND_DRIVERS and isinstance(order, str):
-            order = next((number for number, tag in enumerate(self.indexes, 1) if tag.name == order.upper()), 0)
-        if type(order) is not int or not 0 <= order <= len(self.indexes):
+            orders = [(number, index) for number, index in orders if index.path == path]
+        if isinstance(order, str) and self.driver in COMPOUND_DRIVERS:
+            focus = next((number for number, tag in orders if tag.name == order.upper()), 0)
+        elif type(order) is int and 0 <= order <= len(orders):
+            focus = orders[order - 1][0] if order else 0
+        elif bag is not None and type(order) is int:
+            focus = 0
+        else:
             raise ValueError(f"Invalid index order: {order}")
+        self.focus_order(focus)
+
+    def focus_order(self, number):
         recno = self.recno()
-        self.order = order
+        self.order = number
         self.go_to(recno)
 
     @staticmethod
@@ -984,11 +1106,6 @@ class Database:
             bounds[slot] = None if value is None else (value, index.key.encode(value))
         return previous[0] if previous is not None else None
 
-    def order_descending(self, _tag=None, _bag=None, descending=None):
-        if self.driver in ("DBFNDX", "DBFMDX"):
-            return descending
-        return self.index_descending(self.index, descending)
-
     def index_descending(self, index, descending=None):
         if index is None:
             return False
@@ -1022,7 +1139,7 @@ class Database:
         key = index.key.for_record(table, table.records[recno - 1], recno)
         position = index.find_entry(key, recno)
         if adding:
-            if position is not None or self.insert_key(index, key, recno) is None:
+            if self.insert_key(index, key, recno) is None:
                 return False
         else:
             if position is None:
@@ -1060,22 +1177,11 @@ class Database:
         self.order_directions.pop(identity, None)
         self.go_to(record)
 
-    def index_order(self):
-        return self.order
-
     def index_ord(self):
-        return 0 if self.driver == "DBFMDX" else self.order
-
-    def index_name(self, order=None):
-        if self.driver == "DBFNTX":
-            return ""
-        order = self.order if order is None else int(order)
-        if not 1 <= order <= len(self.indexes):
-            return ""
-        index = self.indexes[order - 1]
-        if self.driver == "DBFNDX":
-            return index.path.stem.upper()
-        return index.name
+        if self.driver == "DBFMDX":
+            return 0
+        return next((position for position, (slot, _) in enumerate(self.selectable_indexes(), 1)
+                     if slot == self.order), 0)
 
     def driver_name(self):
         if self.table is None:
@@ -1535,6 +1641,8 @@ class WorkAreas:
         area = self.current
         if area.table is not None:
             return area.index_extension()
+        if not self.default_driver:
+            return ""
         driver, _ = area.driver_configuration(self.default_driver)
         return INDEX_EXTENSIONS.get(driver, "")
 
@@ -1546,9 +1654,10 @@ class WorkAreas:
         return Database.check_driver(driver)
 
     def set_default_driver(self, driver=None):
-        previous = "_DBFCDX" if self.default_driver == "DBFCDX" else self.default_driver
+        previous = self.default_driver
         if driver is not None:
-            self.default_driver = Database.check_driver(driver)
+            Database.check_driver(driver)
+            self.default_driver = driver.upper()
             self.rdd_registry.activate(driver)
         return previous
 
@@ -1686,7 +1795,7 @@ class WorkAreas:
         relation = self.relation_at(ordinal)
         return relation.child if relation is not None else 0
 
-    def set_relation(self, child, key, text="", *, additive=True):
+    def set_relation(self, child, key, text="", *, additive=True, scope=None):
         parent = self.selected
         child = self.area_number(child)
         pending = [child]
@@ -1699,10 +1808,22 @@ class WorkAreas:
         relations = list(previous) if additive else []
         relations.append(Relation(child, key, text if isinstance(text, str) else ""))
         self.relations[parent] = relations
+        destination = self.areas[child]
+        old_scope = None
+        scoped = scope is not None and destination.driver == "DBFCDX" and destination.index is not None
+        if scoped:
+            identity = destination.order_identity(destination.index)
+            old_scope = destination.order_scopes.get(identity)
+            destination.order_scopes[identity] = [scope, scope]
         try:
             self.refresh_relations(parent)
         except Exception:
             self.relations[parent] = previous
+            if scoped:
+                if old_scope is None:
+                    destination.order_scopes.pop(identity)
+                else:
+                    destination.order_scopes[identity] = old_scope
             raise
 
     def refresh_relations(self, parent):
@@ -1725,7 +1846,6 @@ DATABASE_FUNCTIONS = {
     "DBFSIZE": Database.tools_dbf_size,
     "DBFDSKSIZE": Database.tools_disk_size,
     "ORDSCOPE": Database.order_scope,
-    "ORDDESCEND": Database.order_descending,
     "ORDDESTROY": Database.destroy_order,
     "FIELDNUM": Database.tools_field_number,
     "FCOUNT": lambda area: len(area.table.fields) if area.table is not None else 0,
@@ -1748,14 +1868,10 @@ DATABASE_FUNCTIONS = {
     "DBSTRUCT": Database.structure,
     "DBCREATEINDEX": Database.create_index,
     "_PLYPPER_CREATE_TAG": Database.create_tag,
-    "ORDNAME": Database.index_name,
-    "RDDNAME": Database.driver_name,
     "DBCLEARINDEX": Database.clear_index,
     "DBSETORDER": Database.set_order,
     "INDEXORD": Database.index_ord,
-    "ORDNUMBER": Database.index_order,
     "INDEXKEY": Database.index_key,
-    "ORDKEY": Database.index_key,
     "_PLYPPER_SET_INDEXES": Database.set_indexes,
     "_PLYPPER_ADD_INDEXES": Database.add_indexes,
     "DBGOTOP": Database.go_top,

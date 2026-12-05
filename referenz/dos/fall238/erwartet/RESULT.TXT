@@ -1,0 +1,22 @@
+bagext closed|C/.NTX
+focus closed|C/ERROR/DBCMD/2001/ORDSETFOCU/35/D--
+keycount closed|C/ERROR/DBCMD/2001/DBORDERINF/35/D--
+keyno closed|C/ERROR/DBCMD/2001/DBORDERINF/35/D--
+keygoto closed|C/ERROR/DBCMD/2001/DBGOTOP/35/D--
+keyval closed|C/ERROR/DBCMD/2001/DBORDERINF/35/D--
+list clear closed|C/ERROR/DBCMD/2001/ORDLISTCLE/35/D--
+list rebuild closed|C/ERROR/DBCMD/2001/ORDLISTREB/35/D--
+natural metadata|A/{C/.CDX}{C/}{C/}{L/F}{N/4.00}{N/4.00}{U/}{C/}
+natural keygoto|A/{L/T}{N/2.00}{L/F}
+active metadata|A/{C/BASE}{C/}{L/F}{N/4.00}{N/1.00}{N/1.00}{C/BYCODE}{N/2.00}
+other metadata|A/{C/BASE}{C/FIELD->CODE>1}{L/T}{N/3.00}{N/0.00}{N/2.00}{C/BYNAME}{C/FIELD->NAME}
+missing metadata|A/{C/}{C/}{L/F}{N/4.00}{N/1.00}{N/0.00}{C/}{C/}
+switch focus|A/{C/BYCODE}{C/BYNAME}{N/2.00}{C/BYNAME}{C/}
+clear focus|A/{C/}{C/}{N/2.00}{C/}{C/BYCODE}
+goto logical|A/{L/T}{N/3.00}{N/4.00}{L/F}
+goto past end|A/{L/T}{N/0.00}{N/5.00}{L/T}
+goto zero|A/{L/T}{N/1.00}{N/2.00}{L/F}
+unique movement|A/{L/T}{N/1.00}{L/T}{N/3.00}{L/T}{N/4.00}
+filter positions|A/{N/3.00}{N/1.00}{L/T}{N/2.00}{N/4.00}
+clear and add|A/{U/}{C/}{C/.CDX}{U/}{C/BYCODE}{N/2.00}{N/2.00}
+rebuild|A/{C/ALPHA}{C/BYCODE}{N/2.00}

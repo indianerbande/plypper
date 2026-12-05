@@ -50,6 +50,7 @@ SOURCES = {
     "fall219": (), "fall220": (), "fall221": (), "fall222": (), "fall223": (), "fall224": (), "fall225": (), "fall226": (), "fall227": (),
     "fall228": (), "fall229": (), "fall230": (), "fall231": (), "fall232": (), "fall233": (),
     "fall234": (), "fall235": (), "fall236": (), "fall237": (),
+    "fall238": (), "fall239": (), "fall240": (), "fall241": (), "fall242": (),
 }
 DIO_SOURCE_CASES = ("fall166", "fall167", "fall170", "fall172", "fall173", "fall176", "fall177",
                     "fall181", "fall183", "fall184", "fall185", "fall186", "fall187")
@@ -135,6 +136,7 @@ OUTPUT_FILES = {
 MEM_FILES = {"fall105": ("ALLVARS.MEM", "EXCEPT.MEM", "LIKEVAR.MEM", "NOVARS.MEM", "SELECTED.MEM")}
 FPT_HEADERS = {"fall106": ("NOTES.FPT",)}
 EXCHANGES = {
+    "fall241": ("FOX.DBF", "BYCODE.NTX"),
     "fall236": ("FOX.DBF", "FOX.CDX"),
     "fall162": ("CHECK.DBX", "CHECK.DBT", "CHECK.IDX", "DEST.DBF"),
     "fall155": ("STOCK.DBF", "BYCOD.NTX"),
