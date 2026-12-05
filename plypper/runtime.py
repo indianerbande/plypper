@@ -330,7 +330,8 @@ class Runtime:
         self.suppress_tool_return = False
         self.work_areas = WorkAreas(self.compile_index_expression,
                                     linked_drivers=program.get("rdd_requests", ()),
-                                    default_rdd_startup=program.get("rdd_default_startup", True))
+                                    default_rdd_startup=program.get("rdd_default_startup", True),
+                                    file_handles=self.files)
         self.dates = DateSettings()
         self.dos_clock = DosClock()
         self.tools_share = 0

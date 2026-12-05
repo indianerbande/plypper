@@ -1,0 +1,2 @@
+NDX|A/{C/BYCODE}{C/BYCODE}{C/FIELD->CODE}{U/}{U/}{U/}{U/}{U/}{U/}{U/}{U/}
+MDX|A/{C/BYCODE}{C/MULTI.MDX}{C/}{U/}{U/}{U/}{U/}{U/}{U/}{U/}{U/}

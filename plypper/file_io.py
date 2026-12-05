@@ -39,6 +39,7 @@ class FileHandles:
 
     def __init__(self, report_error=None):
         self.handles = {}
+        self.index_handles = {}
         self.report_error = report_error
         self._error = 0
 
@@ -83,7 +84,46 @@ class FileHandles:
         self.error = 0
         return handle
 
+    def open_index(self, area, path, *, readable):
+        for handle, (owner, filename, _) in self.index_handles.items():
+            if owner is area and filename == path:
+                return handle
+        # The CDX driver exposes a handle whose low-level reads return EOF.
+        handle = self.open_descriptor(path if readable else os.devnull, os.O_RDONLY)
+        if handle >= 0:
+            self.index_handles[handle] = (area, path, readable)
+        return handle
+
+    def release_indexes(self, area, remaining=()):
+        for handle, (owner, path, _) in tuple(self.index_handles.items()):
+            if owner is area and path not in remaining:
+                self.index_handles.pop(handle)
+                os.close(self.handles.pop(handle))
+
+    def descriptor(self, handle):
+        descriptor = self.handles.get(handle)
+        index = self.index_handles.get(handle)
+        if index is None:
+            return descriptor
+        _, path, readable = index
+        if not readable:
+            return descriptor
+        # An atomic index rewrite changes the inode while the DOS handle stays valid.
+        if not os.path.samestat(os.fstat(descriptor), path.stat()):
+            position = os.lseek(descriptor, 0, os.SEEK_CUR)
+            replacement = os.open(path, os.O_RDONLY | BINARY)
+            try:
+                os.lseek(replacement, position, os.SEEK_SET)
+            except OSError:
+                os.close(replacement)
+                raise
+            self.handles[handle] = replacement
+            os.close(descriptor)
+            return replacement
+        return descriptor
+
     def close(self, handle):
+        self.index_handles.pop(handle, None)
         descriptor = self.handles.pop(handle, None)
         if descriptor is None:
             self.error = 6
@@ -101,7 +141,11 @@ class FileHandles:
             self.close(handle)
 
     def read(self, handle, count):
-        descriptor = self.handles.get(handle)
+        try:
+            descriptor = self.descriptor(handle)
+        except OSError as exc:
+            self.record_error(exc)
+            return b""
         if descriptor is None:
             self.error = 6
             return b""
@@ -121,6 +165,9 @@ class FileHandles:
         if descriptor is None:
             self.error = 6
             return 0
+        if handle in self.index_handles:
+            self.error = 5
+            return 0
         data = content.encode("cp437")
         if count is not None:
             count = int(count)
@@ -136,7 +183,11 @@ class FileHandles:
         return size
 
     def seek(self, handle, offset, origin=0):
-        descriptor = self.handles.get(handle)
+        try:
+            descriptor = self.descriptor(handle)
+        except OSError as exc:
+            self.record_error(exc)
+            return 0
         if descriptor is None:
             self.error = 6
             return 0

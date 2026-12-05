@@ -195,6 +195,10 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - [Case 229 · CLIPPER · Explicit RDD registration](fall229/README.md)
 - [Cases 230, 232 and 233 · CLIPPER · Fatal RDD registration errors](fall230/README.md)
 - [Case 231 · CLIPPER · Implicit transfer driver registration](fall231/README.md)
+- [Case 234 · CLIPPER · Index handles and paths](fall234/README.md)
+- [Case 235 · CLIPPER · CDX keys, order and scopes](fall235/README.md)
+- [Case 236 · CLIPPER · Custom CDX orders](fall236/README.md)
+- [Case 237 · CLIPPER · NDX and MDX order information](fall237/README.md)
 - [ObjectDB · DOS reference](objectdb/README.md)
 
 ## Original Tools examples

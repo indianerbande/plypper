@@ -1,0 +1,11 @@
+custom set|A/{L/F}{L/T}{N/4.00}
+custom delete|A/{L/T}{N/3.00}
+custom add|A/{L/T}{N/4.00}
+custom after append|A/{L/T}{N/4.00}
+custom reopened|A/{L/T}{N/4.00}
+custom first key|A/{N/1.00}{N/2.00}
+custom last key|A/{N/3.50}{N/3.00}
+custom packed|A/{L/T}{N/4.00}
+custom reindexed|A/{L/T}{N/4.00}
+custom unset|A/{L/T}{L/F}
+custom restore|A/{L/F}{L/T}

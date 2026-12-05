@@ -123,7 +123,7 @@ Die Signaturen zeigen die in Plypper verfügbaren Aufrufe im dokumentierten Prof
 | `DBREINDEX()` | Baut die geöffneten Indizes neu. |
 | `DBSEEK(xSchluessel [, lSoft [, lLast]])` | Sucht im aktiven Index und liefert den Trefferstatus. Mit `lLast` wird der letzte gleiche Schlüssel gesucht. |
 | `ORDSCOPE(nSeite [, xGrenze])` | Liest oder setzt die Schlüsselgrenze. Seite 0 steht für oben, Seite 1 für unten. `NIL` als zweites Argument löscht die Grenze. |
-| `DBORDERINFO(nTyp [, cDatei [, xOrdnung]])` | Liest Ordnungsdaten wie Namen, Ausdrücke, Position und Anzahl. [NTX- und CDX-Vergleich](../../referenz/dos/fall227/README.de.md) |
+| `DBORDERINFO(nTyp [, cDatei [, xOrdnung [, xWert]]])` | Liest Ordnungsdaten und kann unterstützte Einstellungen wie CDX-Scopes und Sortierrichtung ändern. [NTX- und CDX-Vergleich](../../referenz/dos/fall227/README.de.md) · [Erweiterte CDX-Abfragen und Einstellungen](../../referenz/dos/fall235/README.de.md) |
 | `ORDDESCEND([xTag [, cDatei [, lAbsteigend]]])` | Fragt die Richtung der aktiven Ordnung ab oder setzt sie. Die aktuelle Implementierung bezieht sich auf den aktiven Index. |
 | `ORDDESTROY(cTag [, cDatei])` | Entfernt einen CDX-Tag. |
 

@@ -2,6 +2,7 @@
 
 from bisect import bisect_left
 from dataclasses import dataclass, replace
+from decimal import Decimal
 from itertools import groupby, pairwise
 from operator import itemgetter
 import math
@@ -65,6 +66,17 @@ class CdxKey(KeyExpression):
             return ordered_double(value)
         raise ValueError(f"Invalid CDX {kind} key: {value!r}")
 
+    def decode(self, raw):
+        if self.layout.kind == "C":
+            return raw.decode("cp437")
+        if self.layout.kind == "L":
+            return raw == b"T"
+        sign = 1 << 63
+        bits = int.from_bytes(raw, "big")
+        bits ^= sign if bits & sign else 0xffffffffffffffff
+        value, = struct.unpack(">d", bits.to_bytes(8, "big"))
+        return ClipperDate(int(value)) if self.layout.kind == "D" else Decimal(str(value))
+
     def for_record(self, table, record, recno):
         if self.field is None:
             value = self.evaluate(table, record, recno)
@@ -91,11 +103,15 @@ class CdxTag(Index):
     name: str = ""
     condition: str = ""
     predicate: object = None
+    custom: bool = False
 
     def depends_on(self, field):
-        return self.predicate is not None or super().depends_on(field)
+        return not self.custom and (self.predicate is not None or super().depends_on(field))
 
     def record_key(self, table, record, recno):
+        return None if self.custom else self.indexed_key(table, record, recno)
+
+    def indexed_key(self, table, record, recno):
         if self.predicate is not None:
             included = self.predicate(table, record, recno)
             if type(included) is not bool:
@@ -107,10 +123,14 @@ class CdxTag(Index):
     def rebuild(self, table, progress=None):
         entries = []
         for number, record in enumerate(table.records, 1):
-            if (key := self.record_key(table, record, number)) is not None:
-                entries.append((key, number))
-            if progress is not None and not progress(table, record, number):
+            if (key := self.indexed_key(table, record, number)) is None:
+                continue
+            if progress is not None and not progress(table, record, number, len(entries)):
                 break
+            entries.append((key, number))
+        else:
+            if progress is not None:
+                progress(table, b" " * table.record_size, len(table.records) + 1, len(entries))
         entries.sort()
         if self.unique:
             entries = [next(group) for _, group in groupby(entries, key=itemgetter(0))]
@@ -140,8 +160,8 @@ def expression_header(data, offset):
     if expr_offset + expr_size > PAGE or filter_offset + filter_size > PAGE:
         raise ValueError("Invalid CDX tag expression offset")
     condition = block[PAGE + filter_offset:PAGE + filter_offset + filter_size].split(b"\0", 1)[0].decode("cp437")
-    if opts & ~0xe9 or bool(opts & 8) != bool(condition) or descending not in (0, 1):
-        raise ValueError("Unsupported custom CDX tag")
+    if opts & ~0xed or bool(opts & 8) != bool(condition) or descending not in (0, 1):
+        raise ValueError("Unsupported CDX tag options")
     expression = block[PAGE + expr_offset:PAGE + expr_offset + expr_size].split(b"\0", 1)[0].decode("cp437")
     return root, width, opts, bool(descending), expression, condition
 
@@ -219,7 +239,8 @@ def read_cdx(path, table, compile_expression=None):
         if condition and compile_expression is None:
             raise ValueError("A conditional CDX tag requires a Clipper expression evaluator")
         predicate = compile_expression(condition) if condition else None
-        tags.append(CdxTag(path, key, entries, bool(options & 1), descending, name, condition, predicate))
+        tags.append(CdxTag(path, key, entries, bool(options & 1), descending, name, condition, predicate,
+                           custom=bool(options & 4)))
     return tags
 
 
@@ -317,7 +338,7 @@ def encode_cdx(tags):
         entries = sorted(tag.entries) if tag.descending else tag.entries
         width = tag.key.layout.length
         root = write_tree(content, width, entries, b" " if tag.key.layout.kind == "C" else b"\0")
-        flags = 0x60 | int(tag.unique) | (0x08 if tag.condition else 0)
+        flags = 0x60 | int(tag.unique) | (0x04 if tag.custom else 0) | (0x08 if tag.condition else 0)
         content[address:address + HEADER] = tag_header(root, width, flags, tag.key.text,
                                                        tag.descending, tag.condition)
         directory.append((tag.name.encode("ascii").ljust(10), address))

@@ -1,0 +1,31 @@
+cdx type size|A/{N/8.00}{N/8.00}{N/1024.00}{N/8.00}{N/-4096.00}{N/1.00}
+cdx change direction|A/{L/F}{L/T}{N/2.00}{N/4.00}
+cdx desc top|A/{N/3.00}{N/3.50}{N/1.00}
+cdx desc restore|A/{L/T}{L/F}
+cdx move valid|A/{N/1.00}{N/2.00}{N/1.00}
+cdx move invalid|A/{N/1.00}{N/2.00}{N/1.00}{L/F}
+cdx named scope|A/{U/}{U/}{C/B}{N/2.00}{N/0.00}
+cdx clear named scope|L/T
+cdx set scopes|A/{U/}{U/}{N/2.25}{N/3.00}{N/2.25}{N/3.00}
+cdx scoped top|A/{N/1.00}{N/1.00}{N/2.00}{N/2.25}{N/1.00}{N/2.00}
+cdx scoped filtered|A/{N/4.00}{N/1.00}{N/1.00}{N/2.25}{N/2.00}{N/2.00}
+cdx clear top bottom|A/{L/T}{L/T}{U/}{U/}
+cdx unique forward|A/{L/T}{N/1.00}{N/2.25}{L/T}{N/3.00}{N/3.50}{L/T}{N/5.00}{L/T}
+cdx unique back|A/{L/T}{N/3.00}{N/3.50}{L/T}{N/4.00}{N/2.25}
+cdx skip direction only|A/{L/T}{N/1.00}{L/T}{N/2.00}
+cdx optimized filter|A/{N/1.00}{N/3.00}{N/2.00}{N/4.00}{N/2.00}
+cdx partly optimized|N/1.00
+cdx deleted record|A/{N/3.00}{N/4.00}{N/3.00}{N/4.00}
+keys included|A/{N/1.00}{N/0.00}
+keys included|A/{N/3.00}{N/1.00}
+keys included|A/{N/4.00}{N/2.00}
+keys included|A/{N/5.00}{N/3.00}
+keys included|A/{N/1.00}{N/0.00}
+keys included|A/{N/4.00}{N/2.00}
+keys included|A/{N/5.00}{N/3.00}
+keys included afterward|N/0.00
+cdx set settings|A/{L/F}{L/F}{L/F}{L/F}{L/F}{L/F}{L/F}{L/F}{L/F}{L/F}
+cdx unsupported metadata|A/{L/F}{L/F}{L/F}
+cdx set codeblock|A/{L/F}{N/2.25}{N/8.00}
+cdx logical key|A/{N/128.00}{N/1.00}{L/T}
+cdx date key|A/{N/32.00}{N/8.00}{D/20261205}

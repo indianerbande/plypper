@@ -1,0 +1,8 @@
+cdx missing|A/{N/0.00}{C/}{N/-4096.00}
+cdx shared bag|A/{L/T}{L/T}{A/{L/T}{N/0.00}{N/0.00}{N/0.00}{N/0.00}{N/0.00}}{N/0.00}
+cdx different bag|A/{L/T}{L/T}{C/SUB\SIDE.CDX}{C/.\FOX.CDX}
+cdx closed|A/{N/0.00}{N/6.00}
+ntx missing|A/{U/}{U/}{U/}
+ntx separate|A/{L/T}{L/T}{L/T}{A/{L/T}{N/2.00}{N/2.00}{N/0.00}{N/6.00}{N/0.00}}{L/T}
+ntx descending|A/{L/F}{L/F}{N/1.00}
+ntx detached|A/{N/0.00}{N/6.00}

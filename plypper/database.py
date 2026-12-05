@@ -65,8 +65,9 @@ def database_write(action):
 
 
 class Database:
-    def __init__(self, on_move=None, key_compiler=None, paths=None):
+    def __init__(self, on_move=None, key_compiler=None, paths=None, *, file_handles=None):
         self.paths = paths if paths is not None else FilePaths()
+        self.file_handles = file_handles
         self.table = None
         self.driver = "DBFNTX"
         self.requested_driver = self.driver
@@ -77,6 +78,7 @@ class Database:
         self.order = 0
         self.order_scopes = {}
         self.order_directions = {}
+        self.keys_included = 0
         self.position = 0
         self.off_order_record = None
         self.default_unique = False
@@ -155,7 +157,8 @@ class Database:
             lease.close()
             raise
         self.table, self.locks, self.file_version = table, lease, version
-        self.driver, self.indexes = driver, indexes
+        self.driver = driver
+        self.replace_indexes(indexes)
         self.requested_driver, self.open_memo_extension = requested, memo_extension
         self.alias = alias
         self.open_name = os.fspath(name if source_name is None else source_name).replace("/", "\\")
@@ -245,7 +248,7 @@ class Database:
             self.locks.close()
             self.locks = None
         self.table = None
-        self.indexes.clear()
+        self.replace_indexes([])
         self.order = 0
         self.order_scopes.clear()
         self.order_directions.clear()
@@ -315,7 +318,8 @@ class Database:
             indexes = [index.reload(table, self.compile_key) for index in self.indexes]
         recno = self.recno() if self.has_record() else None
         previous_tag = self.order_identity(self.index) if self.driver in COMPOUND_DRIVERS and self.index is not None else None
-        self.table, self.indexes = table, indexes
+        self.table = table
+        self.replace_indexes(indexes)
         if self.driver in COMPOUND_DRIVERS:
             self.order = next((order for order, tag in enumerate(indexes, 1)
                                if (tag.path, tag.name) == previous_tag), 0)
@@ -547,7 +551,8 @@ class Database:
 
     def reindex(self, progress=None, every=1):
         table = self.writable_table()
-        self.replace_records(table, table.records, table.memo, self.index_progress(progress, every))
+        self.replace_records(table, table.records, table.memo,
+                             self.index_progress(progress, every, counted=self.driver == "DBFCDX"))
 
     def replace_records(self, table, records, memo, progress=None):
         if self.shared:
@@ -556,7 +561,7 @@ class Database:
         indexes = [index.rebuild(replacement, progress) for index in self.indexes]
         replacement.write(self.index_writes(indexes))
         self.table = replacement
-        self.indexes = indexes
+        self.replace_indexes(indexes)
         self.dirty = False
         self.dirty_indexes.clear()
         self.go_top()
@@ -574,23 +579,28 @@ class Database:
     def visible_positions(self, positions=None):
         if positions is None:
             positions = self.order_positions()
-        index = self.index
-        bounds = self.order_scopes.get(self.order_identity(index), (None, None)) if index is not None else ()
-        for position in positions:
-            if bounds:
-                key = index.entries[position][0]
-                low, high = bounds
-                if (low is not None and key[:len(low[1])] < low[1]) or (high is not None and key[:len(high[1])] > high[1]):
-                    continue
+        for position in self.scoped_positions(self.index, positions):
             if self.hide_deleted and self.is_deleted(position):
                 continue
             if self.filter is None or self.evaluate_at(position, self.filter):
                 yield position
 
-    def evaluate_at(self, position, evaluator):
+    def scoped_positions(self, index, positions):
+        bounds = self.order_scopes.get(self.order_identity(index)) if index is not None else None
+        if bounds is None:
+            yield from positions
+            return
+        low, high = bounds
+        for position in positions:
+            key = index.entries[position][0]
+            if ((low is None or key[:len(low[1])] >= low[1])
+                    and (high is None or key[:len(high[1])] <= high[1])):
+                yield position
+
+    def evaluate_at(self, position, evaluator, *, off_order=None):
         saved = self.position, self.off_order_record, self.bof_hit, self.eof_override, self.found
         buffer = self.buffer_valid, self.record_updated
-        self.position, self.off_order_record, self.bof_hit, self.eof_override = position, None, False, None
+        self.position, self.off_order_record, self.bof_hit, self.eof_override = position, off_order, False, None
         try:
             return evaluator()
         finally:
@@ -694,12 +704,24 @@ class Database:
 
         return evaluate
 
-    def index_progress(self, block, every):
+    def index_progress(self, block, every, *, counted=False):
         if block is None:
             return None
         interval = max(1, int(every or 1))
         evaluate = self.compile_key("", block)
-        return lambda table, record, recno: recno % interval != 0 or evaluate(table, record, recno) is not False
+        if not counted:
+            return lambda table, record, recno: recno % interval != 0 or evaluate(table, record, recno) is not False
+
+        def track(table, record, recno, included):
+            if included % interval and recno <= len(table.records):
+                return True
+            previous, self.keys_included = self.keys_included, included
+            try:
+                return evaluate(table, record, recno) is not False
+            finally:
+                self.keys_included = previous
+
+        return track
 
     def create_index(self, name, expression, block=None, unique=None, descending=False, progress=None, every=1):
         table = self.area()
@@ -722,7 +744,7 @@ class Database:
         self.flush()
         index = index_type.from_table(path, table, key, unique, descending, self.index_progress(progress, every))
         index.write()
-        self.indexes = [index]
+        self.replace_indexes([index])
         self.order = 1
         self.go_top()
 
@@ -745,7 +767,7 @@ class Database:
         unique = self.default_unique if unique is None else bool(unique)
         predicate = self.compile_key(condition, condition_block) if condition else None
         tag = tag_type(path, key, [], unique, descending, name, condition, predicate).rebuild(
-            table, self.index_progress(progress, every),
+            table, self.index_progress(progress, every, counted=self.driver == "DBFCDX"),
         )
         self.flush()
         attached = [item for item in self.indexes if item.path == path]
@@ -757,7 +779,8 @@ class Database:
         indexes = [item for item in self.indexes if item.path != path]
         indexes[first:first] = updated
         self.write_bag(path, updated, table)
-        self.indexes, self.order = indexes, first + len(updated)
+        self.replace_indexes(indexes)
+        self.order = first + len(updated)
         self.go_top()
 
     def write_bag(self, path, tags, table):
@@ -769,6 +792,11 @@ class Database:
             table.header[:] = replacement.header
         else:
             atomic_write(path, data)
+
+    def replace_indexes(self, indexes):
+        if self.file_handles is not None:
+            self.file_handles.release_indexes(self, {index.path for index in indexes})
+        self.indexes = indexes
 
     def index_extension(self):
         return INDEX_EXTENSIONS.get(self.driver, "")
@@ -801,7 +829,8 @@ class Database:
                 paths = list(dict.fromkeys(self.paths.location(name, ".MDX", search=True) for name in names))
                 indexes = [tag for path in paths for tag in self.read_bag(path, table)]
                 record = self.recno()
-                self.indexes, self.order = indexes, 0
+                self.replace_indexes(indexes)
+                self.order = 0
                 self.go_to(record)
             return
         if self.driver == "DBFCDX":
@@ -824,7 +853,8 @@ class Database:
                         order = len(indexes) + 1
                     indexes.extend(bag)
                 record = self.recno()
-                self.indexes, self.order = indexes, order
+                self.replace_indexes(indexes)
+                self.order = order
                 self.go_to(record)
             return
         with self.consistent_view():
@@ -833,7 +863,7 @@ class Database:
             paths = [self.paths.location(name, self.index_extension(), search=True) for name in names]
             if len(set(paths)) != len(paths):
                 raise ValueError(f"Duplicate {self.index_extension()[1:]} file in SET INDEX TO")
-            self.indexes = [self.read_single_index(path, table) for path in paths]
+            self.replace_indexes([self.read_single_index(path, table) for path in paths])
             self.order = 1 if self.indexes else 0
             self.go_top()
 
@@ -892,10 +922,54 @@ class Database:
             return range(length - 1 if after is None else after - 1, -1, -1)
         return range(0 if after is None else after + 1, length)
 
+    def index_positions(self, index, *, visible):
+        if index is self.index:
+            positions = self.order_positions()
+        else:
+            positions = range(len(index.entries))
+            if self.index_descending(index) != index.descending:
+                positions = reversed(positions)
+        scoped = self.scoped_positions(index, positions)
+        # CDX order information evaluates the filter while counting even
+        # records hidden from ordinary navigation by SET DELETED.
+        if not visible or self.filter is None:
+            return scoped
+        if index is self.index:
+            return (position for position in scoped if self.evaluate_at(position, self.filter))
+        return (position for position in scoped if self.index_filter_matches(index.entries[position][1]))
+
+    def index_filter_matches(self, recno):
+        position, off_order = self.record_position(recno)
+        return self.evaluate_at(position, self.filter, off_order=off_order)
+
+    def skip_unique(self, *, backwards=False):
+        index = self.index
+        if index is None:
+            self.skip(-1 if backwards else 1)
+            return True
+        start = self.position
+        length = self.record_count()
+        previous = index.entries[start][0] if start < length and self.off_order_record is None else None
+        if backwards and start == length and self.reversed_order():
+            start = -1
+        positions = self.order_positions(backwards=backwards, after=start)
+        target = next((position for position in self.visible_positions(positions)
+                       if index.entries[position][0] != previous), None)
+        if target is not None:
+            self.move_to(target)
+        elif backwards:
+            first = next(self.visible_positions(), length)
+            self.move_to(first, bof=True, eof=False if length else None)
+        else:
+            self.move_to(length)
+        return True
+
     def order_scope(self, side, *args):
+        return self.index_scope(self.index, side, *args)
+
+    def index_scope(self, index, side, *args):
         if self.driver == "DBFMDX":
             return args[0] if args else None
-        index = self.index
         if index is None or self.driver != "DBFCDX":
             return None
         if side not in (0, 1):
@@ -913,7 +987,9 @@ class Database:
     def order_descending(self, _tag=None, _bag=None, descending=None):
         if self.driver in ("DBFNDX", "DBFMDX"):
             return descending
-        index = self.index
+        return self.index_descending(self.index, descending)
+
+    def index_descending(self, index, descending=None):
         if index is None:
             return False
         identity = self.order_identity(index)
@@ -921,6 +997,41 @@ class Database:
         if type(descending) is bool:
             self.order_directions[identity] = descending
         return previous
+
+    @database_write
+    def custom_tag(self, index, value):
+        previous = index.custom
+        if type(value) is bool and value != previous:
+            self.writable_table()
+            index.custom = value
+            self.dirty = True
+            self.dirty_indexes.add(index.path)
+        return previous
+
+    @database_write
+    def change_custom_key(self, index, *, adding):
+        if not index.custom:
+            raise ValueError("Adding or deleting CDX keys requires a custom order")
+        if not self.has_record():
+            return False
+        table = self.writable_table()
+        recno = self.recno()
+        self.require_record_lock(recno)
+        # The DOS driver computes the key from the record even when
+        # DBORDERINFO supplied a fourth argument.
+        key = index.key.for_record(table, table.records[recno - 1], recno)
+        position = index.find_entry(key, recno)
+        if adding:
+            if position is not None or self.insert_key(index, key, recno) is None:
+                return False
+        else:
+            if position is None:
+                return False
+            index.entries.pop(position)
+            self.dirty_indexes.add(index.path)
+        self.dirty = True
+        self.position, self.off_order_record = self.record_position(recno)
+        return True
 
     def destroy_order(self, name, bag=None):
         if self.driver not in COMPOUND_DRIVERS:
@@ -943,7 +1054,7 @@ class Database:
             self.write_bag(path, tags, table)
         else:
             path.unlink()
-        self.indexes = remaining
+        self.replace_indexes(remaining)
         self.order = next((i for i, tag in enumerate(remaining, 1) if self.order_identity(tag) == active), 0)
         self.order_scopes.pop(identity, None)
         self.order_directions.pop(identity, None)
@@ -1055,9 +1166,9 @@ class Database:
         self.flush()
         if self.driver == "DBFCDX":
             structural = self.structural_path(self.area())
-            self.indexes = [tag for tag in self.indexes if tag.path == structural]
+            self.replace_indexes([tag for tag in self.indexes if tag.path == structural])
         else:
-            self.indexes.clear()
+            self.replace_indexes([])
         self.order = 0
         self.go_to(record)
 
@@ -1118,7 +1229,7 @@ class Database:
 
 
 class WorkAreas:
-    def __init__(self, key_compiler=None, *, linked_drivers=(), default_rdd_startup=True):
+    def __init__(self, key_compiler=None, *, linked_drivers=(), default_rdd_startup=True, file_handles=None):
         self.paths = FilePaths()
         self.selected = 1
         self.areas = {}
@@ -1126,6 +1237,7 @@ class WorkAreas:
         self.hide_deleted = False
         self.relations = {}
         self.key_compiler = key_compiler
+        self.file_handles = file_handles
         self.exclusive = True
         self.unique = False
         self.default_driver = "DBFNTX" if default_rdd_startup else ""
@@ -1141,7 +1253,7 @@ class WorkAreas:
             self.areas[number] = Database(
                 lambda: self.refresh_relations(number),
                 partial(self.key_compiler, number) if self.key_compiler is not None else None,
-                self.paths,
+                self.paths, file_handles=self.file_handles,
             )
             self.areas[self.selected].hide_deleted = self.hide_deleted
             self.areas[self.selected].default_unique = self.unique

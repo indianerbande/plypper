@@ -123,7 +123,7 @@ The signatures show the calls available in Plypper's documented profiles. Databa
 | `DBREINDEX()` | Rebuilds the open indexes. |
 | `DBSEEK(xKey [, lSoft [, lLast]])` | Looks up a key in the active index and reports whether it matched. With `lLast`, it looks for the last occurrence of an equal key. |
 | `ORDSCOPE(nSide [, xBoundary])` | Reads or sets the key boundary. Use 0 for the top and 1 for the bottom. Pass `NIL` as the second argument to clear it. |
-| `DBORDERINFO(nType [, cFile [, xOrder]])` | Reads order information such as names, expressions, position and count. [NTX and CDX comparison](../../referenz/dos/fall227/README.md) |
+| `DBORDERINFO(nType [, cFile [, xOrder [, xNewSetting]]])` | Reads order information and changes supported settings such as CDX scopes and sort direction. [NTX and CDX comparison](../../referenz/dos/fall227/README.md) · [Extended CDX queries and settings](../../referenz/dos/fall235/README.md) |
 | `ORDDESCEND([xTag [, cFile [, lDescending]]])` | Reads or sets the direction of the active order. The current implementation acts on the active index. |
 | `ORDDESTROY(cTag [, cFile])` | Removes a CDX tag. |
 

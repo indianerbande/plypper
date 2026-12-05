@@ -16,16 +16,17 @@ Die folgenden Vergleichsfälle verwenden die mit CA-Clipper 5.3 ausgelieferten B
 | `CLIPPER.LIB` | `DbRelation()` und `DbRSelect()` | [Fall 226](../../referenz/dos/fall226/README.de.md) |
 | `CLIPPER.LIB` | `DbOrderInfo()` für NTX und CDX | [Fall 227](../../referenz/dos/fall227/README.de.md) |
 | `CLIPPER.LIB` | `RddList()` und `RddRegister()` | [Fälle 228–233](../../referenz/dos/fall228/README.de.md) |
+| `CLIPPER.LIB` | Erweiterte `DbOrderInfo()`-Operationen für NTX und CDX, Rückgaben bei NDX und MDX | [Fall 234](../../referenz/dos/fall234/README.de.md) · [Fall 235](../../referenz/dos/fall235/README.de.md) · [Fall 236](../../referenz/dos/fall236/README.de.md) · [Fall 237](../../referenz/dos/fall237/README.de.md) |
 
 `DBRLOCKLIST()` gibt die einzeln gesperrten Datensätze in der Reihenfolge ihrer Sperrung zurück. `DBRUNLOCK(n)` gibt den einzelnen Datensatz frei. `LUPDATE()` liest das DBF-Kopfdatum wie CA-Clipper 5.3 mit der Jahresbasis 1900. `ADIR()` meldet die Zahl der gefundenen Einträge und füllt nur bereits vorhandene Plätze in den übergebenen Arrays. `MAKEDIR()` gibt positive DOS-Fehlercodes zurück.
 
 ```sh
-python3 referenz/programm.py fall219 fall220 fall221 fall222 fall223 fall224 fall225 fall226 fall227 fall228 fall229 fall230 fall231 fall232 fall233
-python3 referenz/programm.py --dos fall219 fall220 fall221 fall222 fall223 fall224 fall225 fall226 fall227 fall228 fall229 fall230 fall231 fall232 fall233
+python3 referenz/programm.py fall219 fall220 fall221 fall222 fall223 fall224 fall225 fall226 fall227 fall228 fall229 fall230 fall231 fall232 fall233 fall234 fall235 fall236 fall237
+python3 referenz/programm.py --dos fall219 fall220 fall221 fall222 fall223 fall224 fall225 fall226 fall227 fall228 fall229 fall230 fall231 fall232 fall233 fall234 fall235 fall236 fall237
 ```
 
 `RddList([nTyp])` liefert die sichtbaren Treiber in Registrierungsreihenfolge. `RDDSYS.CH` stellt die Konstanten `RDT_FULL`, `RDT_TRANSFER` und `RDT_HIDDEN` bereit. Ohne eigene Startdefinition beginnt das Programm mit `DBF` und `DBFNTX`. `REQUEST` und Texttransfers können weitere Treiber bereits beim Start einbinden. [Startreihenfolge und Filter](../../referenz/dos/fall228/README.de.md) · [Texttransfer](../../referenz/dos/fall231/README.de.md)
 
 `RddRegister(cName [, nTyp])` registriert einen verfügbaren Treiber und liefert `NIL`. Plypper stellt die eingebauten Treiber als Implementierungen bereit. Unter DOS muss der jeweilige Treiber gelinkt sein. Doppelte und nicht verfügbare Treiber sowie Namen mit mehr als acht Zeichen führen zum Programmabbruch. [Explizite Registrierung](../../referenz/dos/fall229/README.de.md) · [Fehlerfälle](../../referenz/dos/fall230/README.de.md)
 
-Bei den RDDs sind unter anderem DOS-Dateihandles und weitere `DbOrderInfo()`-Operationen offen. [CA-Clipper-5.3-Referenz](https://harbour.github.io/doc/clc53.html)
+`DbOrderInfo()` verwendet die Konstanten aus `ORD.CH`. Die erweiterten Operationen berücksichtigen den jeweiligen Treiber. Bei CDX unterscheiden sich gefilterte und ungefilterte Schlüsselanzahlen und -positionen. Beide berücksichtigen den Scope. Die NTX-Indexhandles sind in Plypper für Lese- und Suchzugriffe verfügbar. [CA-Clipper-5.3-Referenz](https://harbour.github.io/ng/c53g01c/ng2a6f6.html)
