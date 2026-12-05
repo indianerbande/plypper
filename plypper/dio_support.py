@@ -6,7 +6,6 @@ from textwrap import wrap
 from .dates import ClipperDate
 from .memoedit import split_lines
 from .numeric import FormattedNumber, NUMERIC_TYPES
-from .terminal import color_attribute
 from .tool_printer import print_ready
 from .tool_sound import sound
 
@@ -65,16 +64,6 @@ def read_var(vm, name=None):
     return old
 
 
-def next_key(vm):
-    terminal = vm.terminal
-    terminal.pump_bios()
-    if not terminal.injected_keys and terminal.key_available():
-        event = next(terminal.physical_keys(), None)
-        if event is not None:
-            terminal.injected_keys.append(event)
-    return terminal.injected_keys[0][1] if terminal.injected_keys else 0
-
-
 def memo_count(vm, text, width=79, tab=4, word_wrap=True):
     width = max(1, int(width))
     total = 0
@@ -97,20 +86,15 @@ def tone(vm, frequency, duration):
     sound(vm.terminal.display, frequency, duration, True)
 
 
-def display_out(vm, value, color=None):
-    t = vm.terminal
-    t.write(t.row, t.col, vm.display_value(value), color_attribute(color) if color else None)
-
-
 DIO_RUNTIME = {
     "DBCLOSEAREA": close_area, "AFIELDS": field_arrays, "FCOUNT": lambda vm: len(vm.work_areas.current.structure()),
-    "BLISERNUM": lambda vm: "", "DISPOUT": display_out,
+    "BLISERNUM": lambda vm: "",
     "ISALPHA": lambda vm, s: isinstance(s, str) and s[:1].isascii() and s[:1].isalpha(),
     "ISDIGIT": lambda vm, s: isinstance(s, str) and s[:1].isascii() and s[:1].isdigit(),
-    "ISCOLOR": lambda vm: vm.terminal.get_dos_mode() != 7, "ISPRINTER": print_ready,
+    "ISPRINTER": print_ready,
     "NATIONMSG": lambda vm, n: NATION[int(n)-1] if 1 <= n <= len(NATION) else "",
     "PCOL": lambda vm: vm.printer.col, "PROW": lambda vm: vm.printer.row,
     "PROCLINE": partial(proc_info, field=1), "PROCNAME": partial(proc_info, field=0),
-    "READVAR": read_var, "STUFF": stuff, "MLCOUNT": memo_count, "NEXTKEY": next_key,
+    "READVAR": read_var, "STUFF": stuff, "MLCOUNT": memo_count,
     "TONE": tone,
 }

@@ -210,6 +210,9 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - [Case 246 · CLIPPER · Standard output and diagnostics](fall246/README.md)
 - [Case 247 · CLIPPER · Screen and printer output](fall247/README.md)
 - [Case 248 · CLIPPER · Alert dialog and keyboard selection](fall248/README.md)
+- [Case 249 · CLIPPER · Screen-only output and monitor state](fall249/README.md)
+- [Case 250 · CLIPPER · Keyboard buffer and NextKey](fall250/README.md)
+- [Case 251 · CLIPPER · Polling BIOS keyboard input](fall251/README.md)
 - [ObjectDB · DOS reference](objectdb/README.md)
 
 ## Original Tools examples

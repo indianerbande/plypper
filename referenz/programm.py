@@ -52,6 +52,7 @@ SOURCES = {
     "fall234": (), "fall235": (), "fall236": (), "fall237": (),
     "fall238": (), "fall239": (), "fall240": (), "fall241": (), "fall242": (),
     "fall243": (), "fall244": (), "fall245": (), "fall246": (), "fall247": (), "fall248": (),
+    "fall249": (), "fall250": (), "fall251": (),
 }
 DIO_SOURCE_CASES = ("fall166", "fall167", "fall170", "fall172", "fall173", "fall176", "fall177",
                     "fall181", "fall183", "fall184", "fall185", "fall186", "fall187")
@@ -82,8 +83,11 @@ BASECLS_TIMED_KEYS = {
 }
 OOP_CASES = {"fall148", "fall149", "fall150", "fall151", "fall152", "fall153", "fall154"}
 RDD_ABORT_CASES = {"fall230", "fall232", "fall233"}
-ALERT_KEYS = ("enter", "right", "enter", "left", "enter", "tab", "enter", "g", "esc", " ",
-              "enter", "enter", "enter", "b", "left", "enter")
+TIMED_CONSOLE_KEYS = {
+    "fall248": ("enter", "right", "enter", "left", "enter", "tab", "enter", "g", "esc", " ",
+                "enter", "enter", "enter", "b", "left", "enter"),
+    "fall251": ("right", "q"),
+}
 TEXT_PANEL_CASES = {"fall125", "fall126", "fall127", "fall128", "fall129", "fall131", "fall133", "fall134", "fall135"}
 TABLES = {
     "fall199": ("SAMPLE.DBF",), "fall200": ("SAMPLE.DBF",), "fall203": ("SAMPLE.DBF", "CHILD.DBF"),
@@ -331,10 +335,10 @@ def run_original(case, emulator, *, read_from=None, compare_rcoop=False):
         (work / "RUNERR.COM").write_bytes(stderr_launcher("CHECK.EXE", "STDERR.LOG"))
         batch = work / "programm.bat"
         batch.write_bytes(batch.read_bytes().replace(b"CHECK.EXE > RUN.LOG", b"RUNERR.COM > RUN.LOG"))
-    if case.name == "fall248":
+    if case.name in TIMED_CONSOLE_KEYS:
         from tastenlauf import key_bytes, timer_program
 
-        keys = tuple(key_bytes(key)[0] for key in ALERT_KEYS)
+        keys = tuple(key_bytes(key)[0] for key in TIMED_CONSOLE_KEYS[case.name])
         (work / "KEYS.COM").write_bytes(timer_program(keys, first_key_ticks=36))
         batch = work / "programm.bat"
         batch.write_bytes(batch.read_bytes().replace(b"CHECK.EXE > RUN.LOG", b"KEYS.COM\r\nCHECK.EXE > RUN.LOG"))
@@ -553,10 +557,10 @@ def check_program(work, case, reference, emulator=None):
         environment["PLYPPER_LIBRARY_PROFILE"] = "extend"
         environment["PLYPPER_FAT_B"] = str(work / "ABSENT.IMG")
     input_bytes = None
-    if case.name == "fall248":
+    if case.name in TIMED_CONSOLE_KEYS:
         from tastenlauf import key_bytes
 
-        input_bytes = b"".join(key_bytes(key)[1] for key in ALERT_KEYS)
+        input_bytes = b"".join(key_bytes(key)[1] for key in TIMED_CONSOLE_KEYS[case.name])
     elif case.name == "fall136":
         input_bytes = b"".join(data for _, data in window_input())
     elif case.name == "fall154":

@@ -159,6 +159,7 @@ class Terminal:
         self.video = Video(mode)
         self.colors = list(DEFAULT_COLORS)
         self.blink_enabled = True
+        self.suppress_snow = False
         self.display_depth = 0
         self.clear_attribute = NORMAL
         self.saved_cursor = (0, 0)
@@ -269,6 +270,12 @@ class Terminal:
 
     def get_dos_mode(self):
         return self.video.screen_mode
+
+    def no_snow(self, enabled=None):
+        previous = self.suppress_snow
+        if type(enabled) is bool:
+            self.suppress_snow = enabled
+        return previous
 
     def set_dos_mode(self, mode):
         return video_mode(self, mode)
@@ -964,13 +971,31 @@ class Terminal:
             event = next(self.read_events((self.injected_keys.popleft(),)), None)
             if event is not None:
                 return event
+        return self.poll_unbuffered_event()
+
+    def poll_unbuffered_event(self, *, update_last=True):
+        keys = self.physical_keys()
         while self.key_available():
-            raw = next(self.physical_keys(), None)
+            raw = next(keys, None)
             if raw is None:
                 break
-            event = next(self.read_events((raw,)), None)
+            event = next(self.read_events((raw,), update_last=update_last), None)
             if event is not None:
                 return event
+        return None
+
+    def peek_event(self):
+        if not self.typeahead:
+            return None
+        self.pump_bios()
+        if not self.injected_keys:
+            event = self.poll_unbuffered_event(update_last=False)
+            if event is not None:
+                key, _ = event
+                self.injected_keys.append(key if isinstance(key, GraphicsPointer) else event)
+        if self.injected_keys:
+            event = self.injected_keys[0]
+            return (event, 0) if isinstance(event, GraphicsPointer) else event
         return None
 
     def key_available(self):
@@ -986,6 +1011,8 @@ class Terminal:
 
     def keyboard(self, text):
         self.injected_keys.clear()
+        if not self.typeahead:
+            return
         for char in text:
             byte = char.encode("cp437")
             key = CONTROL_KEYS.get(byte, char)
@@ -1106,7 +1133,7 @@ class Terminal:
                     return
             yield key
 
-    def read_events(self, keys):
+    def read_events(self, keys, *, update_last=True):
         for key in keys:
             if isinstance(key, GraphicsPointer):
                 yield key, 0
@@ -1142,7 +1169,8 @@ class Terminal:
                 keyboard.record(scan, self.typeahead)
                 if self.window_key(key):
                     continue
-            self.last_key = code
+            if update_last:
+                self.last_key = code
             yield key, code
 
     @contextmanager

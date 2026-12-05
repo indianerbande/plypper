@@ -286,6 +286,17 @@ class ProjectCliTest(unittest.TestCase):
         self.assertEqual(attributes[0], 0x1e)
         self.assertIsNone(screen["cursor"])
 
+    def test_nextkey_peeks_at_text_panel_input_and_handles_end_of_input(self):
+        source = PROJECT / "referenz/dos/fall251/CHECK.PRG"
+        expected = source.parent / "erwartet/RESULT.TXT"
+        with TemporaryDirectory() as directory:
+            work = Path(directory)
+            build = self.plypper(work, "compile", "-o", "main.ply", source)
+            self.assertEqual(build.returncode, 0, build.stderr)
+            result = self.plypper(work, "run", "main.ply", "--text-panel", stdin=b'"right"\n"q"\n')
+            self.assertEqual(result.returncode, 7, result.stderr)
+            self.assertEqual((work / "RESULT.TXT").read_bytes(), expected.read_bytes())
+
     def test_standard_output_preserves_the_text_panel_protocol(self):
         with TemporaryDirectory() as directory:
             work = Path(directory)

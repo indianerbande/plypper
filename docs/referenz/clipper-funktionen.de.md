@@ -146,6 +146,8 @@ Die Signaturen zeigen die in Plypper verfügbaren Aufrufe im dokumentierten Prof
 | `OUTSTD([Werte])`, `OUTERR([Werte])` | Schreiben ohne zusätzlichen Zeilenumbruch auf die Standardausgabe bzw. den Diagnosekanal. [DOS-Vergleich](../../referenz/dos/fall246/README.de.md) |
 | `SETPOS(nZeile, nSpalte)`, `DEVPOS(nZeile, nSpalte)`, `SETPRC(nZeile, nSpalte)` | Positionieren den Cursor auf Textschirm, gewähltem Gerät bzw. in der Druckausgabe. [DOS-Vergleich für DEVPOS](../../referenz/dos/fall247/README.de.md) |
 | `DEVOUT(xWert [, cFarbe])`, `DEVOUTPICT(xWert, cPicture [, cFarbe])` | Schreiben einen Wert an der Cursorposition auf das aktive Gerät. `DEVOUTPICT()` formatiert ihn gemäß Picture. [DOS-Vergleich](../../referenz/dos/fall247/README.de.md) |
+| `DISPOUT(xWert [, cFarbe])`, `DISPOUTAT(nZeile, nSpalte, xWert [, cFarbe])` | Schreiben an der aktuellen bzw. angegebenen Cursorposition direkt auf den Bildschirm. [DOS-Vergleich](../../referenz/dos/fall249/README.de.md) |
+| `ISCOLOR()`, `NOSNOW([lAktiv])` | Prüfen den Farbmodus bzw. lesen oder ändern den Schalter für die CGA-Schneeunterdrückung. [DOS-Vergleich](../../referenz/dos/fall249/README.de.md) |
 | `PROW()`, `PCOL()` | Geben die aktuelle Druckerzeile und -spalte zurück. Die Spalte enthält den Druckrand. [DOS-Vergleich](../../referenz/dos/fall247/README.de.md) |
 | `ALERT(cMeldung [, aOptionen [, cFarbe]])` | Zeigt einen Textdialog und gibt die bei 1 beginnende Optionsnummer zurück. Esc ergibt 0. Für leere Meldungen oder Werte ohne Zeichentyp lautet die Rückgabe `NIL`. [DOS-Vergleich](../../referenz/dos/fall248/README.de.md) |
 | `SETMODE(nZeilen, nSpalten)`, `GMODE([nModus])` | Setzen das Textformat bzw. lesen oder wechseln den logischen Videomodus im Hostprofil. |
@@ -156,6 +158,7 @@ Die Signaturen zeigen die in Plypper verfügbaren Aufrufe im dokumentierten Prof
 | `SCROLL(nOben, nLinks, nUnten, nRechts [, nZeilen [, nSpalten]])` | Verschiebt Inhalte im Rechteck oder leert es mit den Verschiebungen 0. |
 | `SAVESCREEN([nOben, nLinks, nUnten, nRechts])`, `RESTSCREEN(nOben, nLinks, nUnten, nRechts, cBild)` | Sichern und restaurieren Zeichen mit VGA-Attributen. |
 | `INKEY()`, `INKEY(0 [, nMaske])`, `LASTKEY()` | Lesen den Tastencode bzw. den zuletzt gelesenen Code. `INKEY(0)` wartet auf Eingabe. Positive Wartezeiten sind offen. |
+| `NEXTKEY()` | Liest den vorgemerkten Tastencode ohne ihn zu entnehmen oder `LASTKEY()` zu ändern. [DOS-Vergleich](../../referenz/dos/fall250/README.de.md) · [DOS-Eingabe](../../referenz/dos/fall251/README.de.md) |
 | `SETKEY(nTaste [, bAktion])` | Liest bzw. ändert die Zuordnung eines Tastencodes. `NIL` als zweites Argument löscht sie. |
 | `READINSERT([lAktiv])`, `READKILL([lAktiv])`, `UPDATED()` | Lesen bzw. ändern Einfüge- und Abbruchzustand, oder melden eine Änderung aus dem zuletzt verarbeiteten Formular. |
 | `ACHOICE(nOben, nLinks, nUnten, nRechts, aTexte [, xAuswahl [, cFunktion, …]])` | Gibt die einsbasierte Auswahl in einer Textliste zurück. Ohne Benutzerfunktion liefert Esc 0. [Callback-Profil](../../referenz/dos/fall88/README.de.md) |

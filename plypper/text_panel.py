@@ -22,6 +22,7 @@ class TextPanelTerminal(Terminal):
         self.poll_key = poll_key
         self.show_screen = show_screen
         self.next_frame = 0
+        self.input_closed = False
 
     def present(self, *, immediate=False, finished=False):
         if self.display_depth and not finished:
@@ -115,16 +116,18 @@ class TextPanelTerminal(Terminal):
         yield self.panel_keys()
 
     def panel_keys(self):
-        while True:
+        while not self.input_closed:
             self.present(immediate=True)
             raw = self.read_key() if self.clock is None or self.poll_key is None else self.poll_key()
             if raw is NO_KEY:
                 sleep(0.05)
             elif (key := self.panel_key(raw)) is not None:
                 yield key
+        raise TextPanelClosed
 
     def panel_key(self, raw):
         if raw is None:
+            self.input_closed = True
             raise TextPanelClosed
         if isinstance(raw, dict):
             mode = raw.get("textMode")
@@ -145,16 +148,20 @@ class TextPanelTerminal(Terminal):
                 return self.panel_key(raw)
         return None
 
-    def poll_event(self):
-        self.pump_bios()
-        if self.injected_keys:
-            return super().poll_event()
+    def poll_unbuffered_event(self, *, update_last=True):
         self.present()
+        if self.input_closed:
+            if update_last:
+                raise TextPanelClosed
+            return None
         if self.poll_key is not None:
             while (raw := self.poll_key()) is not NO_KEY:
+                if raw is None and not update_last:
+                    self.input_closed = True
+                    return None
                 key = self.panel_key(raw)
                 if key is not None:
-                    event = next(self.read_events((key,)), None)
+                    event = next(self.read_events((key,), update_last=update_last), None)
                     if event is not None:
                         return event
         return None

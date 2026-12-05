@@ -53,7 +53,10 @@ def device_text(vm, text, color):
             printer.col += len(text)
         return None
 
-    screen = vm.terminal
+    screen_text(vm.terminal, text, color)
+
+
+def screen_text(screen, text, color):
     attribute = None
     if isinstance(color, str) and color:
         attribute = color_attribute(color.partition(",")[0])
@@ -79,6 +82,19 @@ def device_picture(vm, value=None, picture=None, color=None, *_):
         text = vm.transform(value, picture) if picture else printed_value(vm, value, device=True)
         return device_text(vm, text, color)
     return None
+
+
+def display_output(vm, *values):
+    if values:
+        color = values[1] if len(values) >= 2 else None
+        screen_text(vm.terminal, printed_value(vm, values[0], device=True), color)
+
+
+def display_at(vm, row=None, column=None, *values):
+    row = int(row) if type(row) in NUMERIC_TYPES else 0
+    column = int(column) if type(column) in NUMERIC_TYPES else 0
+    vm.terminal.cursor(row, column)
+    display_output(vm, *values)
 
 
 def alert(vm, message=None, options=None, color=None, *_):

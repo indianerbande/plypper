@@ -16,7 +16,7 @@ from .basecls_mouse import BaseMouse, enable_driver, mouse_record_pointer
 from .blob import BLOB_FUNCTIONS
 from .browse import CallbackBrowse, TBColumn, TBrowse
 from .choice import achoice
-from .clipper_output import alert, device_output, device_picture, device_position, standard_output
+from .clipper_output import alert, device_output, device_picture, device_position, display_at, display_output, standard_output
 from .clipper_tools import SEARCH_FUNCTIONS, TOOLS_FUNCTIONS, TOOLS_REFERENCE_ARGUMENTS, Search, TokenEnvironment, char_arg, ct53_hex_bytes
 from .classy import (SCALAR_CLASSES, ClassDefinition, ClassInstance, ClassScopeError, ClassSymbol, SuperReceiver,
                      UnknownMessage, check_visibility, class_receiver, has_visibility, variable_slot, variable_storage)
@@ -1863,17 +1863,30 @@ class Runtime:
             if isinstance(key, GraphicsPointer):
                 if self.basecls_mouse is not None:
                     mouse_record_pointer(self, key)
-                previous = self.mouse_pointer or GraphicsPointer(key.x, key.y, 0)
+                code = self.pointer_key_code(key, mask)
                 self.mouse_pointer = key
-                for button, down, up in ((1, 2, 4), (2, 8, 16)):
-                    if (key.buttons ^ previous.buttons) & button:
-                        changed = down if key.buttons & button else up
-                        if mask & changed:
-                            return 1001 + changed.bit_length() - 1
-                if mask & 1 and (previous.x, previous.y) != (key.x, key.y):
-                    return 1001
+                if code:
+                    return code
             elif mask & 128:
                 return code
+
+    def pointer_key_code(self, pointer, mask):
+        previous = self.mouse_pointer or GraphicsPointer(pointer.x, pointer.y, 0)
+        for button, down, up in ((1, 2, 4), (2, 8, 16)):
+            if (pointer.buttons ^ previous.buttons) & button:
+                changed = down if pointer.buttons & button else up
+                if mask & changed:
+                    return 1001 + changed.bit_length() - 1
+        if mask & 1 and (previous.x, previous.y) != (pointer.x, pointer.y):
+            return 1001
+        return 0
+
+    def next_key(self, *_):
+        event = self.terminal.peek_event()
+        if event is None:
+            return 0
+        key, code = event
+        return self.pointer_key_code(key, self.event_mask) if isinstance(key, GraphicsPointer) else code
 
     def inkey_trap(self, timeout=None):
         saved_site, self.input_site = self.input_site, ("INKEYTRAP", 0, 0)
@@ -2921,6 +2934,8 @@ BUILTINS = {
     "DEVPOS": device_position,
     "DEVOUT": device_output,
     "DEVOUTPICT": device_picture,
+    "DISPOUT": display_output,
+    "DISPOUTAT": display_at,
     "OUTSTD": standard_output,
     "OUTERR": lambda vm, *args: standard_output(vm, *args, error=True),
     "ALERT": alert,
@@ -3079,6 +3094,8 @@ BUILTINS = {
     "SETMODE": Runtime.setmode,
     "SETCOLOR": lambda vm, *args: vm.terminal.set_color(*args),
     "COLORSELECT": lambda vm, slot=None, *_: vm.terminal.color_select(slot),
+    "ISCOLOR": lambda vm, *_: vm.terminal.get_dos_mode() != 7,
+    "NOSNOW": lambda vm, enabled=None, *_: vm.terminal.no_snow(enabled),
     "COLORSELEC": lambda vm, slot=None, *_: vm.terminal.color_select(slot),
     "ISDEFCOLOR": lambda vm, *_: vm.terminal.is_default_color(),
     "SETBLINK": lambda vm, enabled=None, *_: vm.terminal.set_blink(enabled),
@@ -3089,6 +3106,7 @@ BUILTINS = {
     "_PLYPPER_WAIT": Runtime.wait_for_key,
     "ASC": Runtime.asc,
     "LASTKEY": Runtime.last_key,
+    "NEXTKEY": Runtime.next_key,
     "UPDATED": Runtime.updated,
     "TBROWSENEW": lambda vm, *args: vm.new_class_instance(vm.native_classes["TBROWSE"], args, True),
     "TBROWSEDB": Runtime.tbrowse_db,

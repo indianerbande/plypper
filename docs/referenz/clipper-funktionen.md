@@ -146,6 +146,8 @@ The signatures show the calls available in Plypper's documented profiles. Databa
 | `OUTSTD([Values])`, `OUTERR([Values])` | Write to standard output or standard error without adding a line break. [DOS comparison](../../referenz/dos/fall246/README.md) |
 | `SETPOS(nRow, nColumn)`, `DEVPOS(nRow, nColumn)`, `SETPRC(nRow, nColumn)` | Position the cursor on the text display, current output device, or printer output, respectively. [DOS comparison for DEVPOS](../../referenz/dos/fall247/README.md) |
 | `DEVOUT(xValue [, cColor])`, `DEVOUTPICT(xValue, cPicture [, cColor])` | Write a value at the cursor on the active device, with picture formatting for `DEVOUTPICT()`. [DOS comparison](../../referenz/dos/fall247/README.md) |
+| `DISPOUT(xValue [, cColor])`, `DISPOUTAT(nRow, nColumn, xValue [, cColor])` | Write directly to the display at the current or specified cursor position. [DOS comparison](../../referenz/dos/fall249/README.md) |
+| `ISCOLOR()`, `NOSNOW([lEnabled])` | Report the color mode or read and change the CGA snow suppression flag, respectively. [DOS comparison](../../referenz/dos/fall249/README.md) |
 | `PROW()`, `PCOL()` | Return the current printer row and column. The column includes the margin. [DOS comparison](../../referenz/dos/fall247/README.md) |
 | `ALERT(cMessage [, aChoices [, cColor]])` | Shows a text dialog and returns the one-based choice, 0 on Esc, or `NIL` for an empty or non-character message. [DOS comparison](../../referenz/dos/fall248/README.md) |
 | `SETMODE(nRows, nColumns)`, `GMODE([nMode])` | Set the text grid or read or change the logical video mode in the host profile, respectively. |
@@ -156,6 +158,7 @@ The signatures show the calls available in Plypper's documented profiles. Databa
 | `SCROLL(nTop, nLeft, nBottom, nRight [, nRows [, nColumns]])` | Scrolls content inside the rectangle or clears it when both offsets are 0. |
 | `SAVESCREEN([nTop, nLeft, nBottom, nRight])`, `RESTSCREEN(nTop, nLeft, nBottom, nRight, cScreen)` | Save and restore characters with their VGA attributes. |
 | `INKEY()`, `INKEY(0 [, nMask])`, `LASTKEY()` | Read a key code or return the last key code read. `INKEY(0)` waits for input. Positive timeouts are open. |
+| `NEXTKEY()` | Reads the pending key code without consuming the key or changing `LASTKEY()`. [DOS comparison](../../referenz/dos/fall250/README.md) · [DOS input](../../referenz/dos/fall251/README.md) |
 | `SETKEY(nKey [, bAction])` | Reads or changes a key binding. Passing `NIL` as the second argument clears it. |
 | `READINSERT([lEnabled])`, `READKILL([lEnabled])`, `UPDATED()` | Read or modify insert mode and the read-abort flag, or report a change in the most recently processed form. |
 | `ACHOICE(nTop, nLeft, nBottom, nRight, aItems [, xSelection [, cFunction, …]])` | Returns the one-based selection in a text list. With no callback, Esc returns 0. [Callback profile](../../referenz/dos/fall88/README.md) |

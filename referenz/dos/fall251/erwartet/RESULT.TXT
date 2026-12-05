@@ -1,0 +1,5 @@
+first peek|4|4|0
+first read|4|4
+second peek|113|113|4
+second read|113|113
+empty|0|113
