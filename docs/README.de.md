@@ -24,6 +24,7 @@ Neu bei Plypper? [Kompiliere und starte das Einstiegsprojekt](../README.de.md#er
 | DBFMDX.LIB | [Treiber und Kompatibilitätsstand](referenz/dbfmdx.de.md) | [DOS-Vergleich](../referenz/dos/fall211/README.de.md) |
 | DBFMEMO.LIB | [Treiber und Kompatibilitätsstand](referenz/dbfmemo.de.md) | [DOS-Vergleich](../referenz/dos/fall213/README.de.md) |
 | DBFBLOB.LIB | [BLOB-Funktionen und Dateiaustausch](referenz/dbfblob.de.md) | [DOS-Vergleich](../referenz/dos/fall215/README.de.md) |
+| DBXSTORE.LIB | [DBX-Dateien und Kompatibilitätsstand](referenz/dbxstore.de.md) | [DOS-Vergleich](../referenz/dos/fall217/README.de.md) |
 
 ## Bestehende Projekte
 

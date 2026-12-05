@@ -43,6 +43,7 @@ The program calculates the total for three items at 12.50 each. The terminal dis
 | DBFMDX.LIB | [Driver and compatibility coverage](docs/referenz/dbfmdx.md) | [DOS comparison](referenz/dos/fall211/README.md) |
 | DBFMEMO.LIB | [Driver and compatibility coverage](docs/referenz/dbfmemo.md) | [DOS comparison](referenz/dos/fall213/README.md) |
 | DBFBLOB.LIB | [BLOB functions and file exchange](docs/referenz/dbfblob.md) | [DOS comparison](referenz/dos/fall215/README.md) |
+| DBXSTORE.LIB | [DBX files and compatibility coverage](docs/referenz/dbxstore.md) | [DOS comparison](referenz/dos/fall217/README.md) |
 | OBJECTDB.LIB | [Profile and compatibility](referenz/dos/objectdb/README.md) | [DOS comparisons](referenz/dos/objectdb/TRANSACT.PRG) |
 
 ## Install and use the toolchain

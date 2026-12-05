@@ -1,0 +1,10 @@
+top|changed/55/F
+reused slot|T
+raw array copy|changed/55/F
+eof|T
+bof|T
+read-only write|-5
+pages maximum|2049
+last in first directory|U
+first in second directory|U
+second directory data|second directory

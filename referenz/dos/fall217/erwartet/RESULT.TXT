@@ -1,0 +1,9 @@
+open|0
+version|142
+records|3
+top|T
+typed|depot/-456/12.25/19970101
+nested|T/U/nested/23/F
+raw bytes|8195
+compressed bytes|1660
+close|0

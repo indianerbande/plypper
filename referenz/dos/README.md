@@ -180,6 +180,8 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - [Case 214 · DBFMEMO · Update memos and an indexed key](fall214/README.md)
 - [Case 215 · DBFBLOB · Binary data in indexed memo fields](fall215/README.md)
 - [Case 216 · DBFBLOB · Standalone FlexFile store](fall216/README.md)
+- [Case 217 · DBXStore · Typed and binary values](fall217/README.md)
+- [Case 218 · DBXStore · Updates and directory pages](fall218/README.md)
 - [ObjectDB · DOS reference](objectdb/README.md)
 
 ## Original Tools examples

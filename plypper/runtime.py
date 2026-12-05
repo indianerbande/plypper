@@ -22,6 +22,7 @@ from .classy import (SCALAR_CLASSES, ClassDefinition, ClassInstance, ClassScopeE
 from .compiler import FORMAT, FORMAT_VERSION, compile_macro, macro_tokens
 from .database import DATABASE_FUNCTIONS, RDD_DRIVERS, WORK_AREA_FUNCTIONS, Database, TransferFileError, WorkAreas
 from .dbf import FieldTypeError, is_dbf
+from .dbxstore import DBX_FUNCTIONS, DbxStores
 from .dbedit import dbedit
 from .dates import ClipperDate, DateSettings, date_name, date_part, weekday
 from .file_io import (
@@ -312,6 +313,7 @@ class Runtime:
         self.superclasses = SuperClasses(self.eval)
         self.tools_settings = ToolsSettings()
         self.files = FileHandles(self.tools_settings.record_error)
+        self.dbx_stores = DbxStores()
         self.file_search = FileSearch(self.tools_settings.record_error)
         self.file_copies = FileCopies(self.tools_settings.record_error)
         self.directories = DirectoryTools()
@@ -407,6 +409,7 @@ class Runtime:
                 finally:
                     self.terminal.close()
                     self.files.close_all()
+                    self.dbx_stores.close_all()
                     self.file_copies.close()
             finally:
                 try:
@@ -2766,6 +2769,7 @@ class Runtime:
 # The linker and VM use the same names.
 BUILTINS = {
     **BLOB_FUNCTIONS,
+    **DBX_FUNCTIONS,
     **TOOLS_SETTINGS,
     **PRINTER_FUNCTIONS,
     "VOLUME": lambda vm, *args: set_volume(*args, report_error=vm.tools_settings.record_error),
