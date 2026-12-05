@@ -12,8 +12,8 @@ import sys
 from plypper.database import Database
 
 area = Database()
-area.use('DBFNTX', sys.argv[1], 'ITEMS', False, shared=True)
-area.set_index(sys.argv[2])
+area.use(sys.argv[1], sys.argv[2], 'ITEMS', False, shared=True)
+area.set_index(sys.argv[3])
 assert area.lock_record()
 print('locked', flush=True)
 sys.stdin.readline()
@@ -24,27 +24,32 @@ area.close()
 
 class SharedDatabaseTest(unittest.TestCase):
     def test_processes_respect_record_locks_and_see_index_updates(self):
+        for driver, suffix in (("DBFNTX", ".ntx"), ("DBFNDX", ".ndx")):
+            with self.subTest(driver=driver):
+                self.check_shared_index(driver, suffix)
+
+    def check_shared_index(self, driver, suffix):
         with TemporaryDirectory() as directory:
             root = Path(directory).resolve()
-            dbf, ntx = root / "items.dbf", root / "items.ntx"
+            dbf, index = root / "items.dbf", root / ("items" + suffix)
             area = Database()
-            area.create(dbf, [("KEY", "C", 8, 0)])
-            area.use("DBFNTX", dbf, "ITEMS", False)
+            area.create(dbf, [("KEY", "C", 8, 0)], driver)
+            area.use(driver, dbf, "ITEMS", False)
             area.append()
             area.field_put(1, "ALFA")
             area.append()
             area.field_put(1, "BETA")
-            area.create_index(ntx, "KEY")
+            area.create_index(index, "KEY")
             area.close()
 
-            child = Popen([sys.executable, "-c", HOLD_RECORD, dbf, ntx], stdin=PIPE, stdout=PIPE, stderr=PIPE,
+            child = Popen([sys.executable, "-c", HOLD_RECORD, driver, dbf, index], stdin=PIPE, stdout=PIPE, stderr=PIPE,
                           text=True)
             try:
                 self.assertEqual(child.stdout.readline().strip(), "locked")
                 with self.assertRaisesRegex(ValueError, "DBF table is locked"):
-                    area.use("DBFNTX", dbf, "ITEMS", False)
-                area.use("DBFNTX", dbf, "ITEMS", False, shared=True)
-                area.set_index(ntx)
+                    area.use(driver, dbf, "ITEMS", False)
+                area.use(driver, dbf, "ITEMS", False, shared=True)
+                area.set_index(index)
                 self.assertFalse(area.lock_record())
                 self.assertFalse(area.lock_table())
                 with self.assertRaisesRegex(ValueError, "record 1 must be locked"):

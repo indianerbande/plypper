@@ -518,7 +518,11 @@ class Runtime:
         if name in EMPTY_AREA_QUERIES and self.work_areas.current.table is None:
             return None
         if name in DATABASE_FUNCTIONS:
-            result = DATABASE_FUNCTIONS[name](self.work_areas.current, *values)
+            area = self.work_areas.current
+            if name == "DBCREATEINDEX" and area.driver == "DBFNDX" and len(values) > 4 and values[4]:
+                return self.signal_error("", 0, description="Operation not supported", gencode=30,
+                                         subsystem=area.driver, substitute=False)
+            result = DATABASE_FUNCTIONS[name](area, *values)
             if name == "DBAPPEND":
                 self.network_error = False
             return result
@@ -2239,7 +2243,7 @@ class Runtime:
     def db_use(self, *args):
         driver = args[1] if len(args) > 1 else None
         name = args[2] if len(args) > 2 else None
-        if driver not in (None, "") and (not isinstance(driver, str) or driver.upper() not in ("DBFNTX", "DBFCDX", "_DBFCDX")):
+        if driver not in (None, "") and (not isinstance(driver, str) or driver.upper() not in ("DBFNTX", "DBFNDX", "DBFCDX", "_DBFCDX")):
             return self.signal_error("DBUSEAREA", 1015, list(args), subsystem="DBCMD", substitute=False)
         while True:
             try:
@@ -2265,7 +2269,7 @@ class Runtime:
 
     def db_set_index(self, name):
         area = self.work_areas.current
-        extension = ".CDX" if area.driver == "DBFCDX" else ".NTX"
+        extension = area.index_extension()
         while True:
             try:
                 return area.set_index(name)

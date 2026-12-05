@@ -172,6 +172,8 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - [Case 206 · BASECLS · Nested menu boxes](fall206/README.md)
 - [Case 207 · BASECLS · Mouse clicks and the event queue](fall207/README.md)
 - [Case 208 · BASECLS · Shared DBF in two sessions](fall208/README.md)
+- [Case 209 · DBFNDX · Sort and seek](fall209/README.md)
+- [Case 210 · DBFNDX · Updates, rebuilding, and memos](fall210/README.md)
 - [ObjectDB · DOS reference](objectdb/README.md)
 
 ## Original Tools examples

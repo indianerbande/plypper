@@ -12,9 +12,13 @@ from .dbf import FIELD_NAME, Table
 from .dbf_text import export_line, import_record
 from .locking import TableLockedError, TableLocks
 from .memo import FptMemoFile, MemoFile
+from .ndx import NdxIndex, NdxKey, read_ndx
 from .ntx import Index, KeyExpression, read_index
 from .numeric import NUMERIC_TYPES
 from .storage import FilePaths, atomic_write, data_path, journal_path, recover_table
+
+
+INDEX_EXTENSIONS = {"DBFCDX": ".CDX", "DBFNDX": ".NDX", "DBFNTX": ".NTX"}
 
 
 EXTENDED_STRUCTURE = (
@@ -131,7 +135,7 @@ class Database:
             name = driver.upper()
             if name in ("DBFCDX", "_DBFCDX"):
                 return "DBFCDX"
-            if name == "DBFNTX":
+            if name in ("DBFNTX", "DBFNDX"):
                 return name
         raise ValueError(f"Unsupported database driver: {driver}")
 
@@ -574,15 +578,18 @@ class Database:
             raise ValueError("Cannot create an index in a read-only work area")
         if self.shared:
             raise ValueError("Creating an index requires exclusive DBF access")
-        if self.driver != "DBFNTX":
+        if self.driver == "DBFCDX":
             raise ValueError("Use INDEX ON ... TAG for a structural CDX")
+        if self.driver == "DBFNDX" and descending:
+            raise ValueError("DBFNDX does not create descending indexes")
+        key_type, index_type = (NdxKey, NdxIndex) if self.driver == "DBFNDX" else (KeyExpression, Index)
         unique = self.default_unique if unique is None else bool(unique)
-        key = KeyExpression.bind(expression, table, lambda text: self.compile_key(text, block))
-        path = self.paths.location(name, ".NTX")
+        key = key_type.bind(expression, table, lambda text: self.compile_key(text, block))
+        path = self.paths.location(name, self.index_extension())
         if path == table.path.resolve() or (table.memo and path == table.memo.path.resolve()):
-            raise ValueError("An NTX index cannot replace its DBF table or memo file")
+            raise ValueError(f"An {self.index_extension()[1:]} index cannot replace its DBF table or memo file")
         self.flush()
-        index = Index.from_table(path, table, key, unique, descending, self.index_progress(progress, every))
+        index = index_type.from_table(path, table, key, unique, descending, self.index_progress(progress, every))
         index.write()
         self.indexes = [index]
         self.order = 1
@@ -620,16 +627,23 @@ class Database:
         self.indexes, self.order = indexes, first + len(updated)
         self.go_top()
 
+    def index_extension(self):
+        return INDEX_EXTENSIONS[self.driver]
+
+    def read_single_index(self, path, table):
+        reader = read_ndx if self.driver == "DBFNDX" else read_index
+        return reader(path, table, self.compile_key)
+
     def set_index(self, name):
         if self.driver == "DBFCDX":
             return self.set_indexes(name)
         with self.consistent_view():
             table = self.area()
-            path = self.paths.location(name, ".NTX", search=True)
+            path = self.paths.location(name, self.index_extension(), search=True)
             if any(index.path == path for index in self.indexes):
                 return
             self.flush()
-            self.indexes.append(read_index(path, table, self.compile_key))
+            self.indexes.append(self.read_single_index(path, table))
             if len(self.indexes) == 1:
                 self.order = 1
                 self.go_top()
@@ -661,15 +675,15 @@ class Database:
         with self.consistent_view():
             table = self.area()
             self.flush()
-            paths = [self.paths.location(name, ".NTX", search=True) for name in names]
+            paths = [self.paths.location(name, self.index_extension(), search=True) for name in names]
             if len(set(paths)) != len(paths):
-                raise ValueError("Duplicate NTX file in SET INDEX TO")
-            self.indexes = [read_index(path, table, self.compile_key) for path in paths]
+                raise ValueError(f"Duplicate {self.index_extension()[1:]} file in SET INDEX TO")
+            self.indexes = [self.read_single_index(path, table) for path in paths]
             self.order = 1 if self.indexes else 0
             self.go_top()
 
     def add_indexes(self, *names):
-        if self.driver == "DBFNTX":
+        if self.driver != "DBFCDX":
             for name in names:
                 self.set_index(name)
             return
@@ -685,7 +699,7 @@ class Database:
     def set_order(self, order, bag=None):
         self.refresh()
         if bag is not None:
-            path = self.paths.location(bag, ".CDX" if self.driver == "DBFCDX" else ".NTX", search=True)
+            path = self.paths.location(bag, self.index_extension(), search=True)
             matches = [i for i, index in enumerate(self.indexes, 1) if index.path == path]
             if isinstance(order, str):
                 order = next((i for i in matches if getattr(self.indexes[i - 1], "name", "") == order.upper()), 0)
@@ -734,6 +748,8 @@ class Database:
         return previous[0] if previous is not None else None
 
     def order_descending(self, _tag=None, _bag=None, descending=None):
+        if self.driver == "DBFNDX":
+            return descending
         index = self.index
         if index is None:
             return False
@@ -774,10 +790,15 @@ class Database:
         return self.order
 
     def index_name(self, order=None):
-        if self.driver != "DBFCDX":
+        if self.driver == "DBFNTX":
             return ""
         order = self.order if order is None else int(order)
-        return self.indexes[order - 1].name if 1 <= order <= len(self.indexes) else ""
+        if not 1 <= order <= len(self.indexes):
+            return ""
+        index = self.indexes[order - 1]
+        if self.driver == "DBFNDX":
+            return index.path.stem.upper()
+        return index.name
 
     def driver_name(self):
         if self.table is None:
@@ -1221,6 +1242,10 @@ class WorkAreas:
             finally:
                 self.selected = previous
 
+    def index_extension(self):
+        area = self.current
+        return area.index_extension() if area.table is not None else INDEX_EXTENSIONS[self.default_driver]
+
     def set_default_driver(self, driver=None):
         previous = "_DBFCDX" if self.default_driver == "DBFCDX" else self.default_driver
         if driver is not None:
@@ -1410,6 +1435,7 @@ WORK_AREA_FUNCTIONS = {
     "__DBCOPYSTRUCT": WorkAreas.copy_structure,
     "__DBCOPYSTRUCTEXT": WorkAreas.copy_structure_extended,
     "RDDSETDEFAULT": WorkAreas.set_default_driver,
+    "INDEXEXT": WorkAreas.index_extension,
     "DBCLOSEAREA": WorkAreas.close_area,
     "_PLYPPER_CLOSE_ALIAS": WorkAreas.close_alias,
     "DBCLOSEALL": WorkAreas.close_all,

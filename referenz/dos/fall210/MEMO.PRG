@@ -1,0 +1,26 @@
+REQUEST DBFNDX
+
+PROCEDURE Main()
+LOCAL out := FCreate("RESULT.TXT"), text
+FIELD CODE, NOTE
+RddSetDefault("DBFNDX")
+IF ! File("NOTES.DBF")
+   DbCreate("NOTES",{{"CODE","C",8,0},{"NOTE","M",10,0}})
+   USE NOTES EXCLUSIVE
+   APPEND BLANK
+   REPLACE CODE WITH "LONG", NOTE WITH Replicate("AB",350)+"END"
+   APPEND BLANK
+   REPLACE CODE WITH "EMPTY"
+   INDEX ON CODE TO MEMOKEY
+   CLOSE DATABASES
+ENDIF
+USE NOTES SHARED INDEX MEMOKEY
+GO TOP
+DO WHILE ! Eof()
+   text := NOTE
+   FWrite(out,RTrim(CODE)+"|"+LTrim(Str(Len(text)))+"|"+Left(text,4)+"|"+Right(text,3)+Chr(13)+Chr(10))
+   SKIP
+ENDDO
+FClose(out)
+ErrorLevel(7)
+RETURN

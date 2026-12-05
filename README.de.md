@@ -39,6 +39,7 @@ Das Programm berechnet den Bestellwert von drei Artikeln zu je 12,50. Im Termina
 | Class(y) 2.4b | [Klassen und Nachrichten](docs/referenz/classy.de.md) | [Einen Zähler mit Unterklasse schreiben](docs/howtos/classy-zaehler.de.md) |
 | SuperClass | [Headerbefehle und Laufzeit](docs/referenz/superclass.de.md) | [Ein Konto und eine Bonusklasse bauen](docs/howtos/superclass-konto.de.md) |
 | BASECLS.LIB | [Klassen und Kompatibilitätsstand](docs/referenz/basecls.de.md) | [Punkte und Container gegen DOS vergleichen](referenz/dos/fall188/README.de.md) |
+| DBFNDX.LIB | [Treiber und Kompatibilitätsstand](docs/referenz/dbfndx.de.md) | [DOS-Vergleich](referenz/dos/fall209/README.de.md) |
 | OBJECTDB.LIB | [Profil und Kompatibilitätsstand](referenz/dos/objectdb/README.de.md) | [DOS-Vergleich](referenz/dos/objectdb/TRANSACT.PRG) |
 
 ## Toolchain installieren und verwenden
