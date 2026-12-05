@@ -106,6 +106,8 @@ Die Signaturen zeigen die in Plypper verfügbaren Aufrufe im dokumentierten Prof
 | `RLOCK()`, `DBRLOCK([nSatz])`, `FLOCK()` | Versuchen eine Datensatzsperre, eine gezielte Datensatzsperre bzw. eine Tabellensperre. Prüfe das logische Ergebnis vor Änderungen im gemeinsamen Betrieb. |
 | `DBUNLOCK()`, `DBUNLOCKALL()` | Geben die Sperren des aktuellen bzw. aller Arbeitsbereiche frei. |
 | `RDDNAME()`, `RDDSETDEFAULT([cTreiber])` | Liefern den Treiber des Arbeitsbereichs oder lesen bzw. setzen den Standardtreiber. |
+| `RDDLIST([nTyp])` | Liefert die sichtbaren registrierten Treiber als Array. [DOS-Vergleich](../../referenz/dos/fall228/README.de.md) |
+| `RDDREGISTER(cName [, nTyp])` | Registriert einen verfügbaren Treiber und liefert `NIL`. [DOS-Vergleich](../../referenz/dos/fall229/README.de.md) |
 | `DBEDIT([nOben, nLinks, nUnten, nRechts, aSpalten, cBenutzerfunktion, …])` | Zeigt die DBF in einem Text-Browse. Spalten können Ausdrücke, Masken sowie Kopf- und Fußzeilen verwenden. [Parameter und Rückgaben im Testprofil](../../referenz/dos/fall91/README.de.md) |
 
 [DBF-How-to](../howtos/clipper-dbf.de.md) · [DBF-Formate und Sperren](../formate.de.md#dbf-indizes-und-memos) · [DBEVAL-Auswahl](../../referenz/dos/fall111)

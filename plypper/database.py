@@ -20,6 +20,7 @@ from .memo import FPT_TEXT, FptMemoFile, MdxMemoFile, MemoFile
 from .ndx import NdxIndex, NdxKey, read_ndx
 from .ntx import Index, KeyExpression, read_index
 from .numeric import NUMERIC_TYPES
+from .rdd_registry import RddRegistry
 from .storage import FilePaths, atomic_write, data_path, journal_path, recover_table
 
 
@@ -1117,7 +1118,7 @@ class Database:
 
 
 class WorkAreas:
-    def __init__(self, key_compiler=None):
+    def __init__(self, key_compiler=None, *, linked_drivers=(), default_rdd_startup=True):
         self.paths = FilePaths()
         self.selected = 1
         self.areas = {}
@@ -1127,7 +1128,8 @@ class WorkAreas:
         self.key_compiler = key_compiler
         self.exclusive = True
         self.unique = False
-        self.default_driver = "DBFNTX"
+        self.default_driver = "DBFNTX" if default_rdd_startup else ""
+        self.rdd_registry = RddRegistry(linked_drivers, has_default=default_rdd_startup)
         self.memo_block_size = None
         self.memo_super = "DBFNTX"
         self.memo_extension = ""
@@ -1183,6 +1185,7 @@ class WorkAreas:
         if self.table_is_open(path):
             raise ValueError(f"DBF table is already open: {name}")
         self.current.create(path, definitions, driver)
+        self.rdd_registry.activate(driver)
 
     def create_from_structure(self, name, source=None, driver=None, new=False, alias=None):
         driver = self.default_driver if driver is None else Database.check_driver(driver)
@@ -1434,7 +1437,14 @@ class WorkAreas:
         previous = "_DBFCDX" if self.default_driver == "DBFCDX" else self.default_driver
         if driver is not None:
             self.default_driver = Database.check_driver(driver)
+            self.rdd_registry.activate(driver)
         return previous
+
+    def list_drivers(self, kind=None):
+        return self.rdd_registry.listing(kind)
+
+    def register_driver(self, name=None, kind=None):
+        self.rdd_registry.register(name, kind)
 
     def set_memo_super(self, driver=None):
         previous = self.memo_super
@@ -1492,6 +1502,7 @@ class WorkAreas:
                     raise ValueError(f"DBF table or alias is already open: {alias}")
         self.close_area()
         self.current.use(driver, path, alias, read_only, shared, source_name=name)
+        self.rdd_registry.activate(driver)
 
     def close_area(self):
         self.current.close()
@@ -1663,6 +1674,9 @@ WORK_AREA_FUNCTIONS = {
     "__DBCOPYSTRUCT": WorkAreas.copy_structure,
     "__DBCOPYSTRUCTEXT": WorkAreas.copy_structure_extended,
     "RDDSETDEFAULT": WorkAreas.set_default_driver,
+    "RDDLIST": WorkAreas.list_drivers,
+    "RDDREGISTER": WorkAreas.register_driver,
+    "RDDREGISTE": WorkAreas.register_driver,
     "MEMOSETSUPER": WorkAreas.set_memo_super,
     "INDEXEXT": WorkAreas.index_extension,
     "DBCLOSEAREA": WorkAreas.close_area,

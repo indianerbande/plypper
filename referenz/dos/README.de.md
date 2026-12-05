@@ -191,6 +191,10 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - [Fall 225 · CLIPPER · Tabellen-, Feld- und Datensatzinformationen](fall225/README.de.md)
 - [Fall 226 · CLIPPER · Relationen und Zielbereiche](fall226/README.de.md)
 - [Fall 227 · CLIPPER · Ordnungsinformationen für NTX und CDX](fall227/README.de.md)
+- [Fall 228 · CLIPPER · Startreihenfolge und Filter der RDDs](fall228/README.de.md)
+- [Fall 229 · CLIPPER · Explizite RDD-Registrierung](fall229/README.de.md)
+- [Fälle 230, 232 und 233 · CLIPPER · Programmabbruch bei RDD-Registrierungsfehlern](fall230/README.de.md)
+- [Fall 231 · CLIPPER · Implizite Registrierung eines Transfertreibers](fall231/README.de.md)
 - [ObjectDB · DOS-Referenz](objectdb/README.de.md)
 
 ## Originalbeispiele der Tools

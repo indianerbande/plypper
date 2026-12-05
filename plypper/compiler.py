@@ -5,6 +5,7 @@ from itertools import chain
 from pathlib import Path
 
 from .preprocessor import Preprocessor, STANDARD_HEADER, spell
+from .rdd_registry import STARTUP_DRIVERS
 from .syntax import CompileError, Diagnostic, Location, Tokens, tokenize
 
 
@@ -74,6 +75,8 @@ class Control:
     start: int
     branch: int | None = None
     alternate: bool = False
+    unreachable: bool = False
+    constant_branch_taken: bool = False
     exits: list = field(default_factory=list)
     continues: list = field(default_factory=list)
     counter: str | None = None
@@ -417,6 +420,8 @@ class RoutineCompiler:
             self.extend_expression(clauses.get(clause, [["CONST", None]]))
         self.code.append(["CONST", "REST" in clauses])
         if format_name:
+            if not any(control.unreachable for control in self.controls):
+                self.routine.dependencies.append("SDF" if format_name == "SDF" else "DELIM")
             self.code.append(["CONST", format_name])
             self.extend_expression(clauses.get("DELIMITED") or [["CONST", '"']])
         self.code.extend((["CALL", "_PLYPPER_DB_TRANSFER", 11 if format_name else 9], ["POP"]))
@@ -907,6 +912,7 @@ class RoutineCompiler:
                     self.condition(control, tokens)
                 else:
                     control.alternate = True
+                    control.unreachable = control.constant_branch_taken
             else:
                 self.controls.pop()
                 if control.kind == "WHILE":
@@ -948,8 +954,14 @@ class RoutineCompiler:
         self.code[position][1] = len(self.code)
 
     def condition(self, control, tokens):
-        self.routine.locations[len(self.code)] = tokens.location
+        start = len(self.code)
+        self.routine.locations[start] = tokens.location
         self.expression(tokens, self.code, self.locals)
+        # CA-Clipper omits driver linker references in literal dead branches.
+        opcode, *operands = self.code[start]
+        literal = operands[0] if len(self.code) == start + 1 and opcode == "CONST" else None
+        control.unreachable = control.constant_branch_taken or literal is False
+        control.constant_branch_taken |= literal is True
         control.branch = self.jump("JUMP_FALSE")
 
     def for_statement(self, tokens):
@@ -1758,7 +1770,7 @@ def compile_module(path, include_dirs, diagnostics, warnings, *, headers=(), sho
         routines.append(Routine("@MODULE", [], [["CONST", None], ["RETURN"]], module, True, initializer=True))
     if routines:
         routines[0].announcement = announcement
-        routines[0].dependencies = dependencies
+        routines[0].dependencies.extend(dependencies)
         routines[0].classy = "__PLYPPER_CLASSY__" in preprocessor.macros or classy is not None
     return routines
 
@@ -1854,7 +1866,8 @@ def link(routines, builtins, *, debug=False, link_names=None):
             initializers.append(name)
 
     known = definitions.keys() | builtins
-    dependencies = known | announcements | {"DBFNTX", "DBFNDX", "DBFMDX", "DBFCDX", "_DBFCDX", "DBFMEMO", "DBFBLOB"}
+    rdd_requests = {name for routine in routines for name in routine.dependencies if name in STARTUP_DRIVERS}
+    dependencies = known | announcements | set(STARTUP_DRIVERS)
     uses_classy = any(routine.classy for routine in routines)
     version = FORMAT_VERSION if uses_classy else 1
     # RCOOP's error log includes Clipper procedure names and source line numbers.
@@ -1908,6 +1921,8 @@ def link(routines, builtins, *, debug=False, link_names=None):
         "init_procedures": start_procedures[::-1],
         "exit_procedures": exit_procedures,
         **({"basecls_mouse": True} if basecls_mouse else {}),
+        **({"rdd_requests": sorted(rdd_requests)} if rdd_requests else {}),
+        **({"rdd_default_startup": False} if "RDDSYS" in announcements else {}),
         **({"s87_keys": True} if any("_S87KEYS" in r.dependencies for r in routines) else {}),
         "routines": definitions,
     }

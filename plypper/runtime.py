@@ -328,7 +328,9 @@ class Runtime:
         self.optimize = True
         self.decimal_places = 2
         self.suppress_tool_return = False
-        self.work_areas = WorkAreas(self.compile_index_expression)
+        self.work_areas = WorkAreas(self.compile_index_expression,
+                                    linked_drivers=program.get("rdd_requests", ()),
+                                    default_rdd_startup=program.get("rdd_default_startup", True))
         self.dates = DateSettings()
         self.dos_clock = DosClock()
         self.tools_share = 0

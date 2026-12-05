@@ -1,0 +1,9 @@
+startup|{DBF}{DBFNTX}
+default|
+return-sdf|U
+return-delim|U
+registered|{DBF}{DBFNTX}{SDF}
+transfer|{SDF}
+hidden|
+return-empty|U
+full|{DBF}{DBFNTX}{}

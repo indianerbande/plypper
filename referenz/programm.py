@@ -48,6 +48,7 @@ SOURCES = {
     "fall188": (), "fall189": (), "fall190": (), "fall191": (), "fall192": (), "fall193": (), "fall194": (),
     "fall195": (), "fall196": (), "fall197": (), "fall198": (), "fall199": (), "fall200": (), "fall201": (), "fall202": (), "fall203": (), "fall204": (), "fall205": (), "fall206": (),
     "fall219": (), "fall220": (), "fall221": (), "fall222": (), "fall223": (), "fall224": (), "fall225": (), "fall226": (), "fall227": (),
+    "fall228": (), "fall229": (), "fall230": (), "fall231": (), "fall232": (), "fall233": (),
 }
 DIO_SOURCE_CASES = ("fall166", "fall167", "fall170", "fall172", "fall173", "fall176", "fall177",
                     "fall181", "fall183", "fall184", "fall185", "fall186", "fall187")
@@ -77,6 +78,7 @@ BASECLS_TIMED_KEYS = {
                 "alt-o", "esc", "esc", "alt-o", "down", "enter", "alt-o", "right", "enter"),
 }
 OOP_CASES = {"fall148", "fall149", "fall150", "fall151", "fall152", "fall153", "fall154"}
+RDD_ABORT_CASES = {"fall230", "fall232", "fall233"}
 TEXT_PANEL_CASES = {"fall125", "fall126", "fall127", "fall128", "fall129", "fall131", "fall133", "fall134", "fall135"}
 TABLES = {
     "fall199": ("SAMPLE.DBF",), "fall200": ("SAMPLE.DBF",), "fall203": ("SAMPLE.DBF", "CHILD.DBF"),
@@ -103,6 +105,7 @@ INPUT_FILES = {
     "fall131": ("FROMDOS.CAD", "FROMHOST.CAD"),
 }
 OUTPUT_FILES = {
+    "fall231": ("FIXED.TXT",),
     "fall190": ("OUTPUT.TXT",), "fall193": ("SCREEN.BIN",), "fall194": ("PAGE.TXT",),
     "fall195": ("SCREEN.BIN",), "fall196": ("SCREEN.BIN",), "fall204": ("SCREEN.BIN",), "fall206": ("SCREEN.BIN",),
     "fall187": ("PRINT.BIN", "OUTPUT.PRN", "CHOICE.PRN"),
@@ -297,12 +300,28 @@ def run_original(case, emulator, *, read_from=None, compare_rcoop=False):
             copyfile(installation / name, work / Path(name).name)
     else:
         copy_sources(link_source, work, ("programm.lnk",))
+    if case.name == "fall229":
+        from dos.dio_exports import members
+
+        # Link just the dynamic providers, without the REQUEST startup modules.
+        archive = LOCAL / "c/CLIP53/LIB/CLIPPER.LIB"
+        wanted = {"SDFDYN", "DELIMDYN"}
+        providers = {name: data for name, data in members(archive) if name in wanted}
+        if providers.keys() != wanted:
+            raise SystemExit(f"RDD-Referenzmodule fehlen in {archive}: {', '.join(sorted(wanted - providers.keys()))}")
+        for name, data in providers.items():
+            (work / f"{name}.OBJ").write_bytes(data)
     if b"CTUS.OBJ" in (work / "programm.lnk").read_bytes().upper():
         driver = Path(os.environ.get("CT53_WINDOW_DRIVER", LOCAL / "c/CATOOLS/LIB/CTUS.OBJ"))
         if not driver.is_file():
             raise SystemExit(f"Clipper-5.3-Fenstertreiber fehlt unter {driver}")
         copyfile(driver, work / "CTUS.OBJ")
     copy_sources(ROOT, work, ("programm.bat",))
+    if case.name in RDD_ABORT_CASES:
+        batch = work / "programm.bat"
+        batch.write_bytes(batch.read_bytes().replace(b"IF ERRORLEVEL 8", b"IF ERRORLEVEL 2")
+                          .replace(b"IF NOT ERRORLEVEL 7", b"IF NOT ERRORLEVEL 1")
+                          .replace(b"Program ERRORLEVEL=7", b"Program ERRORLEVEL=1"))
     if case.name in ("fall136", "fall154", "fall159", "fall160"):
         from tastenlauf import timer_program
 
@@ -429,10 +448,11 @@ def compile_plypper(work, source, reference, *, case=None):
     return bytecode
 
 
-def check_execution(work, bytecode, reference, label, *, expected_result=None, text_panel=False, input_bytes=None, environment=None):
+def check_execution(work, bytecode, reference, label, *, expected_result=None, expected_stderr=b"",
+                    text_panel=False, input_bytes=None, environment=None):
     options = ("--text-panel",) if text_panel else ()
     execution = plypper(work, "run", *options, bytecode, input_bytes=input_bytes, environment=environment)
-    compare(f"{label} Runtime-Diagnosen", execution.stderr, b"")
+    compare(f"{label} Runtime-Diagnosen", execution.stderr, expected_stderr)
     compare(f"{label} Programmstatus", execution.returncode, dos_status(reference, "Program"))
     if text_panel:
         frames = [json.loads(line) for line in execution.stdout.splitlines()]
@@ -524,7 +544,9 @@ def check_program(work, case, reference, emulator=None):
         from tastenlauf import key_bytes
 
         input_bytes = b"".join(key_bytes(key)[1] for key in BASECLS_TIMED_KEYS[case.name])
+    stderr = (case / "erwartet" / "PLYPPER.ERR").read_bytes() if case.name in RDD_ABORT_CASES else b""
     result = check_execution(work, bytecode, reference, case.name, environment=environment,
+                             expected_stderr=stderr,
                              expected_result=expected if known_difference else None,
                              text_panel=case.name in TEXT_PANEL_CASES, input_bytes=input_bytes)
     if case.name == "fall160":

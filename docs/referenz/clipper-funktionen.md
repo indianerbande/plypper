@@ -106,6 +106,8 @@ The signatures show the calls available in Plypper's documented profiles. Databa
 | `RLOCK()`, `DBRLOCK([nRecord])`, `FLOCK()` | Try to lock the current record, a specified record, or the table, respectively. Check the logical result before writing in shared mode. |
 | `DBUNLOCK()`, `DBUNLOCKALL()` | Release locks in the current work area or all work areas. |
 | `RDDNAME()`, `RDDSETDEFAULT([cDriver])` | Return the work area's driver or read or set the default driver. |
+| `RDDLIST([nType])` | Returns an array of visible registered drivers. [DOS comparison](../../referenz/dos/fall228/README.md) |
+| `RDDREGISTER(cName [, nType])` | Registers an available driver and returns `NIL`. [DOS comparison](../../referenz/dos/fall229/README.md) |
 | `DBEDIT([nTop, nLeft, nBottom, nRight, aColumns, cCallback, …])` | Displays the DBF in a text browse. Columns can use expressions, masks, headers, and footers. [Parameters and return values in the test profile](../../referenz/dos/fall91/README.md) |
 
 [DBF how-to](../howtos/clipper-dbf.md) · [DBF formats and locks](../formate.md#dbf-indexes-and-memos) · [DBEVAL scope](../../referenz/dos/fall111)
