@@ -8,9 +8,9 @@ import re
 import struct
 
 from .dates import ClipperDate
-from .memo import FptMemoFile, MdxMemoFile, MemoFile, MemoText
+from .memo import FLEX_HEADER, FptMemoFile, MdxMemoFile, MemoFile, MemoText
 from .numeric import NUMERIC_TYPES, rounded_number
-from .storage import atomic_write_group, data_path, recover_table
+from .storage import atomic_write, atomic_write_group, data_path, recover_table
 
 
 HEADER_SIZE = 32
@@ -204,8 +204,11 @@ class Table:
         return field.decode(raw)
 
     def field_bytes(self, field, value, previous):
-        if field.kind == "M" and isinstance(value, str):
-            return self.memo.store(previous, value)
+        if field.kind == "M":
+            if isinstance(value, str):
+                return self.memo.store(previous, value)
+            if isinstance(value, bytes) and isinstance(self.memo, FptMemoFile):
+                return self.memo.store_bytes(previous, value)
         return field.encode(value)
 
     def transfer_fields(self, source, names=None):
@@ -234,3 +237,24 @@ class Table:
         if type(number) is not int or not 1 <= number <= len(self.fields):
             raise ValueError(f"Invalid DBF field number: {number}")
         return self.fields[number - 1]
+
+
+class BlobTable(Table):
+    """A DBFBLOB work area stores FlexFile blocks without a DBF record file."""
+
+    @classmethod
+    def create(cls, path, definitions, *, memo_block=None, **_):
+        memo = FptMemoFile.empty(path, FLEX_HEADER, memo_block or 0, flex=True)
+        return cls(path, [], bytearray(), 0, [], memo)
+
+    @classmethod
+    def read(cls, path, **_):
+        memo = FptMemoFile.read_file(path)
+        if not memo.flex:
+            raise ValueError(f"Invalid DBFBLOB file: {path}")
+        return cls(path, [], bytearray(), 0, [], memo)
+
+    def write(self, related=()):
+        if self.memo.dirty:
+            atomic_write(self.path, self.memo.data)
+            self.memo.dirty = False

@@ -1,0 +1,8 @@
+driver|DBFBLOB
+root|bin/L/T/F
+nested|-0.75/12345/U
+date|19970101
+direct value|-123456789
+direct len|69641
+direct type|C
+export|T

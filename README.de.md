@@ -42,6 +42,7 @@ Das Programm berechnet den Bestellwert von drei Artikeln zu je 12,50. Im Termina
 | DBFNDX.LIB | [Treiber und Kompatibilitätsstand](docs/referenz/dbfndx.de.md) | [DOS-Vergleich](referenz/dos/fall209/README.de.md) |
 | DBFMDX.LIB | [Treiber und Kompatibilitätsstand](docs/referenz/dbfmdx.de.md) | [DOS-Vergleich](referenz/dos/fall211/README.de.md) |
 | DBFMEMO.LIB | [Treiber und Kompatibilitätsstand](docs/referenz/dbfmemo.de.md) | [DOS-Vergleich](referenz/dos/fall213/README.de.md) |
+| DBFBLOB.LIB | [BLOB-Funktionen und Dateiaustausch](docs/referenz/dbfblob.de.md) | [DOS-Vergleich](referenz/dos/fall215/README.de.md) |
 | OBJECTDB.LIB | [Profil und Kompatibilitätsstand](referenz/dos/objectdb/README.de.md) | [DOS-Vergleich](referenz/dos/objectdb/TRANSACT.PRG) |
 
 ## Toolchain installieren und verwenden

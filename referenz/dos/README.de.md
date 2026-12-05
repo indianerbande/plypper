@@ -178,6 +178,8 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - [Fall 212 · DBFMDX · Änderungen, Tagpflege und Memos](fall212/README.de.md)
 - [Fall 213 · DBFMEMO · FPT und DBV anlegen und lesen](fall213/README.de.md)
 - [Fall 214 · DBFMEMO · Memos und Indexschlüssel ändern](fall214/README.de.md)
+- [Fall 215 · DBFBLOB · Binärdaten in indizierten Memo-Feldern](fall215/README.de.md)
+- [Fall 216 · DBFBLOB · Eigenständiger FlexFile-Speicher](fall216/README.de.md)
 - [ObjectDB · DOS-Referenz](objectdb/README.de.md)
 
 ## Originalbeispiele der Tools

@@ -25,7 +25,7 @@ ENDIF
 
 With `DBFNTX` as the base driver, the default extension is `.DBV`. Set `MFILEEXT` before creating or reopening the table to use `.FPT` instead. Both extensions use FlexFile 3 text storage in this driver combination. The DBF uses header byte `0x83` and stores decimal memo block numbers in its records. DOS and Plypper may allocate different block numbers for the same text.
 
-The DOS cases cover reading and creating tables in both runtimes, updating memos and an indexed field under record locks, and reopening the files in the other runtime. They compare the full memo payload, including NUL, DOS EOF and a CP437 character, and the navigation results for exact, prefix and soft seeks. The compatibility coverage is text memo fields. The separate `BLOB*` API and FlexFile free-space reuse are outside these tests. [Creation and reads](../../referenz/dos/fall213/README.md) · [Shared updates and readback](../../referenz/dos/fall214/README.md)
+The DOS cases cover reading and creating tables in both runtimes, updating memos and an indexed field under record locks, and reopening the files in the other runtime. They compare the full memo payload, including NUL, DOS EOF and a CP437 character, and the navigation results for exact, prefix and soft seeks. The compatibility coverage is text memo fields. The [BLOB reference](dbfblob.md) documents additional DOS comparisons with binary data. FlexFile free-space reuse remains open. [Creation and reads](../../referenz/dos/fall213/README.md) · [Shared updates and readback](../../referenz/dos/fall214/README.md)
 
 ```sh
 python3 referenz/dbfmemo.py

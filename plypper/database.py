@@ -8,11 +8,11 @@ from operator import attrgetter
 import struct
 
 from .cdx import CdxKey, CdxTag, encode_cdx, read_cdx
-from .dbf import FIELD_NAME, Table
+from .dbf import FIELD_NAME, BlobTable, Table
 from .dbf_text import export_line, import_record
-from .locking import TableLockedError, TableLocks
+from .locking import TableLockedError, TableLocks, acquire
 from .mdx import MdxKey, MdxTag, encode_mdx, read_mdx
-from .memo import FptMemoFile, MdxMemoFile, MemoFile
+from .memo import FPT_TEXT, FptMemoFile, MdxMemoFile, MemoFile
 from .ndx import NdxIndex, NdxKey, read_ndx
 from .ntx import Index, KeyExpression, read_index
 from .numeric import NUMERIC_TYPES
@@ -20,7 +20,7 @@ from .storage import FilePaths, atomic_write, data_path, journal_path, recover_t
 
 
 INDEX_EXTENSIONS = {"DBFCDX": ".CDX", "DBFMDX": ".MDX", "DBFNDX": ".NDX", "DBFNTX": ".NTX"}
-RDD_DRIVERS = INDEX_EXTENSIONS.keys() | {"_DBFCDX", "DBFMEMO"}
+RDD_DRIVERS = INDEX_EXTENSIONS.keys() | {"_DBFCDX", "DBFMEMO", "DBFBLOB"}
 COMPOUND_DRIVERS = {"DBFCDX", "DBFMDX"}
 
 
@@ -79,6 +79,7 @@ class Database:
         self.read_only = False
         self.shared = False
         self.locks = None
+        self.blob_root_lease = None
         self.file_version = None
         self.refreshing = False
         self.move_pending = False
@@ -99,7 +100,7 @@ class Database:
     def creating_table(self, name, definitions, driver, *, protect_structural_index=False):
         driver, memo_extension = self.driver_configuration(driver)
         cdx, mdx = driver == "DBFCDX", driver == "DBFMDX"
-        path = self.paths.location(name, ".DBF")
+        path = self.table_location(name, driver)
         if self.table is not None and self.table.path.resolve() == path.resolve():
             raise ValueError(f"DBF table is already open: {name}")
         lease = TableLocks(path, shared=False)
@@ -109,8 +110,9 @@ class Database:
                 raise ValueError("Cannot recreate a DBF while its structural CDX exists")
             if mdx and data_path(path.with_suffix(".MDX"), "").exists():
                 raise ValueError("Cannot recreate a DBF while its production MDX exists")
-            table = Table.create(path, definitions, cdx=cdx, mdx=mdx, memo_block=self.memo_block,
-                                 memo_extension=memo_extension)
+            table_type = BlobTable if driver == "DBFBLOB" else Table
+            table = table_type.create(path, definitions, cdx=cdx, mdx=mdx, memo_block=self.memo_block,
+                                      memo_extension=memo_extension)
             yield table
             table.write()
         finally:
@@ -120,14 +122,15 @@ class Database:
         requested = self.check_driver(driver)
         driver, memo_extension = self.driver_configuration(requested)
         self.close()
-        path = self.paths.location(name, ".DBF", search=True)
+        path = self.table_location(name, driver, search=True)
         if not path.is_file():
             raise FileNotFoundError(f"DBF table not found: {path}")
         lease = TableLocks(path, shared)
         try:
             with lease.serialize("write"):
-                table = Table.read(path, cdx=driver == "DBFCDX", mdx=driver == "DBFMDX",
-                                   memo_extension=memo_extension)
+                table_type = BlobTable if driver == "DBFBLOB" else Table
+                table = table_type.read(path, cdx=driver == "DBFCDX", mdx=driver == "DBFMDX",
+                                        memo_extension=memo_extension)
                 self.table, self.alias = table, alias
                 self.driver = driver
                 indexes = self.structural_indexes(table) if driver in COMPOUND_DRIVERS else []
@@ -158,6 +161,10 @@ class Database:
             # The original MDX driver retains its own dBASE IV memo storage.
             return base, None if base == "DBFMDX" else (self.memo_extension or ".DBV")
         return driver, None
+
+    def table_location(self, name, driver, *, search=False):
+        extension = (self.memo_extension or ".DBV") if self.check_driver(driver) == "DBFBLOB" else ".DBF"
+        return self.paths.location(name, extension, search=search)
 
     def structural_path(self, table):
         return data_path(table.path.with_suffix(self.index_extension()), "").resolve()
@@ -212,6 +219,7 @@ class Database:
     def close(self, *, flush=True):
         if flush:
             self.flush()
+        self.unlock_blob_root()
         if self.locks is not None:
             self.locks.close()
             self.locks = None
@@ -232,8 +240,10 @@ class Database:
         self.read_guard = nullcontext
         self.defer_flush = False
 
-    def writable_table(self):
+    def writable_table(self, *, standalone=False):
         table = self.area()
+        if self.driver == "DBFBLOB" and not standalone:
+            raise ValueError("DBFBLOB has no DBF records")
         if self.read_only:
             raise ValueError("DBF updates require a writable work area")
         if self.key_record is not None:
@@ -269,7 +279,8 @@ class Database:
         if not force and not journal_path(path).exists() and self.file_version == self.disk_version(path):
             return
         cdx, mdx = self.driver == "DBFCDX", self.driver == "DBFMDX"
-        table = Table.read(path, cdx=cdx, mdx=mdx, memo_extension=self.open_memo_extension)
+        table_type = BlobTable if self.driver == "DBFBLOB" else Table
+        table = table_type.read(path, cdx=cdx, mdx=mdx, memo_extension=self.open_memo_extension)
         if cdx:
             paths = dict.fromkeys(index.path for index in self.indexes if index.path != self.structural_path(table))
             indexes = self.structural_indexes(table)
@@ -320,6 +331,36 @@ class Database:
     def require_record_lock(self, record):
         if self.shared and not self.locks.can_write(record):
             raise ValueError(f"DBF record {record} must be locked before updating it")
+
+    def lock_blob_root(self):
+        if self.blob_root_lease is None:
+            self.blob_root_lease = acquire(self.locks.directory / "blob-root")
+        return self.blob_root_lease is not None
+
+    def unlock_blob_root(self):
+        if self.blob_root_lease is not None:
+            self.blob_root_lease.close()
+            self.blob_root_lease = None
+        return True
+
+    def blob_pointer(self, number):
+        if not self.has_record():
+            return 0
+        field = self.area().field(number)
+        return FptMemoFile.pointer(self.table.records[self.recno() - 1][field.span])
+
+    @database_write
+    def append_blob(self, kind, payload, *, root=False):
+        memo = self.writable_table(standalone=True).memo
+        if root and kind == FPT_TEXT and not payload:
+            memo.set_root_pointer(0)
+            pointer = 0
+        else:
+            pointer = memo.append_entry(kind, payload)
+            if root:
+                memo.set_root_pointer(pointer)
+        self.dirty = True
+        return pointer
 
     @database_write
     def append(self, unlock_all=True):
@@ -612,6 +653,8 @@ class Database:
 
     def create_index(self, name, expression, block=None, unique=None, descending=False, progress=None, every=1):
         table = self.area()
+        if self.driver == "DBFBLOB":
+            raise ValueError("DBFBLOB does not support indexes")
         if self.read_only:
             raise ValueError("Cannot create an index in a read-only work area")
         if self.shared:
@@ -678,7 +721,7 @@ class Database:
             atomic_write(path, data)
 
     def index_extension(self):
-        return INDEX_EXTENSIONS[self.driver]
+        return INDEX_EXTENSIONS.get(self.driver, "")
 
     def read_single_index(self, path, table):
         reader = read_ndx if self.driver == "DBFNDX" else read_index
@@ -1083,10 +1126,11 @@ class WorkAreas:
         return area.alias if area is not None else ""
 
     def create(self, name, definitions, driver=None):
-        path = self.paths.location(name, ".DBF")
+        driver = driver or self.default_driver
+        path = self.current.table_location(name, driver)
         if self.table_is_open(path):
             raise ValueError(f"DBF table is already open: {name}")
-        self.current.create(path, definitions, driver or self.default_driver)
+        self.current.create(path, definitions, driver)
 
     def create_from_structure(self, name, source=None, driver=None, new=False, alias=None):
         driver = self.default_driver if driver is None else Database.check_driver(driver)
@@ -1325,7 +1369,7 @@ class WorkAreas:
         if area.table is not None:
             return area.index_extension()
         driver, _ = area.driver_configuration(self.default_driver)
-        return INDEX_EXTENSIONS[driver]
+        return INDEX_EXTENSIONS.get(driver, "")
 
     def transfer_driver(self, driver=None):
         area = self.current
@@ -1342,7 +1386,7 @@ class WorkAreas:
 
     def set_memo_super(self, driver=None):
         previous = self.memo_super
-        if isinstance(driver, str) and driver.upper() in RDD_DRIVERS - {"DBFMEMO", "DBFCDX"}:
+        if isinstance(driver, str) and driver.upper() in RDD_DRIVERS - {"DBFMEMO", "DBFCDX", "DBFBLOB"}:
             self.memo_super = driver.upper()
             for area in self.areas.values():
                 area.memo_super = self.memo_super
@@ -1387,14 +1431,15 @@ class WorkAreas:
         if not name:
             self.close_area()
             return
-        path = self.paths.location(name, ".DBF", search=True)
+        driver = driver or self.default_driver
+        path = self.current.table_location(name, driver, search=True)
         alias = (alias or path.stem).upper()
         for number, area in self.areas.items():
             if number != self.selected and area.table is not None:
                 if area.alias == alias or (area.table.path.resolve() == path and not (shared and area.shared)):
                     raise ValueError(f"DBF table or alias is already open: {alias}")
         self.close_area()
-        self.current.use(driver or self.default_driver, path, alias, read_only, shared)
+        self.current.use(driver, path, alias, read_only, shared)
 
     def close_area(self):
         self.current.close()

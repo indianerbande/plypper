@@ -155,6 +155,9 @@ FPT_BLOCK = 64
 FPT_TEXT = 1
 FLEX_MARKER = b"FlexFile3\x03"
 FLEX_HEADER = FPT_HEADER * 2
+FLEX_ROOT_POINTER = 536
+FLEX_BLOCK_SIZE = 540
+FPT_ENTRY = struct.Struct(">II")
 
 
 class FptMemoFile(MemoFile):
@@ -167,22 +170,28 @@ class FptMemoFile(MemoFile):
     @classmethod
     def empty(cls, path, header_size, block_size, *, flex):
         block_size = FPT_BLOCK if block_size is None else block_size
-        first_block = (header_size + block_size - 1) // block_size
-        data = bytearray(first_block * block_size)
+        stride = block_size or 1
+        first_block = (header_size + stride - 1) // stride
+        data = bytearray(first_block * stride)
         struct.pack_into(">I2xH", data, 0, first_block, block_size)
         if flex:
             data[FPT_HEADER:FPT_HEADER + len(FLEX_MARKER)] = FLEX_MARKER
+            if not block_size:
+                struct.pack_into("<H", data, FLEX_BLOCK_SIZE, stride)
         return cls(path, data, True)
 
     @classmethod
     def read(cls, dbf, *, extension=None):
-        path = cls.memo_path(dbf, extension)
+        return cls.read_file(cls.memo_path(dbf, extension))
+
+    @classmethod
+    def read_file(cls, path):
         data = bytearray(path.read_bytes())
-        if len(data) < FPT_HEADER or struct.unpack_from(">H", data, 6)[0] < 8:
+        if len(data) < FPT_HEADER:
             raise ValueError(f"Invalid FPT memo header: {path}")
         memo = cls(path, data, False)
-        if memo.flex and len(data) < FLEX_HEADER:
-            raise ValueError(f"Truncated FlexFile memo header: {path}")
+        if len(data) < memo.header_size or (not memo.flex and memo.block_size < 8):
+            raise ValueError(f"Invalid FPT memo header: {path}")
         return memo
 
     @staticmethod
@@ -196,39 +205,75 @@ class FptMemoFile(MemoFile):
     def flex(self):
         return self.data[FPT_HEADER:FPT_HEADER + len(FLEX_MARKER)] == FLEX_MARKER
 
+    @property
+    def header_size(self):
+        return FLEX_HEADER if self.flex else FPT_HEADER
+
     def cleared(self):
         return self.empty(self.path, FLEX_HEADER, self.block_size, flex=self.flex)
 
     @property
     def block_size(self):
-        return struct.unpack_from(">H", self.data, 6)[0]
+        size = struct.unpack_from(">H", self.data, 6)[0]
+        if not size and self.flex:
+            return struct.unpack_from("<H", self.data, FLEX_BLOCK_SIZE)[0] or 1
+        return size
 
     def text(self, raw_pointer):
-        pointer = int(raw_pointer.strip() or b"0")
+        return self.blob_bytes(self.pointer(raw_pointer)).decode("cp437")
+
+    @staticmethod
+    def pointer(raw):
+        return int(raw.strip() or b"0")
+
+    def blob_bytes(self, pointer):
         if not pointer:
-            return ""
+            return b""
+        kind, payload = self.entry(pointer)
+        if kind not in (0, FPT_TEXT):
+            raise ValueError(f"Unsupported FPT memo {pointer}: {self.path}")
+        return payload
+
+    def entry(self, pointer):
         start = pointer * self.block_size
-        if start < (FLEX_HEADER if self.flex else FPT_HEADER) or start + 8 > len(self.data):
+        begin = start + FPT_ENTRY.size
+        if start < self.header_size or begin > len(self.data):
             raise ValueError(f"Invalid FPT memo pointer {pointer}: {self.path}")
-        kind, length = struct.unpack_from(">II", self.data, start)
-        if kind != FPT_TEXT or start + 8 + length > len(self.data):
-            raise ValueError(f"Unsupported or truncated FPT memo {pointer}: {self.path}")
-        return self.data[start + 8:start + 8 + length].decode("cp437")
+        kind, length = FPT_ENTRY.unpack_from(self.data, start)
+        if begin + length > len(self.data):
+            raise ValueError(f"Truncated FPT memo {pointer}: {self.path}")
+        return kind, bytes(self.data[begin:begin + length])
 
     def store(self, raw_pointer, value):
         if not value:
             return b" " * len(raw_pointer)
-        if self.text(raw_pointer) == value:
+        return self.store_bytes(raw_pointer, value.encode("cp437"))
+
+    def store_bytes(self, raw_pointer, payload):
+        old = self.pointer(raw_pointer)
+        if old and self.entry(old) == (FPT_TEXT, payload):
             return raw_pointer
+        pointer = self.append_entry(FPT_TEXT, payload)
+        return str(pointer).encode("ascii").rjust(len(raw_pointer))
+
+    def append_entry(self, kind, payload):
         block = self.block_size
-        payload = value.encode("cp437")
         next_block, = struct.unpack_from(">I", self.data)
         pointer = max(next_block, (len(self.data) + block - 1) // block)
-        end = pointer + (8 + len(payload) + block - 1) // block
+        end = pointer + (FPT_ENTRY.size + len(payload) + block - 1) // block
         self.data.extend(bytes(end * block - len(self.data)))
         struct.pack_into(">I", self.data, 0, end)
         start = pointer * block
-        struct.pack_into(">II", self.data, start, FPT_TEXT, len(payload))
-        self.data[start + 8:start + 8 + len(payload)] = payload
+        begin = start + FPT_ENTRY.size
+        FPT_ENTRY.pack_into(self.data, start, kind, len(payload))
+        self.data[begin:begin + len(payload)] = payload
         self.dirty = True
-        return str(pointer).encode("ascii").rjust(len(raw_pointer))
+        return pointer
+
+    @property
+    def root_pointer(self):
+        return struct.unpack_from("<I", self.data, FLEX_ROOT_POINTER)[0]
+
+    def set_root_pointer(self, pointer):
+        struct.pack_into("<I", self.data, FLEX_ROOT_POINTER, pointer)
+        self.dirty = True

@@ -23,6 +23,7 @@ New to Plypper? Start by compiling and running the [first project](../README.md#
 | DBFNDX.LIB | [Driver and compatibility coverage](referenz/dbfndx.md) | [DOS comparison](../referenz/dos/fall209/README.md) |
 | DBFMDX.LIB | [Driver and compatibility coverage](referenz/dbfmdx.md) | [DOS comparison](../referenz/dos/fall211/README.md) |
 | DBFMEMO.LIB | [Driver and compatibility coverage](referenz/dbfmemo.md) | [DOS comparison](../referenz/dos/fall213/README.md) |
+| DBFBLOB.LIB | [BLOB functions and file exchange](referenz/dbfblob.md) | [DOS comparison](../referenz/dos/fall215/README.md) |
 
 ## Existing projects
 

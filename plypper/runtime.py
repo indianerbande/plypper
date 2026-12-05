@@ -13,6 +13,7 @@ from time import monotonic, sleep
 from .arrays import ARRAY_FUNCTIONS
 from .basecls import BASECLS_FUNCTIONS
 from .basecls_mouse import BaseMouse, enable_driver, mouse_record_pointer
+from .blob import BLOB_FUNCTIONS
 from .browse import CallbackBrowse, TBColumn, TBrowse
 from .choice import achoice
 from .clipper_tools import SEARCH_FUNCTIONS, TOOLS_FUNCTIONS, TOOLS_REFERENCE_ARGUMENTS, Search, TokenEnvironment, char_arg, ct53_hex_bytes
@@ -519,6 +520,9 @@ class Runtime:
             return None
         if name in DATABASE_FUNCTIONS:
             area = self.work_areas.current
+            if name == "DBAPPEND" and area.driver == "DBFBLOB":
+                return self.signal_error("", 0, description="Operation not supported", gencode=30,
+                                         subsystem=area.driver, substitute=False)
             if name == "DBCREATEINDEX" and area.driver == "DBFNDX" and len(values) > 4 and values[4]:
                 return self.signal_error("", 0, description="Operation not supported", gencode=30,
                                          subsystem=area.driver, substitute=False)
@@ -2761,6 +2765,7 @@ class Runtime:
 
 # The linker and VM use the same names.
 BUILTINS = {
+    **BLOB_FUNCTIONS,
     **TOOLS_SETTINGS,
     **PRINTER_FUNCTIONS,
     "VOLUME": lambda vm, *args: set_volume(*args, report_error=vm.tools_settings.record_error),

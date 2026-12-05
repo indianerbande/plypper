@@ -1,0 +1,9 @@
+driver|DBFNTX
+large seek|T
+large export|T
+append new|T
+short seek|T
+short export|T
+append existing|T
+empty seek|T
+empty export|T

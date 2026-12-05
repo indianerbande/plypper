@@ -69,6 +69,7 @@ Plypper reads and writes OEM DBF tables with character (`C`), numeric (`N`), log
 | `DBFNDX` | DBT with 512-byte blocks. | Separate NDX files with 512-byte pages. Covered variants include duplicate and unique keys, expressions, indexed seeks, and DOS file exchange. [Driver and compatibility coverage](referenz/dbfndx.md) |
 | `DBFMDX` | dBASE IV DBT with length-prefixed text memos. | Production and separate MDX files with named tags. Covered variants include sorting, seeks, conditional tags, and DOS file exchange. [Driver and compatibility coverage](referenz/dbfmdx.md) |
 | `DBFMEMO` | FlexFile 3 text memos in DBV or FPT over DBFNTX. | NTX with DOS file exchange and `DbSeek()`. [Driver and compatibility coverage](referenz/dbfmemo.md) |
+| `DBFBLOB` | Standalone FlexFile 3 store in DBV. | Direct BLOB blocks and root values. [BLOB functions and file exchange](referenz/dbfblob.md) |
 
 When switching between Clipper and Plypper, close the table and copy the DBF, memo, and index files together. Local Plypper processes coordinate writes through `.<filename>.plypper-locks`. For recovery after a process exits abnormally, Plypper uses `.<filename>.plypper-journal`. Concurrent access by different runtimes or over a network share needs separate verification. [Locking test](../tests/test_shared_database.py) · [Recovery tests](../tests/test_database_commit.py)
 
