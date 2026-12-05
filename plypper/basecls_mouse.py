@@ -17,17 +17,21 @@ class BaseMouse:
     last_col: int = -1
     visible: bool = False
     buttons: int = 0
-    event_mask: int = 0
+    tracking_buttons: bool = False
     queue_events: bool = True
+    pointer_cell: tuple[int, int] | None = None
     events: deque = field(default_factory=deque)
 
-    def initialise(self, terminal):
+    def center(self, terminal):
         self.row = terminal.row_count // 2
         self.col = terminal.column_count // 2
+
+    def initialise(self, terminal):
+        self.center(terminal)
         self.last_row = self.last_col = 0
         self.visible = False
         self.buttons = 0
-        self.event_mask = 0
+        self.tracking_buttons = False
         self.queue_events = True
         self.events.clear()
 
@@ -96,15 +100,17 @@ def mouse_show(vm, *_, visible):
         vm.terminal.text_pointer_visibility(visible)
 
 
-def mouse_start(vm, mask=None, *_):
+def mouse_start(vm, *_):
     mouse = vm.basecls_mouse
-    mask = argument(mask)
     if mouse.present:
-        mouse.event_mask = int(mask) & 127 if type(mask) in NUMERIC_TYPES else 0
+        mouse.tracking_buttons = True
 
 
 def mouse_stop(vm, *_):
-    vm.basecls_mouse.event_mask = 0
+    mouse = vm.basecls_mouse
+    if mouse.present:
+        mouse.tracking_buttons = False
+        mouse.center(vm.terminal)
 
 
 def mouse_event_count(vm, *_):
@@ -127,13 +133,21 @@ def mouse_record_pointer(vm, pointer):
         return
     row = coordinate(pointer.y // 8, vm.terminal.row_count)
     col = coordinate(pointer.x // 8, vm.terminal.column_count)
-    event = int((mouse.row, mouse.col) != (row, col))
-    for i, button in enumerate((1, 2, 4)):
-        if (mouse.buttons ^ pointer.buttons) & button:
-            event |= 1 << (2 * i + (1 if pointer.buttons & button else 2))
-    mouse.row, mouse.col, mouse.buttons = row, col, pointer.buttons
-    if mouse.queue_events and event & mouse.event_mask:
-        mouse.events.append((event & mouse.event_mask, row, col))
+    # A click at the unchanged host position leaves a programmatic DOS mouse move intact.
+    if mouse.pointer_cell != (row, col):
+        mouse.pointer_cell = (row, col)
+        mouse.row, mouse.col = row, col
+
+    changed = mouse.buttons ^ pointer.buttons
+    mouse.buttons = pointer.buttons
+    if not mouse.tracking_buttons or not mouse.queue_events:
+        return
+    event = 0
+    for button, press in ((1, 2), (2, 8)):
+        if changed & button:
+            event |= press if pointer.buttons & button else press << 1
+    if event:
+        mouse.events.append((event, mouse.row, mouse.col))
 
 
 def mouse_queue(vm, enabled=None, *_):
@@ -142,8 +156,8 @@ def mouse_queue(vm, enabled=None, *_):
         vm.basecls_mouse.queue_events = bool(enabled)
 
 
-def native_mouse_start(vm, mask=None, *_):
-    mouse_start(vm, mask)
+def native_mouse_start(vm, *_):
+    mouse_start(vm)
     return 0
 
 

@@ -25,7 +25,7 @@ class BaseclsTests(unittest.TestCase):
         runtime.invoke("MOUGETPOSI", [row, col])
         self.assertEqual((row.value, col.value), (2, 3))
         self.assertEqual(runtime.invoke("MOUBUTTONS", [1]), 1)
-        self.assertEqual(runtime.invoke("MOUGETEVEN", []), 3)
+        self.assertEqual(runtime.invoke("MOUGETEVEN", []), 2)
         self.assertEqual((runtime.invoke("MOUROW", []), runtime.invoke("MOUCOL", [])), (2, 3))
 
         runtime.invoke("MOUEVENT", [0])

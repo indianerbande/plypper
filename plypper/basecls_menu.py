@@ -4,6 +4,7 @@ from functools import partial
 
 from .numeric import NUMERIC_TYPES
 from .oop_system import argument
+from .superclass import SuperObject
 from .terminal import ALT_LETTER_SCANS, KEY_CODES, color_attribute
 from .tool_screen import display_box
 
@@ -77,7 +78,10 @@ def box_prompt_init(vm, obj, text=None, key=None, select=None, quick=None, *_):
 
 
 def set_action(vm, obj, action=None, *_):
-    obj.values["ACTION"] = argument(action)
+    action = argument(action)
+    obj.values["ACTION"] = action
+    if isinstance(action, SuperObject) and "PARENT" in action.values:
+        vm.member_reference(action, "PARENT", None).assign(obj)
 
 
 def line_init(vm, obj, frame=None, *_):
@@ -129,8 +133,7 @@ def menu_base_display(vm, obj, *_):
         vm.get_member(prompt, "DEHILITE", [])
 
 
-def menu_base_check_key(vm, obj, key=None, *_):
-    key = argument(key)
+def menu_quick_prompt(vm, obj, key):
     if isinstance(key, str):
         key = key.upper()
     for prompt in obj.values["PROMPTS"]:
@@ -141,7 +144,13 @@ def menu_base_check_key(vm, obj, key=None, *_):
         if isinstance(quick_key, str):
             quick_key = quick_key.upper()
         if vm.apply_binary("COMPARE", key, quick_key) and slots["STATUS"] is not False:
-            return slots["ACTION"]
+            return prompt
+    return None
+
+
+def menu_base_check_key(vm, obj, key=None, *_):
+    prompt = menu_quick_prompt(vm, obj, argument(key))
+    return prompt.values["ACTION"] if prompt is not None else None
 
 
 def bar_shortcut(vm, obj, key):
@@ -215,7 +224,7 @@ def old_menu_deactivate(vm, obj, *_):
 def old_menu_nav(vm, obj, *_, step, edge=False):
     slots = obj.values
     prompts = slots["PROMPTS"]
-    current = slots["CURRENT"]
+    current = slots["CURRENT"] or 0
     positions = [i for i, prompt in enumerate(prompts, 1) if vm.get_member(prompt, "ISPROMPT", [])]
     if step < 0:
         positions.reverse()
@@ -235,25 +244,91 @@ def box_current_display(vm, obj, *_, selected=False):
         old_prompt_display(vm, slots["PROMPTS"][slots["CURRENT"] - 1], selected=selected)
 
 
+BOX_NAVIGATION = {
+    KEY_CODES["up"]: (-1, False), KEY_CODES["down"]: (1, False),
+    KEY_CODES["home"]: (1, True), KEY_CODES["end"]: (-1, True),
+}
+
+
+def box_select_prompt(vm, menu, key):
+    slots = menu.values
+    if key in BOX_NAVIGATION:
+        step, edge = BOX_NAVIGATION[key]
+        box_current_display(vm, menu)
+        old_menu_nav(vm, menu, step=step, edge=edge)
+        box_current_display(vm, menu, selected=True)
+        return None
+    if key == KEY_CODES["enter"] and 1 <= slots["CURRENT"] <= len(slots["PROMPTS"]):
+        prompt = slots["PROMPTS"][slots["CURRENT"] - 1]
+        if vm.get_member(prompt, "ISPROMPT", []) and vm.eval(prompt.values["SELECTBLOCK"]) is True:
+            return prompt
+    elif 32 <= key <= 255:
+        prompt = menu_quick_prompt(vm, menu, vm.chr(key))
+        if prompt is not None:
+            slots["CURRENT"] = prompt.values["ARRAYPOSITION"]
+            return prompt
+    return None
+
+
+def close_menu_box(vm, bar, boxes):
+    prompt, menu = boxes.pop()
+    vm.get_member(menu, "VANISH", [])
+    vm.get_member(prompt, "DEHILITE", [])
+    bar.values.update(LEVEL=len(boxes), CONTROLLER=boxes[-1][1] if boxes else None)
+
+
 def bar_execute(vm, obj, *_):
     slots = obj.values
     if not slots["ACTIVE"]:
         old_menu_show(vm, obj)
     slots["ACTIVE"] = True
     vm.terminal.keyboard("")
-    while slots["ACTIVE"]:
-        key = vm.inkey(0)
-        if key == KEY_CODES["esc"]:
-            old_menu_deactivate(vm, obj)
-            return default_block(None)
-        if key in (KEY_CODES["left"], KEY_CODES["right"]):
-            old_menu_nav(vm, obj, step=1 if key == KEY_CODES["right"] else -1)
-            continue
-        index = bar_shortcut(vm, obj, key) if key != KEY_CODES["enter"] else slots["CURRENT"]
-        if 1 <= index <= len(slots["PROMPTS"]):
-            prompt = slots["PROMPTS"][index - 1]
-            return prompt.values["ACTION"]
-    return default_block(None)
+    boxes = []
+    try:
+        while slots["ACTIVE"]:
+            key = vm.inkey(0)
+            if key == KEY_CODES["esc"]:
+                if boxes:
+                    close_menu_box(vm, obj, boxes)
+                    continue
+                old_menu_deactivate(vm, obj)
+                return default_block(None)
+            switching = key in (KEY_CODES["left"], KEY_CODES["right"])
+            if switching:
+                previous = slots["CURRENT"]
+                old_menu_nav(vm, obj, step=1 if key == KEY_CODES["right"] else -1)
+                if not boxes or slots["CURRENT"] == previous:
+                    continue
+                while boxes:
+                    close_menu_box(vm, obj, boxes)
+            if boxes:
+                prompt = box_select_prompt(vm, boxes[-1][1], key)
+                if prompt is None:
+                    continue
+            else:
+                index = slots["CURRENT"] if switching or key == KEY_CODES["enter"] else bar_shortcut(vm, obj, key)
+                if index is None or not 1 <= index <= len(slots["PROMPTS"]):
+                    continue
+                prompt = slots["PROMPTS"][index - 1]
+
+            action = prompt.values["ACTION"]
+            if isinstance(action, SuperObject) and "BOXCOLOR" in action.values:
+                if not boxes:
+                    slots["CURRENT"] = prompt.values["ARRAYPOSITION"]
+                vm.get_member(prompt, "HILITE", [])
+                boxes.append((prompt, action))
+                slots.update(CONTROLLER=action, LEVEL=len(boxes))
+                vm.get_member(action, "APPEAR", [])
+                continue
+            if switching:
+                continue
+            if boxes:
+                slots["CURRENT"] = None
+            return action
+        return default_block(None)
+    finally:
+        while boxes:
+            close_menu_box(vm, obj, boxes)
 
 
 def bar_auto_execute(vm, obj, *_):

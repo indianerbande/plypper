@@ -1,0 +1,5 @@
+shared|T|F|1|ALFA
+owner record|T
+owner write|DELTA|O|O
+owner refresh|GAMMA
+owner seek|T|2

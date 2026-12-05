@@ -1,0 +1,6 @@
+shared|T|F|1|ALFA
+peer busy|F|F|F
+peer record|T
+peer write|GAMMA|O
+peer refresh|DELTA|T|1
+peer table|T|T

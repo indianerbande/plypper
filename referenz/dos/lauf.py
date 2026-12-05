@@ -31,7 +31,7 @@ def copy_sources(source, work, names):
 
 
 def run_dos(work, emulator, batch="RUN.BAT", timeout=90, *, drive_c=None, read_only=False,
-            floppy=None, fat_image=None):
+            floppy=None, fat_image=None, environment=None, extra_args=(), log_name="dosbox.log"):
     emulator = emulator.expanduser().resolve()
     if not emulator.is_file():
         raise SystemExit(f"DOSBox-X fehlt: {emulator}")
@@ -42,12 +42,13 @@ def run_dos(work, emulator, batch="RUN.BAT", timeout=90, *, drive_c=None, read_o
     if fat_image is not None:
         floppy_mount = [] if fat_image.is_file() else ["-c", f'imgmake "{fat_image}" -t fd_1440']
         floppy_mount += ["-c", f'imgmount a "{fat_image}" -t floppy']
-    with (work / "dosbox.log").open("wb") as log:
+    with (work / log_name).open("wb") as log:
         subprocess.run(
             [
                 str(emulator),
                 "-conf", str(ROOT / "dosbox-x.conf"),
                 "-silent",
+                *extra_args,
                 "-c", c_mount,
                 "-c", f'mount d "{work}"',
                 *floppy_mount,
@@ -55,7 +56,7 @@ def run_dos(work, emulator, batch="RUN.BAT", timeout=90, *, drive_c=None, read_o
                 "-c", f"call {batch}",
                 "-c", "exit",
             ],
-            cwd=LOCAL, stdout=log, stderr=subprocess.STDOUT, timeout=timeout, check=True,
+            cwd=LOCAL, env=environment, stdout=log, stderr=subprocess.STDOUT, timeout=timeout, check=True,
         )
 
 

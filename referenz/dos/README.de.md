@@ -169,6 +169,9 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - [Fall 203 · BASECLS · DBF-Arbeitsbereiche, Indizes und Relationen](fall203/README.de.md)
 - [Fall 204 · BASECLS · Alt-Kurzwahl in der Menüleiste](fall204/README.de.md)
 - [Fall 205 · BASECLS · Kurzwahl und Menünavigation](fall205/README.de.md)
+- [Fall 206 · BASECLS · Verschachtelte Menüboxen](fall206/README.de.md)
+- [Fall 207 · BASECLS · Mausklicks und Ereigniswarteschlange](fall207/README.de.md)
+- [Fall 208 · BASECLS · Gemeinsame DBF in zwei Sitzungen](fall208/README.de.md)
 - [ObjectDB · DOS-Referenz](objectdb/README.de.md)
 
 ## Originalbeispiele der Tools

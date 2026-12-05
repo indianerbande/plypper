@@ -46,7 +46,7 @@ SOURCES = {
     "fall168": (), "fall169": (), "fall171": (), "fall174": (), "fall175": (), "fall178": (),
     "fall179": (), "fall180": (), "fall182": (),
     "fall188": (), "fall189": (), "fall190": (), "fall191": (), "fall192": (), "fall193": (), "fall194": (),
-    "fall195": (), "fall196": (), "fall197": (), "fall198": (), "fall199": (), "fall200": (), "fall201": (), "fall202": (), "fall203": (), "fall204": (), "fall205": (),
+    "fall195": (), "fall196": (), "fall197": (), "fall198": (), "fall199": (), "fall200": (), "fall201": (), "fall202": (), "fall203": (), "fall204": (), "fall205": (), "fall206": (),
 }
 DIO_SOURCE_CASES = ("fall166", "fall167", "fall170", "fall172", "fall173", "fall176", "fall177",
                     "fall181", "fall183", "fall184", "fall185", "fall186", "fall187")
@@ -69,7 +69,12 @@ DIO_INVENTORIES = {"dio4cl53": "fall164", "dio4cl52": "fall168", "diolib52": "fa
 REICOM_CASES = {"fall160", "fall161", "fall162", "fall163"}
 RCOOP_CASES = {"fall155", "fall156", "fall157", "fall158", "fall159"}
 TPC_CASES = {"fall144", "fall145", "fall146", "fall147"}
-BASECLS_CASES = {"fall188", "fall189", "fall190", "fall191", "fall192", "fall193", "fall194", "fall195", "fall196", "fall197", "fall198", "fall199", "fall200", "fall201", "fall202", "fall203", "fall204", "fall205"}
+BASECLS_CASES = {f"fall{number}" for number in range(188, 207)}
+BASECLS_TIMED_KEYS = {
+    "fall204": ("alt-o", "alt-t", "esc"),
+    "fall206": ("alt-o", "enter", "enter", "alt-o", "enter", "esc", "s",
+                "alt-o", "esc", "esc", "alt-o", "down", "enter", "alt-o", "right", "enter"),
+}
 OOP_CASES = {"fall148", "fall149", "fall150", "fall151", "fall152", "fall153", "fall154"}
 TEXT_PANEL_CASES = {"fall125", "fall126", "fall127", "fall128", "fall129", "fall131", "fall133", "fall134", "fall135"}
 TABLES = {
@@ -98,7 +103,7 @@ INPUT_FILES = {
 }
 OUTPUT_FILES = {
     "fall190": ("OUTPUT.TXT",), "fall193": ("SCREEN.BIN",), "fall194": ("PAGE.TXT",),
-    "fall195": ("SCREEN.BIN",), "fall196": ("SCREEN.BIN",), "fall204": ("SCREEN.BIN",),
+    "fall195": ("SCREEN.BIN",), "fall196": ("SCREEN.BIN",), "fall204": ("SCREEN.BIN",), "fall206": ("SCREEN.BIN",),
     "fall187": ("PRINT.BIN", "OUTPUT.PRN", "CHOICE.PRN"),
     "fall179": ("WINDOWS.BIN",), "fall182": ("SCORE.BIN",), "fall183": ("MENU.BIN",),
     "fall184": ("FORMS.BIN",), "fall185": ("FORMS.BIN",), "fall186": ("OUTPUT.PRN",),
@@ -312,11 +317,11 @@ def run_original(case, emulator, *, read_from=None, compare_rcoop=False):
         (work / "KEYS.COM").write_bytes(timer_program(scans, first_key_ticks=24, scan_codes=True))
         batch = work / "programm.bat"
         batch.write_bytes(batch.read_bytes().replace(b"CHECK.EXE > RUN.LOG", b"KEYS.COM\r\nCHECK.EXE > RUN.LOG"))
-    if case.name == "fall204":
-        from tastenlauf import timer_program
+    if case.name in BASECLS_TIMED_KEYS:
+        from tastenlauf import key_bytes, timer_program
 
-        # BarMenu clears typeahead before looking for Alt-key selections.
-        keys = (0x1800, 0x1400, 0x011b)
+        # BarMenu clears typeahead at the start of Execute().
+        keys = tuple(key_bytes(key)[0] for key in BASECLS_TIMED_KEYS[case.name])
         (work / "KEYS.COM").write_bytes(timer_program(keys, first_key_ticks=24))
         batch = work / "programm.bat"
         batch.write_bytes(batch.read_bytes().replace(b"CHECK.EXE > RUN.LOG", b"KEYS.COM\r\nCHECK.EXE > RUN.LOG"))
@@ -498,8 +503,10 @@ def check_program(work, case, reference, emulator=None):
         input_bytes = b"\x1bOQ\x1b[B\r\x1bOQ\x1b\r\r"
     elif case.name == "fall159":
         input_bytes = b"\x1b[B\r\x1b"
-    elif case.name == "fall204":
-        input_bytes = b"\x1b[111;3u\x1b[116;3u\x1b"
+    elif case.name in BASECLS_TIMED_KEYS:
+        from tastenlauf import key_bytes
+
+        input_bytes = b"".join(key_bytes(key)[1] for key in BASECLS_TIMED_KEYS[case.name])
     result = check_execution(work, bytecode, reference, case.name, environment=environment,
                              expected_result=expected if known_difference else None,
                              text_panel=case.name in TEXT_PANEL_CASES, input_bytes=input_bytes)
