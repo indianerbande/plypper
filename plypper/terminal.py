@@ -11,8 +11,8 @@ import os
 import sys
 from time import monotonic, sleep
 
+from .numeric import NUMERIC_TYPES
 from .tool_keyboard import ToolsKeyboard, bios_word
-
 from .tool_video import Video, video_mode
 
 
@@ -109,11 +109,16 @@ def color_text(attribute):
     return foreground + ("*" if attribute & 128 else "") + ("+" if attribute & 8 else "") + "/" + background
 
 
-def ansi_color(attribute):
+def background_index(attribute, blink_enabled):
+    return (attribute >> 4) & (7 if blink_enabled else 15)
+
+
+def ansi_color(attribute, blink_enabled=True):
     foreground = ANSI_BASE[attribute & 7] + (60 if attribute & 8 else 0)
-    background = ANSI_BASE[(attribute >> 4) & 7] + 10
-    blink = ";5" if attribute & 128 else ""
-    return f"\x1b[{foreground};{background}{blink}m"
+    background = background_index(attribute, blink_enabled)
+    ansi_background = ANSI_BASE[background & 7] + (70 if background & 8 else 10)
+    blink = ";5" if blink_enabled and attribute & 128 else ""
+    return f"\x1b[{foreground};{ansi_background}{blink}m"
 
 
 @dataclass
@@ -153,6 +158,8 @@ class Terminal:
         self.row_count, self.column_count = mode
         self.video = Video(mode)
         self.colors = list(DEFAULT_COLORS)
+        self.blink_enabled = True
+        self.display_depth = 0
         self.clear_attribute = NORMAL
         self.saved_cursor = (0, 0)
         self.clear_character = 255
@@ -208,6 +215,7 @@ class Terminal:
 
     def set_color(self, value=None):
         previous = ",".join(map(color_text, self.colors))
+        self.video.color_slot = 0
         if value:
             entries = value.strip().strip("'\"").split(",")
             revised = self.colors.copy()
@@ -219,6 +227,34 @@ class Terminal:
                 revised[4] = revised[1]
             self.colors = revised
         return previous
+
+    def color_select(self, slot=None):
+        slot = int(slot) & 0xFFFF if type(slot) in NUMERIC_TYPES else 0
+        if slot < len(self.colors):
+            self.video.color_slot = slot
+
+    def is_default_color(self):
+        return tuple(self.colors) == DEFAULT_COLORS
+
+    def set_blink(self, enabled=None):
+        previous = self.blink_enabled
+        if type(enabled) is bool and enabled != previous:
+            self.blink_enabled = enabled
+            self.refresh_display()
+        return previous
+
+    def begin_display(self):
+        self.display_depth += 1
+
+    def end_display(self):
+        if self.display_depth:
+            self.display_depth -= 1
+            if not self.display_depth:
+                self.emit("\x1b[?25h" if self.cursor_style else "\x1b[?25l")
+                self.refresh_display()
+
+    def refresh_display(self):
+        self.render_screen()
 
     def set_mode(self, rows, columns):
         if type(rows) is not int or type(columns) is not int or (rows, columns) not in TEXT_MODES.values():
@@ -270,7 +306,7 @@ class Terminal:
         return True
 
     def emit(self, text):
-        if self.display:
+        if self.display and not self.display_depth:
             if os.name == "nt" and self.windows_mode is None:
                 self.enable_windows_output()
             sys.stdout.write(text)
@@ -303,7 +339,7 @@ class Terminal:
 
     def render_clear(self):
         paint = "\x1b[2J\x1b[H"
-        self.emit(paint if self.standard == NORMAL else ansi_color(self.standard) + paint + "\x1b[0m")
+        self.emit(paint if self.standard == NORMAL else ansi_color(self.standard, self.blink_enabled) + paint + "\x1b[0m")
 
     def cursor(self, row, col):
         self.row, self.col = row, col
@@ -468,6 +504,8 @@ class Terminal:
         return number
 
     def render_screen(self):
+        if self.display_depth:
+            return
         if self.display:
             rows, attributes = self.video.visible_cells(self)
             for row, (text, colors) in enumerate(zip(rows, attributes)):
@@ -715,7 +753,7 @@ class Terminal:
             sleep(milliseconds / 1000)
 
     def render_text(self, row, col, text, attribute):
-        if self.display:
+        if self.display and not self.display_depth:
             self.emit(f"\x1b[{row + 1};{col + 1}H")
             visible = "".join(char if char.isprintable() else " " for char in text)
             if self.video.custom_palette:
@@ -723,13 +761,15 @@ class Terminal:
                 def rgb(index):
                     color = bytes.fromhex(palette[index][1:])
                     return ";".join(str(component) for component in color)
-                self.emit(f"\x1b[38;2;{rgb(attribute & 15)};48;2;{rgb((attribute >> 4) & 7)}m{visible}\x1b[0m")
+                background = rgb(background_index(attribute, self.blink_enabled))
+                blink = ";5" if self.blink_enabled and attribute & 128 else ""
+                self.emit(f"\x1b[38;2;{rgb(attribute & 15)};48;2;{background}{blink}m{visible}\x1b[0m")
             elif attribute == REVERSE:
                 self.emit(f"\x1b[7m{visible}\x1b[0m")
             elif attribute == NORMAL:
                 self.emit(visible)
             else:
-                self.emit(ansi_color(attribute) + visible + "\x1b[0m")
+                self.emit(ansi_color(attribute, self.blink_enabled) + visible + "\x1b[0m")
 
     def next_line(self, line_feed=True):
         if line_feed and self.video.lines > 0:
@@ -889,6 +929,7 @@ class Terminal:
         return ""
 
     def close(self):
+        self.display_depth = 0
         self.input_mode.close()
         if not self.cursor_style:
             self.emit("\x1b[?25h")

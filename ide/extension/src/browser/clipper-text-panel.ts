@@ -295,14 +295,16 @@ export class ClipperTextPanel {
         ctx.textBaseline = 'middle';
         ctx.textAlign = 'center';
 
+        const blinkEnabled = screen.blink !== false;
+        const backgroundMask = blinkEnabled ? 7 : 15;
         screen.lines.forEach((line, row) => {
             const y = row * cellHeight;
             Array.from(line).forEach((glyph, column) => {
                 const attribute = this.attributes[row * screen.columns + column];
                 const x = column * cellWidth;
-                ctx.fillStyle = screen.palette[(attribute >> 4) & 7];
+                ctx.fillStyle = screen.palette[(attribute >> 4) & backgroundMask];
                 ctx.fillRect(x, y, cellWidth, cellHeight);
-                if ((attribute & 128) && !this.blinkVisible) {
+                if (blinkEnabled && (attribute & 128) && !this.blinkVisible) {
                     return;
                 }
                 ctx.fillStyle = screen.palette[attribute & 15];

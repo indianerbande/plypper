@@ -24,6 +24,8 @@ class TextPanelTerminal(Terminal):
         self.next_frame = 0
 
     def present(self, *, immediate=False, finished=False):
+        if self.display_depth and not finished:
+            return
         now = monotonic()
         if not immediate and now < self.next_frame:
             return
@@ -40,6 +42,8 @@ class TextPanelTerminal(Terminal):
             "palette": self.video.palette(),
             "cursor": cursor,
         }
+        if not self.blink_enabled:
+            frame["blink"] = False
         normal, bright = self.video.selected
         if any(bank != 1 or bank in self.video.changed_fonts for bank in (normal, bright)):
             frame["font"] = {
@@ -81,6 +85,10 @@ class TextPanelTerminal(Terminal):
 
     def render_cursor(self):
         self.present()
+
+    def refresh_display(self):
+        self.next_frame = 0
+        self.render_screen()
 
     def render_text(self, row, col, text, attribute):
         if self.graphics is not None and self.graphics.driver is not None:

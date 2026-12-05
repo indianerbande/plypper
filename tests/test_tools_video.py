@@ -3,6 +3,7 @@
 from base64 import b64decode
 import unittest
 
+from plypper.terminal import ansi_color
 from plypper.text_panel import TextPanelTerminal
 from plypper.tool_video import first, font_select, set_font, set_maximum, set_lines, set_page, set_scrstr, vga_palette
 
@@ -15,6 +16,38 @@ class ToolsVideoTest(unittest.TestCase):
     def frame(self):
         self.panel.present(immediate=True)
         return self.frames[-1]
+
+    def test_nested_display_updates_present_together(self):
+        panel = self.panel
+        original = self.frame()
+        panel.begin_display()
+        panel.write(0, 0, "A")
+        panel.begin_display()
+        panel.write(0, 1, "B", 0x14)
+        panel.end_display()
+        self.assertEqual(panel.display_depth, 1)
+        self.assertEqual(panel.save(0, 0, 0, 1), "A\x07B\x14")
+        self.assertIs(self.frame(), original)
+        self.assertEqual(len(self.frames), 1)
+        panel.end_display()
+        self.assertEqual(self.frames[-1]["lines"][0][:2], "AB")
+        self.assertEqual(len(self.frames), 2)
+        panel.end_display()
+        self.assertEqual(panel.display_depth, 0)
+        self.assertEqual(len(self.frames), 2)
+
+    def test_blink_mode_changes_the_display_without_rewriting_cells(self):
+        panel = self.panel
+        panel.write(0, 0, "X", 0x94)
+        self.assertNotIn("blink", self.frame())
+        self.assertTrue(panel.set_blink(False))
+        frame = self.frames[-1]
+        self.assertIs(frame["blink"], False)
+        self.assertEqual(b64decode(frame["attributes"])[0], 0x94)
+        self.assertEqual(ansi_color(0x94), "\x1b[31;44;5m")
+        self.assertEqual(ansi_color(0x94, False), "\x1b[31;104m")
+        self.assertFalse(panel.set_blink(True))
+        self.assertNotIn("blink", self.frames[-1])
 
     def test_video_pages_and_scratch_stay_hidden_until_selected(self):
         panel = self.panel

@@ -100,6 +100,7 @@ Die Signaturen zeigen die in Plypper verfügbaren Aufrufe im dokumentierten Prof
 | `DBRELATION(nRelation)`, `DBRSELECT(nRelation)` | Liefern den Ausdruck bzw. die Nummer des Zielarbeitsbereichs einer Relation. [DOS-Vergleich](../../referenz/dos/fall226/README.de.md) |
 | `FIELDNAME(nFeld)`, `FIELDPOS(cName)` | Lesen den Feldnamen bzw. die einsbasierte Feldposition. |
 | `FIELDGET(nFeld)`, `FIELDPUT(nFeld, xWert)` | Lesen bzw. schreiben das Feld des aktuellen Datensatzes. |
+| `FIELDBLOCK(cFeld)`, `FIELDWBLOCK(cFeld, nBereich)`, `MEMVARBLOCK(cVariable)` | Liefert Lese- und Schreibblöcke für Felder oder Speichervariablen. [DOS-Vergleich](../../referenz/dos/fall243/README.de.md) |
 | `DBSETFILTER(bBedingung [, cText])`, `DBCLEARFILTER()`, `DBFILTER()` | Setzen bzw. löschen den Filter oder geben dessen gespeicherten Ausdruckstext zurück. |
 | `DBSETRELATION(xZiel, bSchluessel [, cText [, lAdditive]])`, `DBCLEARRELATION()` | Verknüpfen die Navigation mit einem Zielarbeitsbereich oder löschen die Relationen. |
 | `DBEVAL(bAktion [, bFor [, bWhile [, nNext [, nRecord [, lRest]]]]])` | Führt die Aktion für die Datensätze des angegebenen Bereichs aus. |
@@ -145,6 +146,8 @@ Die Signaturen zeigen die in Plypper verfügbaren Aufrufe im dokumentierten Prof
 | `SETPOS(nZeile, nSpalte)`, `DEVPOS(nZeile, nSpalte)`, `SETPRC(nZeile, nSpalte)` | Positionieren den Cursor auf Textschirm, gewähltem Gerät bzw. in der Druckausgabe. |
 | `SETMODE(nZeilen, nSpalten)`, `GMODE([nModus])` | Setzen das Textformat bzw. lesen oder wechseln den logischen Videomodus im Hostprofil. |
 | `SETCOLOR([cFarbe])`, `SETCURSOR([nForm])` | Lesen die bisherige Farbe bzw. Cursorform und setzen bei Übergabe den neuen Wert. |
+| `COLORSELECT(nIndex)`, `ISDEFCOLOR()`, `SETBLINK([lBlinken])` | Wählen einen Farbeintrag, prüfen die Startpalette und schalten zwischen Blinken und heller Hintergrundfarbe um. [DOS-Vergleich](../../referenz/dos/fall245/README.de.md) |
+| `DISPBEGIN()`, `DISPCOUNT()`, `DISPEND()` | Puffern Anzeigeaktualisierungen und verwalten die Verschachtelung. [DOS-Vergleich](../../referenz/dos/fall245/README.de.md) |
 | `DISPBOX(nOben, nLinks, nUnten, nRechts, xRahmen [, cFarbe])` | Zeichnet einen Rahmen. `xRahmen` kann eine der eingebauten Rahmenarten oder eine Folge von Rahmenzeichen sein. |
 | `SCROLL(nOben, nLinks, nUnten, nRechts [, nZeilen [, nSpalten]])` | Verschiebt Inhalte im Rechteck oder leert es mit den Verschiebungen 0. |
 | `SAVESCREEN([nOben, nLinks, nUnten, nRechts])`, `RESTSCREEN(nOben, nLinks, nUnten, nRechts, cBild)` | Sichern und restaurieren Zeichen mit VGA-Attributen. |

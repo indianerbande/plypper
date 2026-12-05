@@ -1339,6 +1339,7 @@ class WorkAreas:
         self.paths = FilePaths()
         self.selected = 1
         self.areas = {}
+        self.field_symbols = set()
         self.softseek = False
         self.hide_deleted = False
         self.relations = {}
@@ -1403,6 +1404,7 @@ class WorkAreas:
         if self.table_is_open(path):
             raise ValueError(f"DBF table is already open: {name}")
         self.current.create(path, definitions, driver)
+        self.field_symbols.update(definition[0].strip().upper() for definition in definitions)
         self.rdd_registry.activate(driver)
 
     def create_from_structure(self, name, source=None, driver=None, new=False, alias=None):
@@ -1722,7 +1724,9 @@ class WorkAreas:
                 if area.alias == alias or (area.table.path.resolve() == path and not (shared and area.shared)):
                     raise ValueError(f"DBF table or alias is already open: {alias}")
         self.close_area()
-        self.current.use(driver, path, alias, read_only, shared, source_name=name)
+        area = self.current
+        area.use(driver, path, alias, read_only, shared, source_name=name)
+        self.field_symbols.update(field.name for field in area.table.fields)
         self.rdd_registry.activate(driver)
 
     def close_area(self):

@@ -204,6 +204,9 @@ Die Läufe kompilieren `CHECK.PRG` mit `CLIPPER CHECK.PRG /N /W` und verwenden d
 - [Fall 240 · CLIPPER · CDX-Relationen mit Scope](fall240/README.de.md)
 - [Fall 241 · CLIPPER · Vorgabetreiber und bedingte NTX-Indizes](fall241/README.de.md)
 - [Fall 242 · CLIPPER · NTX-Teilindizes und DBF-Basistreiber](fall242/README.de.md)
+- [Fall 243 · CLIPPER · Blöcke für Felder und Speichervariablen](fall243/README.de.md)
+- [Fall 244 · CLIPPER · Symbole und Arbeitsbereiche bei Feldblöcken](fall244/README.de.md)
+- [Fall 245 · CLIPPER · Anzeigepuffer und Palettenfunktionen](fall245/README.de.md)
 - [ObjectDB · DOS-Referenz](objectdb/README.de.md)
 
 ## Originalbeispiele der Tools

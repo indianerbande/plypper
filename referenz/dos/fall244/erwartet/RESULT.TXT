@@ -1,0 +1,10 @@
+preloaded symbols|A/{C/B}{C/U}{C/B}{C/U}{C/U}
+created file|C/B
+open file|A/{C/B}{C/CODE}{C/B}{C/B}{C/B}{C/B}
+no matching field|C/ERROR/BASE/1003/MEMONLY/14/-R-
+fractional area|C/CODE
+16 bit area|C/CODE
+negative area evaluation|C/ERROR/BASE/1003/KNOWN/14/-R-
+too high area evaluation|C/ERROR/BASE/1003/KNOWN/14/-R-
+symbol after close|A/{C/B}{C/B}
+reused slot|A/{C/NEW     }{N/1.00}{C/LONGER NAME}{C/LONGER N}

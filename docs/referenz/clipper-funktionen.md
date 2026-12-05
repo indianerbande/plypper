@@ -100,6 +100,7 @@ The signatures show the calls available in Plypper's documented profiles. Databa
 | `DBRELATION(nRelation)`, `DBRSELECT(nRelation)` | Return a relation’s expression or target work area number. [DOS comparison](../../referenz/dos/fall226/README.md) |
 | `FIELDNAME(nField)`, `FIELDPOS(cName)` | Return a field name or its one-based position, respectively. |
 | `FIELDGET(nField)`, `FIELDPUT(nField, xValue)` | Read or write a field in the current record, respectively. |
+| `FIELDBLOCK(cField)`, `FIELDWBLOCK(cField, nArea)`, `MEMVARBLOCK(cVariable)` | Return set-get blocks for DBF fields or memory variables. [DOS comparison](../../referenz/dos/fall243/README.md) |
 | `DBSETFILTER(bCondition [, cText])`, `DBCLEARFILTER()`, `DBFILTER()` | Set or clear a filter, or return the stored text of its expression. |
 | `DBSETRELATION(xDestination, bKey [, cText [, lAdditive]])`, `DBCLEARRELATION()` | Link navigation to a target work area or remove relations. |
 | `DBEVAL(bAction [, bFor [, bWhile [, nNext [, nRecord [, lRest]]]]])` | Runs an action for records in the specified scope. |
@@ -145,6 +146,8 @@ The signatures show the calls available in Plypper's documented profiles. Databa
 | `SETPOS(nRow, nColumn)`, `DEVPOS(nRow, nColumn)`, `SETPRC(nRow, nColumn)` | Position the cursor on the text display, current output device, or printer output, respectively. |
 | `SETMODE(nRows, nColumns)`, `GMODE([nMode])` | Set the text grid or read or change the logical video mode in the host profile, respectively. |
 | `SETCOLOR([cColor])`, `SETCURSOR([nShape])` | Return the previous color or cursor shape and set the new value if supplied. |
+| `COLORSELECT(nIndex)`, `ISDEFCOLOR()`, `SETBLINK([lBlink])` | Select a palette entry, check the startup palette, and switch between blinking and bright backgrounds. [DOS comparison](../../referenz/dos/fall245/README.md) |
+| `DISPBEGIN()`, `DISPCOUNT()`, `DISPEND()` | Buffer display updates and track nested display contexts. [DOS comparison](../../referenz/dos/fall245/README.md) |
 | `DISPBOX(nTop, nLeft, nBottom, nRight, xFrame [, cColor])` | Draws a frame. `xFrame` can be a built-in frame type or a sequence of frame characters. |
 | `SCROLL(nTop, nLeft, nBottom, nRight [, nRows [, nColumns]])` | Scrolls content inside the rectangle or clears it when both offsets are 0. |
 | `SAVESCREEN([nTop, nLeft, nBottom, nRight])`, `RESTSCREEN(nTop, nLeft, nBottom, nRight, cScreen)` | Save and restore characters with their VGA attributes. |

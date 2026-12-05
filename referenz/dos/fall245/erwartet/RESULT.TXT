@@ -1,0 +1,29 @@
+defaults|A/{L/T}{L/T}{N/0.00}{C/W/N,N/W,N/N,N/N,N/W}
+dispbegin|A/{U/}{N/1.00}
+buffer read|C/A/7
+dispbegin nested|A/{U/}{N/2.00}
+inner end|A/{U/}{N/1.00}
+inner cells|C/B/20
+outer end|A/{U/}{N/0.00}
+extra end|A/{U/}{N/0.00}
+outer cells|A/{C/A/7}{C/B/20}
+custom|A/{L/F}{C/W/B,G/R,N/W,R/G,BG/BR}
+select 0|A/{U/}{C/X/23}
+select 1|A/{U/}{C/X/66}
+select 2|A/{U/}{C/X/112}
+select 3|A/{U/}{C/X/36}
+select 4|A/{U/}{C/X/83}
+select fractional|A/{U/}{C/X/66}
+select nonnumeric|A/{U/}{C/X/23}
+select omitted|A/{U/}{C/X/23}
+set color resets selection|C/X/20
+query resets selection|C/X/20
+restore default test|A/{L/T}{C/X/7}
+default standard only|A/{L/T}{C/W/N,N/W,N/N,N/N,N/W}
+toggle blink|A/{L/T}{L/F}{L/F}{L/T}{L/T}{L/T}
+blink on cell|C/X/148
+blink off existing|C/X/148
+blink off new|C/Y/148
+additional pair|A/{C/X/15}{L/F}
+last pair|C/X/6
+retained extra pairs|A/{L/F}{C/W/N,N/W,N/N,N/N,N/W,W+/N,GR/N}

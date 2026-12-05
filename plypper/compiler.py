@@ -65,6 +65,7 @@ class Routine:
     lifecycle: str | None = None
     announcement: str | None = None
     dependencies: list[str] = field(default_factory=list)
+    variable_symbols: set[str] = field(default_factory=set)
     classy: bool = False
 
 
@@ -109,6 +110,7 @@ class RoutineCompiler:
         location = tokens.location
         keyword = tokens.peek().value
         start = len(self.code)
+        reachable = not any(control.unreachable for control in self.controls)
         if self.controls:
             control = self.controls[-1]
             if (control.kind == "CASE" and control.branch is None and not control.alternate
@@ -293,6 +295,8 @@ class RoutineCompiler:
                 self.expression(tokens, self.code, self.locals, statement=True)
                 self.code.append(["POP"])
         tokens.finish()
+        if reachable:
+            self.routine.variable_symbols.update(variable_names(self.code[start:]))
         if len(self.code) > start and keyword not in ("CASE", "ELSEIF", "ELSE", "OTHERWISE", "END", "ENDDO"):
             self.routine.locations.setdefault(start, location)
 
@@ -1796,6 +1800,17 @@ def compile_macro(text, parameters=()):
     return compiler.code
 
 
+def variable_names(code):
+    for operation, *operands in code:
+        if operation in ("GET_FIELD", "SET_FIELD", "REF_FIELD"):
+            yield operands[1]
+        elif operation in ("GET_SELECTED_FIELD", "REF_SELECTED_FIELD", "GET_NAME", "DO_REF_NAME", "REF_ASSIGN_NAME",
+                           "GET_MEMVAR", "SET_MEMVAR", "REF_MEMVAR", "REF_ASSIGN_MEMVAR", "PRIVATE", "PUBLIC"):
+            yield operands[0]
+        elif operation in ("CLOSURE", "EVAL_AREA"):
+            yield from variable_names(operands[1])
+
+
 def called_names(code):
     for op, *args in code:
         if op == "CALL":
@@ -1917,9 +1932,11 @@ def link(routines, builtins, *, debug=False, link_names=None):
                         for routine in routines
                         for name in chain(routine.dependencies, called_names(routine.code))
                         if name not in module_symbols[routine.module])
+    variable_symbols = set().union(*(routine.variable_symbols for routine in routines))
     return {
         "format": FORMAT,
         "version": version,
+        **({"variable_symbols": sorted(variable_symbols)} if variable_symbols else {}),
         **({"classy": True} if uses_classy else {}),
         "entry": module_symbols[entry.module][entry.name],
         "initializers": initializers,

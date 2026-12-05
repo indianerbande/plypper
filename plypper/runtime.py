@@ -296,6 +296,7 @@ class Runtime:
         self.private = []
         self.argument_counts = []
         self.public = {}
+        self.variable_symbols = set(program.get("variable_symbols", ()))
         self.statics = {}
         self.classes = {}
         self.classy_enabled = (self.library_profile == "objectdb"
@@ -620,6 +621,65 @@ class Runtime:
 
     def set_memvar(self, name, value):
         self.ensure_memvar(name).assign(value)
+
+    @staticmethod
+    def variable_block(function, *arguments):
+        instructions = [["CONST", argument] for argument in arguments]
+        instructions.extend((["GET_LOCAL", "VALUE"], ["CALL", function, len(arguments) + 1], ["RETURN"]))
+        return Block(["VALUE"], instructions, {})
+
+    def field_block(self, name=None, *_):
+        return self.make_field_block(name, None)
+
+    def field_work_area_block(self, name=None, number=None, *_):
+        if type(number) in NUMERIC_TYPES and (area := int(number) & 0xFFFF):
+            return self.make_field_block(name, area)
+        return None
+
+    def make_field_block(self, name, number):
+        if isinstance(name, str):
+            name = name.rstrip(" ").upper()
+            if (name in self.variable_symbols or name in self.work_areas.field_symbols
+                    or self.find_memvar(name) is not None):
+                return self.variable_block("_PLYPPER_FIELD_BLOCK_VALUE", name, number)
+        return None
+
+    def memvar_block(self, name=None, *_):
+        if isinstance(name, str):
+            name = name.rstrip(" ").upper()
+            if self.find_memvar(name) is not None:
+                return self.variable_block("_PLYPPER_MEMVAR_BLOCK_VALUE", name)
+        return None
+
+    def missing_block_variable(self, name):
+        self.signal_error(name, 1003, description="Variable does not exist", gencode=14,
+                          substitute=False, retry=True)
+
+    def field_block_value(self, name, number, value):
+        areas = self.work_areas
+        previous = areas.selected
+        if number is not None:
+            areas.selected = number
+        try:
+            while True:
+                area = areas.areas.get(areas.selected)
+                if area is not None and area.table is not None and (position := area.field_pos(name)):
+                    if value is None:
+                        return area.field_get(position)
+                    self.put_field(area, position, value)
+                    return value
+                self.missing_block_variable(name)
+        finally:
+            if number is not None:
+                areas.selected = previous
+
+    def memvar_block_value(self, name, value):
+        if value is not None:
+            self.set_memvar(name, value)
+            return value
+        while (cell := self.find_memvar(name)) is None:
+            self.missing_block_variable(name)
+        return cell.value
 
     def field_reference(self, alias, name):
         area = self.work_areas.field_area(alias)
@@ -2873,6 +2933,13 @@ BUILTINS = {
     "DBSETINDEX": Runtime.db_set_index,
     "FIELDGET": Runtime.get_db_field,
     "FIELDPUT": Runtime.put_db_field,
+    "FIELDBLOCK": Runtime.field_block,
+    "FIELDWBLOCK": Runtime.field_work_area_block,
+    "FIELDWBLOC": Runtime.field_work_area_block,
+    "MEMVARBLOCK": Runtime.memvar_block,
+    "MEMVARBLOC": Runtime.memvar_block,
+    "_PLYPPER_FIELD_BLOCK_VALUE": Runtime.field_block_value,
+    "_PLYPPER_MEMVAR_BLOCK_VALUE": Runtime.memvar_block_value,
     "BREAK": Runtime.break_sequence,
     "_PLYPPER_QUIT": Runtime.quit,
     "FCREATE": lambda vm, *args: vm.files.create(*args),
@@ -2991,6 +3058,13 @@ BUILTINS = {
     "MAXCOL": Runtime.maxcol,
     "SETMODE": Runtime.setmode,
     "SETCOLOR": lambda vm, *args: vm.terminal.set_color(*args),
+    "COLORSELECT": lambda vm, slot=None, *_: vm.terminal.color_select(slot),
+    "COLORSELEC": lambda vm, slot=None, *_: vm.terminal.color_select(slot),
+    "ISDEFCOLOR": lambda vm, *_: vm.terminal.is_default_color(),
+    "SETBLINK": lambda vm, enabled=None, *_: vm.terminal.set_blink(enabled),
+    "DISPBEGIN": lambda vm, *_: vm.terminal.begin_display(),
+    "DISPEND": lambda vm, *_: vm.terminal.end_display(),
+    "DISPCOUNT": lambda vm, *_: vm.terminal.display_depth,
     "INKEY": Runtime.inkey,
     "_PLYPPER_WAIT": Runtime.wait_for_key,
     "ASC": Runtime.asc,

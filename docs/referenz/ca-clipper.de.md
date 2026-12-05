@@ -18,12 +18,14 @@ Die folgenden Vergleichsfälle verwenden die mit CA-Clipper 5.3 ausgelieferten B
 | `CLIPPER.LIB` | `RddList()` und `RddRegister()` | [Fälle 228–233](../../referenz/dos/fall228/README.de.md) |
 | `CLIPPER.LIB` | Erweiterte `DbOrderInfo()`-Operationen für NTX und CDX, Rückgaben bei NDX und MDX | [Fall 234](../../referenz/dos/fall234/README.de.md) · [Fall 235](../../referenz/dos/fall235/README.de.md) · [Fall 236](../../referenz/dos/fall236/README.de.md) · [Fall 237](../../referenz/dos/fall237/README.de.md) |
 | `CLIPPER.LIB` | Ordnungslisten, Schlüsselnavigation, Indexaufbau, Scoped Relations und Treiberwahl | [Fall 238](../../referenz/dos/fall238/README.de.md) · [Fall 239](../../referenz/dos/fall239/README.de.md) · [Fall 240](../../referenz/dos/fall240/README.de.md) · [Fall 241](../../referenz/dos/fall241/README.de.md) · [Fall 242](../../referenz/dos/fall242/README.de.md) |
+| `CLIPPER.LIB` | Feld- und Speichervariablenblöcke aus `VBLOCK` | [Fall 243](../../referenz/dos/fall243/README.de.md) · [Fall 244](../../referenz/dos/fall244/README.de.md) |
+| `CLIPPER.LIB` | Anzeige-Puffer und Palettenfunktionen aus `GT` und `COLOR` | [Fall 245](../../referenz/dos/fall245/README.de.md) |
 
 `DBRLOCKLIST()` gibt die einzeln gesperrten Datensätze in der Reihenfolge ihrer Sperrung zurück. `DBRUNLOCK(n)` gibt den einzelnen Datensatz frei. `LUPDATE()` liest das DBF-Kopfdatum wie CA-Clipper 5.3 mit der Jahresbasis 1900. `ADIR()` meldet die Zahl der gefundenen Einträge und füllt nur bereits vorhandene Plätze in den übergebenen Arrays. `MAKEDIR()` gibt positive DOS-Fehlercodes zurück.
 
 ```sh
-python3 referenz/programm.py fall219 fall220 fall221 fall222 fall223 fall224 fall225 fall226 fall227 fall228 fall229 fall230 fall231 fall232 fall233 fall234 fall235 fall236 fall237 fall238 fall239 fall240 fall241 fall242
-python3 referenz/programm.py --dos fall219 fall220 fall221 fall222 fall223 fall224 fall225 fall226 fall227 fall228 fall229 fall230 fall231 fall232 fall233 fall234 fall235 fall236 fall237 fall238 fall239 fall240 fall241 fall242
+python3 referenz/programm.py fall219 fall220 fall221 fall222 fall223 fall224 fall225 fall226 fall227 fall228 fall229 fall230 fall231 fall232 fall233 fall234 fall235 fall236 fall237 fall238 fall239 fall240 fall241 fall242 fall243 fall244 fall245
+python3 referenz/programm.py --dos fall219 fall220 fall221 fall222 fall223 fall224 fall225 fall226 fall227 fall228 fall229 fall230 fall231 fall232 fall233 fall234 fall235 fall236 fall237 fall238 fall239 fall240 fall241 fall242 fall243 fall244 fall245
 ```
 
 `RddList([nTyp])` liefert die sichtbaren Treiber in Registrierungsreihenfolge. `RDDSYS.CH` stellt die Konstanten `RDT_FULL`, `RDT_TRANSFER` und `RDT_HIDDEN` bereit. Ohne eigene Startdefinition beginnt das Programm mit `DBF` und `DBFNTX`. `REQUEST` und Texttransfers können weitere Treiber bereits beim Start einbinden. [Startreihenfolge und Filter](../../referenz/dos/fall228/README.de.md) · [Texttransfer](../../referenz/dos/fall231/README.de.md)

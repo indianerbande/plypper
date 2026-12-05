@@ -204,6 +204,9 @@ These runs build `CHECK.PRG` with `CLIPPER CHECK.PRG /N /W` and use the same [Bl
 - [Case 240 · CLIPPER · Scoped CDX relations](fall240/README.md)
 - [Case 241 · CLIPPER · Default drivers and conditional NTX indexes](fall241/README.md)
 - [Case 242 · CLIPPER · Partial indexes and the DBF-only driver](fall242/README.md)
+- [Case 243 · CLIPPER · Field and memory variable blocks](fall243/README.md)
+- [Case 244 · CLIPPER · Symbols and work areas in field blocks](fall244/README.md)
+- [Case 245 · CLIPPER · Display contexts and palette functions](fall245/README.md)
 - [ObjectDB · DOS reference](objectdb/README.md)
 
 ## Original Tools examples

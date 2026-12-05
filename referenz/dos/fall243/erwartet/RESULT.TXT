@@ -1,0 +1,26 @@
+creation no current|A/{C/B}{C/B}{C/U}{C/U}
+creation open|A/{C/B}{C/B}{C/U}{C/U}{C/B}{C/B}{C/U}{C/U}{C/U}{C/U}
+created before opening|A/{C/ONE  }{C/ONE  }
+first getters|A/{C/ONE  }{C/ONE  }{C/public}{N/1.00}
+zero fixed area|C/ERROR/BASE/1004/EVAL/13/--S
+missing field|C/ERROR/BASE/1004/EVAL/13/--S
+field padded name|C/ERROR/BASE/1004/EVAL/13/--S
+field qualified name|C/ERROR/BASE/1004/EVAL/13/--S
+numeric block|A/{N/42.00}{N/42.00}{N/75.00}
+different current area|A/{C/TWO    }{C/ONE  }{N/2.00}
+field update|A/{C/SECOND-LONG}{C/FIRST-LONG}{C/SECOND-}{C/FIRST}{N/2.00}
+field explicit nil|A/{C/SECOND-}{C/FIRST}{N/2.00}
+typed field error|C/ERROR/DBFNTX/1020//33/---
+missing memory|A/{C/U}{C/U}{C/U}{C/U}{C/U}
+memory shadow|A/{C/private}{C/changed}{C/changed}
+memory after shadow|A/{C/public}{C/public}{C/public}
+memory names|A/{C/memvar}{C/SECOND-}
+retained memory|C/ERROR/BASE/1003/HOLDVAR/14/-R-
+released memory getter|C/ERROR/BASE/1003/SHAREDVAR/14/-R-
+released memory setter|C/AFTER
+released binding|C/ERROR/BASE/1003/SHAREDVAR/14/-R-
+binding visibility|C/U
+closed fixed area|C/ERROR/BASE/1003/SAME/14/-R-
+closed fixed area set|C/ERROR/BASE/1003/SAME/14/-R-
+reopened fixed area|A/{C/FIRST}{N/1.00}
+no area by name|C/ERROR/BASE/1003/SAME/14/-R-
